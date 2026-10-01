@@ -2,6 +2,7 @@ import { Document, Page, Text, View, Image } from '@react-pdf/renderer';
 import { QuotationVersion } from '../../types';
 import { Letterhead } from './Letterhead';
 import { commonStyles } from './shared';
+import { columnWidthPercents } from '../../lib/freeformTable';
 
 interface Props {
   quotation: QuotationVersion;
@@ -26,14 +27,11 @@ export function TypeDFreeformPDF({ quotation }: Props) {
   const scheduleTotal = schedule.reduce((s, r) => s + (Number(r.amount) || 0), 0);
   const schedulePct = schedule.reduce((s, r) => s + (Number(r.percentage) || 0), 0);
 
-  // Even column widths across the page, but let the first column be wider since
-  // it's usually the description.
-  const colWidth = (idx: number) => {
-    if (columns.length <= 1) return '100%';
-    const firstShare = 46;
-    if (idx === 0) return `${firstShare}%`;
-    return `${(100 - firstShare) / (columns.length - 1)}%`;
-  };
+  // Column widths come from the one shared resolver, so this and the agreement
+  // can never drift apart. Columns the owner has sized keep their size; the
+  // rest size themselves.
+  const widths = columnWidthPercents(columns);
+  const colWidth = (idx: number) => widths[idx] || '100%';
 
   return (
     <Document>

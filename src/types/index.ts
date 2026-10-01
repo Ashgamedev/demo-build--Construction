@@ -118,6 +118,11 @@ export interface FreeformColumn {
   id: string;
   name: string;
   align?: 'left' | 'right';
+  /** How much of the table's width this column takes, as a percentage.
+   *  Left unset the column sizes itself - a serial-number column has no reason
+   *  to be as wide as a date. Set on even one column and the sizing switches
+   *  from automatic to what the owner asked for; see src/lib/freeformTable.ts. */
+  width?: number;
 }
 
 /** A row in the free-form table. Cells are keyed by FreeformColumn.id. */
@@ -145,6 +150,17 @@ export interface CompanySettings {
   /** Names of measurement columns the owner has saved for reuse across
    *  quotations - the "keep it aside and add when needed" library. */
   savedMeasurementColumns?: string[];
+
+  /** Whether a NEW document starts with the signature switched on. The
+   *  signature was being uploaded and then never appearing, because every
+   *  document defaulted to not printing it.
+   *
+   *  They are separate on purpose: a quotation is sent as it stands, so it is
+   *  signed by default, while an agreement is usually signed in person and
+   *  should not arrive pre-signed unless he says so. Either can be overridden
+   *  on the individual document, and NEITHER changes anything already saved. */
+  signQuotationsByDefault?: boolean;  // unset = on
+  signAgreementsByDefault?: boolean;  // unset = off
 }
 
 // Type A: Labour Quotation

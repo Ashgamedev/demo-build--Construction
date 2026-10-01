@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useQuotationStore } from '../../store/quotationStore';
 import { useCustomerStore } from '../../store/customerStore';
@@ -8,6 +8,7 @@ import { Save, ArrowLeft, Download, Languages, Loader2 } from 'lucide-react';
 import { translateTexts } from '../../utils/translateService';
 import { QuotationPDF } from '../../components/pdf/QuotationPDF';
 import { LivePdfPreview } from '../../components/pdf/LivePdfPreview';
+import { FreeformTableEditor } from '../../components/FreeformTableEditor';
 
 const generateId = () => Math.random().toString(36).substring(2, 9);
 
@@ -444,6 +445,22 @@ export function QuotationBuilder() {
    * which is what PDFDownloadLink was doing.
    */
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+
+  /**
+   * A NEW quotation starts signed, unless he has turned that off in Settings.
+   * The signature was being uploaded and then never appearing, because every
+   * document defaulted to not printing it.
+   *
+   * Only for new ones: editing a saved quotation keeps whatever it was saved
+   * with, so re-opening old paperwork never changes what it prints.
+   */
+  const signatureDefaultApplied = useRef(false);
+  useEffect(() => {
+    if (id) return;                                   // editing an existing one
+    if (!settings || signatureDefaultApplied.current) return;
+    signatureDefaultApplied.current = true;
+    setShowOwnerSignature(settings.signQuotationsByDefault !== false);
+  }, [settings, id]);
 
   /**
    * A stable, meaningful download name. It used to carry Date.now(), which made
@@ -1182,82 +1199,12 @@ export function QuotationBuilder() {
                 />
               </div>
 
-              {/* Columns manager */}
-              <div className="bg-blue-50 border border-blue-100 rounded-lg p-3">
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-sm font-medium text-gray-700">Columns</span>
-                  <button
-                    type="button"
-                    onClick={() => setFreeformColumns(c => [...c, { id: generateId(), name: 'New column', align: 'left' }])}
-                    className="text-sm text-blue-600 hover:text-blue-800"
-                  >+ Add column</button>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  {freeformColumns.map(col => (
-                    <div key={col.id} className="flex items-center gap-1 bg-white border border-gray-300 rounded px-2 py-1">
-                      <input
-                        type="text"
-                        value={col.name}
-                        onChange={e => setFreeformColumns(cs => cs.map(c => c.id === col.id ? { ...c, name: e.target.value } : c))}
-                        className="text-xs border-b border-transparent focus:border-blue-400 focus:outline-none w-28"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setFreeformColumns(cs => cs.map(c => c.id === col.id ? { ...c, align: c.align === 'right' ? 'left' : 'right' } : c))}
-                        title="Toggle left / right alignment"
-                        className="text-[10px] text-gray-500 border border-gray-200 rounded px-1"
-                      >{col.align === 'right' ? 'R' : 'L'}</button>
-                      <button
-                        type="button"
-                        onClick={() => setFreeformColumns(cs => cs.filter(c => c.id !== col.id))}
-                        className="text-gray-400 hover:text-red-600 text-xs"
-                      >✕</button>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* Rows */}
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm border-collapse">
-                  <thead>
-                    <tr className="bg-gray-50 text-xs text-gray-500 uppercase">
-                      {freeformColumns.map(col => (
-                        <th key={col.id} className="px-1 py-1 text-left font-medium">{col.name}</th>
-                      ))}
-                      <th className="px-1 py-1"></th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {freeformRows.map(row => (
-                      <tr key={row.id}>
-                        {freeformColumns.map(col => (
-                          <td key={col.id} className="px-1 py-1">
-                            <input
-                              type="text"
-                              value={row.cells?.[col.id] || ''}
-                              onChange={e => setFreeformRows(rs => rs.map(r => r.id === row.id ? { ...r, cells: { ...r.cells, [col.id]: e.target.value } } : r))}
-                              className="w-full min-w-[90px] border border-gray-300 rounded p-1 text-xs"
-                            />
-                          </td>
-                        ))}
-                        <td className="px-1 py-1 text-center">
-                          <button
-                            type="button"
-                            onClick={() => setFreeformRows(rs => rs.filter(r => r.id !== row.id))}
-                            className="text-red-400 hover:text-red-600 text-xs"
-                          >✕</button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              <button
-                type="button"
-                onClick={() => setFreeformRows(rs => [...rs, { id: generateId(), cells: {} }])}
-                className="text-xs text-blue-600 hover:text-blue-800"
-              >+ Add row</button>
+              <FreeformTableEditor
+                columns={freeformColumns}
+                rows={freeformRows}
+                onColumnsChange={setFreeformColumns}
+                onRowsChange={setFreeformRows}
+              />
 
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Summary line (optional)</label>

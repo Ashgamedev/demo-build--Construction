@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+﻿import { useState, useEffect, useMemo } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useAgreementStore } from '../../store/agreementStore';
 import { useQuotationStore } from '../../store/quotationStore';
@@ -8,6 +8,7 @@ import { AgreementVersion, FreeformColumn, FreeformRow, PaymentScheduleLine } fr
 import { ArrowLeft, Save, Plus, Trash2, GripVertical, AlertTriangle, CheckCircle2, Upload, FileText, X } from 'lucide-react';
 import { AgreementPDF } from '../../components/pdf/AgreementPDF';
 import { LivePdfPreview } from '../../components/pdf/LivePdfPreview';
+import { FreeformTableEditor } from '../../components/FreeformTableEditor';
 import { ref as storageRef, uploadBytes, getDownloadURL, deleteObject } from 'firebase/storage';
 import { storage } from '../../lib/firebase';
 import {
@@ -330,7 +331,7 @@ export function AgreementBuilder() {
 
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
-                Final Contract Value (₹) <span className="text-red-500">*</span>
+                Final Contract Value (â‚¹) <span className="text-red-500">*</span>
               </label>
               <input
                 type="number"
@@ -346,7 +347,7 @@ export function AgreementBuilder() {
               )}
               {latestQ?.type === 'labour' && (
                 <div className="mt-2 text-xs text-blue-600 bg-blue-50 p-2 rounded">
-                  💡 Since this is a Labour Quotation based on rates, please calculate the total amount based on the total built-up area and enter it here.
+                  ðŸ’¡ Since this is a Labour Quotation based on rates, please calculate the total amount based on the total built-up area and enter it here.
                 </div>
               )}
             </div>
@@ -360,7 +361,7 @@ export function AgreementBuilder() {
                 }}
                 className="bg-blue-600 text-white px-6 py-2 rounded-md hover:bg-blue-700"
               >
-                Next →
+                Next â†’
               </button>
             </div>
           </div>
@@ -378,7 +379,7 @@ export function AgreementBuilder() {
 
             <p className="text-sm text-gray-500">
               Define the payment milestones for this contract. Add stages, set
-              percentages or amounts — the other field auto-calculates.
+              percentages or amounts â€” the other field auto-calculates.
             </p>
 
             {/* Schedule Items */}
@@ -433,7 +434,7 @@ export function AgreementBuilder() {
                     <div className="w-28 sm:w-32 bg-white border border-gray-200 rounded p-2 text-sm font-medium text-right">
                       {item.amount > 0
                         ? formatINR(item.amount)
-                        : '₹0'}
+                        : 'â‚¹0'}
                     </div>
 
                     <button
@@ -521,13 +522,13 @@ export function AgreementBuilder() {
                 onClick={() => setSetupStep('confirm-value')}
                 className="text-gray-600 hover:text-gray-800 px-4 py-2"
               >
-                ← Back
+                â† Back
               </button>
               <button
                 onClick={() => setSetupStep('review')}
                 className="bg-blue-600 text-white px-6 py-2 rounded-md hover:bg-blue-700"
               >
-                Next →
+                Next â†’
               </button>
             </div>
           </div>
@@ -620,7 +621,7 @@ export function AgreementBuilder() {
                 onClick={() => setSetupStep('payment-schedule')}
                 className="text-gray-600 hover:text-gray-800 px-4 py-2"
               >
-                ← Back
+                â† Back
               </button>
               <button
                 onClick={handleGenerate}
@@ -1143,42 +1144,13 @@ function FreeformAgreementEditor({
           <div className="bg-white rounded-lg shadow p-6 border border-gray-200 space-y-4">
             <div className="flex items-center justify-between border-b pb-2">
               <h2 className="text-lg font-medium">Table</h2>
-              <button type="button" onClick={() => setColumns([...columns, { id: genId(), name: 'New column', align: 'left' }])} className="text-sm text-blue-600 hover:text-blue-800">+ Add column</button>
             </div>
-            <div className="flex flex-wrap gap-2">
-              {columns.map(col => (
-                <div key={col.id} className="flex items-center gap-1 bg-gray-50 border border-gray-300 rounded px-2 py-1">
-                  <input type="text" value={col.name} onChange={e => setColumns(columns.map(c => c.id === col.id ? { ...c, name: e.target.value } : c))} className="text-xs bg-transparent border-b border-transparent focus:border-blue-400 focus:outline-none w-28" />
-                  <button type="button" onClick={() => setColumns(columns.map(c => c.id === col.id ? { ...c, align: c.align === 'right' ? 'left' : 'right' } : c))} title="Toggle left / right alignment" className="text-[10px] text-gray-500 border border-gray-200 rounded px-1">{col.align === 'right' ? 'R' : 'L'}</button>
-                  <button type="button" onClick={() => setColumns(columns.filter(c => c.id !== col.id))} className="text-gray-400 hover:text-red-600 text-xs">✕</button>
-                </div>
-              ))}
-            </div>
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm border-collapse">
-                <thead>
-                  <tr className="bg-gray-50 text-xs text-gray-500 uppercase">
-                    {columns.map(col => <th key={col.id} className="px-1 py-1 text-left font-medium">{col.name}</th>)}
-                    <th className="px-1 py-1"></th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map(row => (
-                    <tr key={row.id}>
-                      {columns.map(col => (
-                        <td key={col.id} className="px-1 py-1">
-                          <input type="text" value={row.cells?.[col.id] || ''} onChange={e => setRows(rows.map(r => r.id === row.id ? { ...r, cells: { ...r.cells, [col.id]: e.target.value } } : r))} className="w-full min-w-[90px] border border-gray-300 rounded p-1 text-xs" />
-                        </td>
-                      ))}
-                      <td className="px-1 py-1 text-center">
-                        <button type="button" onClick={() => setRows(rows.filter(r => r.id !== row.id))} className="text-red-400 hover:text-red-600 text-xs">✕</button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            <button type="button" onClick={() => setRows([...rows, { id: genId(), cells: {} }])} className="text-xs text-blue-600 hover:text-blue-800">+ Add row</button>
+            <FreeformTableEditor
+              columns={columns}
+              rows={rows}
+              onColumnsChange={setColumns}
+              onRowsChange={setRows}
+            />
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Summary line (optional)</label>
               <input type="text" value={version.freeformSummary || ''} onChange={e => onChange({ freeformSummary: e.target.value })} placeholder="e.g. Quotation Value : 550/- x 3,783.625 sft = 20,95,500" className="block w-full border border-gray-300 rounded p-2 text-sm" />
@@ -1203,7 +1175,7 @@ function FreeformAgreementEditor({
                         <td className="px-1 py-1"><input type="text" value={line.description} onChange={e => setSchedule(schedule.map(l => l.id === line.id ? { ...l, description: e.target.value } : l))} className="w-full border border-gray-300 rounded p-1 text-xs" /></td>
                         <td className="px-1 py-1"><input type="number" value={line.percentage || ''} onChange={e => setSchedule(schedule.map(l => l.id === line.id ? { ...l, percentage: Number(e.target.value) } : l))} className="w-14 border border-gray-300 rounded p-1 text-xs" /></td>
                         <td className="px-1 py-1"><input type="number" value={line.amount || ''} onChange={e => setSchedule(schedule.map(l => l.id === line.id ? { ...l, amount: Number(e.target.value) } : l))} className="w-24 border border-gray-300 rounded p-1 text-xs" /></td>
-                        <td className="px-1 py-1 text-center"><button type="button" onClick={() => setSchedule(schedule.filter(l => l.id !== line.id))} className="text-red-400 hover:text-red-600 text-xs">✕</button></td>
+                        <td className="px-1 py-1 text-center"><button type="button" onClick={() => setSchedule(schedule.filter(l => l.id !== line.id))} className="text-red-400 hover:text-red-600 text-xs">âœ•</button></td>
                       </tr>
                     ))}
                   </tbody>
@@ -1211,7 +1183,7 @@ function FreeformAgreementEditor({
                     <tr className="font-semibold text-gray-700">
                       <td className="px-1 py-1 text-right">Total</td>
                       <td className="px-1 py-1">{pctTotal}%</td>
-                      <td className="px-1 py-1">₹{amtTotal.toLocaleString('en-IN')}</td>
+                      <td className="px-1 py-1">â‚¹{amtTotal.toLocaleString('en-IN')}</td>
                       <td></td>
                     </tr>
                   </tfoot>
@@ -1248,7 +1220,7 @@ function FreeformAgreementEditor({
 }
 
 /**
- * The agreement preview panel â€” used by BOTH the standard editor and the
+ * The agreement preview panel Ã¢â‚¬â€ used by BOTH the standard editor and the
  * letter-pad editor, which until now each carried their own copy.
  *
  * Both copies passed the agreement straight into `<PDFViewer>` with no

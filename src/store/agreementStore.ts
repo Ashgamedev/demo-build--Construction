@@ -128,6 +128,7 @@ export const useAgreementStore = create<AgreementState>((set, _get) => ({
         termsAndConditions: '1. Standard construction terms apply.\n2. Any extra works will be billed separately.',
         scopeOfWork,
         signatures: { clientSigned: false, contractorSigned: false },
+        showOwnerSignature: quotationVersion.companySnapshot?.signAgreementsByDefault === true,
         companySnapshot: quotationVersion.companySnapshot,
         language: quotationVersion.language || 'en',
         isLocked: false,
@@ -193,6 +194,10 @@ export const useAgreementStore = create<AgreementState>((set, _get) => ({
         termsAndConditions: '',
         scopeOfWork: '',
         signatures: { clientSigned: false, contractorSigned: false },
+        // Off unless he has asked for it in Settings - an agreement is normally
+        // signed in person rather than sent already signed. Changeable on the
+        // document itself either way.
+        showOwnerSignature: companySnapshot.signAgreementsByDefault === true,
         companySnapshot,
         language: 'en',
         isLocked: false,

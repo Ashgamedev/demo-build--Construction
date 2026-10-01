@@ -7,7 +7,15 @@ export function Settings() {
   const { user } = useAuthStore();
   const { settings, fetchSettings, updateSettings } = useCompanySettingsStore();
   
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState<{
+    name: string;
+    address: string;
+    proprietor: string;
+    mobileNumbers: string;
+    signatureUrl: string;
+    signQuotationsByDefault?: boolean;
+    signAgreementsByDefault?: boolean;
+  }>({
     name: '',
     address: '',
     proprietor: '',
@@ -27,7 +35,9 @@ export function Settings() {
         address: settings.address || '',
         proprietor: settings.proprietor || '',
         mobileNumbers: settings.mobileNumbers || '',
-        signatureUrl: settings.signatureUrl || ''
+        signatureUrl: settings.signatureUrl || '',
+        signQuotationsByDefault: settings.signQuotationsByDefault,
+        signAgreementsByDefault: settings.signAgreementsByDefault
       });
     }
   }, [settings]);
@@ -153,8 +163,44 @@ export function Settings() {
                 )}
               </div>
               <p className="text-xs text-gray-500 mt-2">
-                This signature will be appended to Quotations and Agreements when the "Owner Signature" toggle is enabled.
+                Printed on quotations and agreements wherever the signature is switched on.
               </p>
+            </div>
+
+            {/* The signature was being uploaded and then never appearing, because
+                every new document started with it switched off. These decide what
+                a NEW document starts as; anything already saved keeps what it was
+                saved with, and each document can still be changed on its own. */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">When to print it</label>
+              <div className="space-y-2 border border-gray-200 rounded-lg p-3 bg-gray-50">
+                <label className="flex items-start gap-3 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={formData.signQuotationsByDefault !== false}
+                    onChange={e => setFormData({ ...formData, signQuotationsByDefault: e.target.checked })}
+                    className="mt-0.5 h-4 w-4 text-blue-600 rounded border-gray-300 focus:ring-blue-500"
+                  />
+                  <span className="text-sm">
+                    <span className="font-medium text-gray-900">Sign new quotations</span>
+                    <span className="block text-xs text-gray-500">A quotation is sent as it stands, so this is normally on.</span>
+                  </span>
+                </label>
+                <label className="flex items-start gap-3 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={formData.signAgreementsByDefault === true}
+                    onChange={e => setFormData({ ...formData, signAgreementsByDefault: e.target.checked })}
+                    className="mt-0.5 h-4 w-4 text-blue-600 rounded border-gray-300 focus:ring-blue-500"
+                  />
+                  <span className="text-sm">
+                    <span className="font-medium text-gray-900">Sign new agreements</span>
+                    <span className="block text-xs text-gray-500">
+                      Usually off — an agreement is signed in person, not sent already signed.
+                    </span>
+                  </span>
+                </label>
+              </div>
             </div>
           </div>
         </div>

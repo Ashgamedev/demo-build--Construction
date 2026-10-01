@@ -50,8 +50,13 @@ export const useCompanySettingsStore = create<CompanySettingsState>((set) => ({
     set({ loading: true, error: null });
     try {
       const docRef = doc(db, 'settings', 'companyProfile');
-      await setDoc(docRef, newSettings);
-      set({ settings: newSettings, loading: false });
+      // MERGE, not overwrite. The Settings form carries only the handful of
+      // fields it shows, so a plain write deleted everything else on the
+      // document - the saved measurement-column library among them, which the
+      // live profile is holding right now. Pressing Save should change what the
+      // form shows and touch nothing else.
+      await setDoc(docRef, newSettings, { merge: true });
+      set(state => ({ settings: { ...(state.settings || {}), ...newSettings }, loading: false }));
     } catch (error: any) {
       console.error('Error updating company settings:', error);
       set({ error: error.message, loading: false });

@@ -2,6 +2,7 @@ import { Document, Page, Text, View, Image } from '@react-pdf/renderer';
 import { AgreementVersion } from '../../types';
 import { Letterhead } from './Letterhead';
 import { commonStyles } from './shared';
+import { columnWidthPercents } from '../../lib/freeformTable';
 
 interface Props {
   agreement: AgreementVersion;
@@ -29,11 +30,10 @@ export function AgreementPDF({ agreement }: Props) {
   const schedule = agreement.paymentSchedule || [];
   const schedulePct = schedule.reduce((s, r) => s + (Number(r.percentage) || 0), 0);
   const scheduleTotal = schedule.reduce((s, r) => s + (Number(r.amount) || 0), 0);
-  const ffColWidth = (idx: number) => {
-    if (columns.length <= 1) return '100%';
-    const firstShare = 46;
-    return idx === 0 ? `${firstShare}%` : `${(100 - firstShare) / (columns.length - 1)}%`;
-  };
+  // Shared with the letter-pad quotation - see src/lib/freeformTable.ts. The
+  // rule used to be written out separately here, which let the two drift.
+  const ffWidths = columnWidthPercents(columns);
+  const ffColWidth = (idx: number) => ffWidths[idx] || '100%';
 
   return (
     <Document>
