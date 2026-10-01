@@ -118,7 +118,11 @@ export function Header() {
         {/* Separator */}
         <div className="h-6 w-px bg-gray-200"></div>
         <button
-          onClick={() => logout()}
+          onClick={() => {
+            logout().catch((e: any) =>
+              alert('Could not sign out: ' + (e?.message || e) +
+                    '\nYou are still signed in - check your connection and try again.'));
+          }}
           className="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-full transition-colors"
           title="Logout"
         >

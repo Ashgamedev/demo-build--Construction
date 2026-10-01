@@ -32,7 +32,10 @@ export function SharedProjectStagesView() {
         setStages(fetchedStages);
       } catch (err: any) {
         console.error(err);
-        setError('Failed to load project progress. Ensure you have the correct link.');
+        // A customer sees this page. "Check your link" is useless when the real
+        // cause is a permission rule, and Ashwath cannot debug what he cannot read.
+        setError('Could not load this project: ' + (err?.message || err) +
+                 '. Check that the link is correct, or ask for a new one.');
       } finally {
         setLoading(false);
       }

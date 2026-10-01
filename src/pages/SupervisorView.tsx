@@ -103,7 +103,13 @@ export function SupervisorView() {
             <p className="text-xs text-gray-500">Site Supervisor</p>
           </div>
         </div>
-        <button onClick={logout} className="flex items-center gap-1.5 text-sm text-gray-500 hover:text-red-600">
+        <button
+          onClick={() => {
+            logout().catch((e: any) =>
+              alert('Could not sign out: ' + (e?.message || e) +
+                    '\nYou are still signed in - check your connection and try again.'));
+          }}
+          className="flex items-center gap-1.5 text-sm text-gray-500 hover:text-red-600">
           <LogOut className="w-4 h-4" /> Sign out
         </button>
       </header>

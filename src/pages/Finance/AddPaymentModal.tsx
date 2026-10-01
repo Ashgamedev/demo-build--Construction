@@ -118,6 +118,7 @@ export function AddPaymentModal({ onClose }: Props) {
     if (!project) return;
     const customer = customers.find(c => c.id === project.customerId);
     if (!customer) return alert('Customer not found for this project');
+    // verify-ignore: a "not ready yet" guard, not a hidden failure.
     if (!settings) return alert('Company settings not loaded yet, please try again.');
 
     const quotationId =
@@ -188,8 +189,20 @@ export function AddPaymentModal({ onClose }: Props) {
         if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
           try {
             await navigator.share({ files: [file], title: 'Payment Receipt', text: shareText });
-          } catch (err) {
-            console.log('Share was cancelled or failed', err);
+          } catch (err: any) {
+            // Cancelling the share sheet is normal and needs no message. Anything
+            // else means the receipt never reached the customer, so fall back to a
+            // download rather than losing it quietly.
+            if (err?.name !== 'AbortError') {
+              const furl = URL.createObjectURL(pdfBlob);
+              const fa = document.createElement('a');
+              fa.href = furl;
+              fa.download = `Receipt_${receiptId.substring(0, 8)}.pdf`;
+              fa.click();
+              URL.revokeObjectURL(furl);
+              alert('Could not share the receipt (' + (err?.message || err) +
+                    '). It has been downloaded instead - send it manually.');
+            }
           }
         } else {
           const url = URL.createObjectURL(pdfBlob);

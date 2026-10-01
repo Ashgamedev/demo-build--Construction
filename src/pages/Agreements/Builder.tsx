@@ -6,8 +6,8 @@ import { useProjectStore } from '../../store/projectStore';
 import { useCustomerStore } from '../../store/customerStore';
 import { AgreementVersion, FreeformColumn, FreeformRow, PaymentScheduleLine } from '../../types';
 import { ArrowLeft, Save, Plus, Trash2, GripVertical, AlertTriangle, CheckCircle2, Upload, FileText, X } from 'lucide-react';
-import { PDFDownloadLink, PDFViewer } from '@react-pdf/renderer';
 import { AgreementPDF } from '../../components/pdf/AgreementPDF';
+import { LivePdfPreview } from '../../components/pdf/LivePdfPreview';
 import { ref as storageRef, uploadBytes, getDownloadURL, deleteObject } from 'firebase/storage';
 import { storage } from '../../lib/firebase';
 import {
@@ -901,28 +901,7 @@ export function AgreementBuilder() {
 
         {/* PDF Preview Sidebar */}
         <div className="h-[calc(100vh-120px)] lg:sticky lg:top-6">
-          <div className="bg-gray-100 rounded-lg border border-gray-200 h-full overflow-hidden shadow-inner flex flex-col items-center justify-center text-gray-500">
-            <div className="w-full bg-gray-800 text-white text-sm font-medium flex justify-between items-center p-3">
-              <span>Agreement Preview</span>
-              <PDFDownloadLink
-                document={<AgreementPDF agreement={activeVersion} />}
-                fileName={`Agreement-${activeVersion.agreementNumber}.pdf`}
-                className="text-blue-400 hover:text-blue-300"
-              >
-                {/* @ts-ignore */}
-                {({ loading: pdfLoading }) =>
-                  pdfLoading ? 'Preparing...' : 'Download PDF'
-                }
-              </PDFDownloadLink>
-            </div>
-            <PDFViewer
-              width="100%"
-              height="100%"
-              className="border-0 bg-gray-50 flex-1"
-            >
-              <AgreementPDF agreement={activeVersion} />
-            </PDFViewer>
-          </div>
+          <AgreementPreviewPanel version={activeVersion} />
         </div>
       </div>
     </div>
@@ -1261,20 +1240,48 @@ function FreeformAgreementEditor({
 
         {/* Live PDF preview (desktop/tablet) */}
         <div className="h-[calc(100vh-120px)] lg:sticky lg:top-6">
-          <div className="bg-gray-100 rounded-lg border border-gray-200 h-full overflow-hidden shadow-inner flex flex-col">
-            <div className="w-full bg-gray-800 text-white text-sm font-medium flex justify-between items-center p-3">
-              <span>Agreement Preview</span>
-              <PDFDownloadLink document={<AgreementPDF agreement={version} />} fileName={`Agreement-${version.agreementNumber}.pdf`} className="text-blue-400 hover:text-blue-300">
-                {/* @ts-ignore */}
-                {({ loading: pdfLoading }) => (pdfLoading ? 'Preparing...' : 'Download PDF')}
-              </PDFDownloadLink>
-            </div>
-            <PDFViewer width="100%" height="100%" className="border-0 bg-gray-50 flex-1">
-              <AgreementPDF agreement={version} />
-            </PDFViewer>
-          </div>
+          <AgreementPreviewPanel version={version} />
         </div>
       </div>
     </div>
   );
 }
+
+/**
+ * The agreement preview panel â€” used by BOTH the standard editor and the
+ * letter-pad editor, which until now each carried their own copy.
+ *
+ * Both copies passed the agreement straight into `<PDFViewer>` with no
+ * debounce at all, so the entire PDF was rebuilt on every keystroke and the
+ * panel flashed white each time. LivePdfPreview does the debouncing and swaps
+ * the finished page in without a flash; the Download link reuses the blob it
+ * already built instead of rendering a second copy.
+ */
+function AgreementPreviewPanel({ version }: { version: AgreementVersion }) {
+  // Memoised so the preview rebuilds when the agreement changes, not on every
+  // render of this component.
+  const doc = useMemo(() => <AgreementPDF agreement={version} />, [version]);
+  const [url, setUrl] = useState<string | null>(null);
+  const fileName = `Agreement-${version.agreementNumber}.pdf`;
+
+  return (
+    <div className="bg-gray-100 rounded-lg border border-gray-200 h-full overflow-hidden shadow-inner flex flex-col">
+      <div className="w-full bg-gray-800 text-white text-sm font-medium flex justify-between items-center p-3">
+        <span>Agreement Preview</span>
+        <a
+          href={url || undefined}
+          download={fileName}
+          aria-disabled={!url}
+          onClick={e => { if (!url) e.preventDefault(); }}
+          className={url ? 'text-blue-400 hover:text-blue-300' : 'text-gray-500 cursor-not-allowed'}
+        >
+          {url ? 'Download PDF' : 'Preparing...'}
+        </a>
+      </div>
+      <div className="flex-1 min-h-0">
+        <LivePdfPreview document={doc} onReady={setUrl} />
+      </div>
+    </div>
+  );
+}
+

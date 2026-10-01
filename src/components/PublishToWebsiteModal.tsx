@@ -18,6 +18,7 @@ export function PublishToWebsiteModal({ project, isOpen, onClose }: PublishToWeb
   const currentUser = useAuthStore(s => s.user);
   const [loading, setLoading] = useState(false);
   const [images, setImages] = useState<string[]>([]);
+  const [imageError, setImageError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   
   const existingPublicProject = publicProjects.find(p => p.internalProjectId === project.id);
@@ -73,8 +74,11 @@ export function PublishToWebsiteModal({ project, isOpen, onClose }: PublishToWeb
       if (allImages.length > 0 && !formData.featuredImage && !existingPublicProject) {
         setFormData(prev => ({ ...prev, featuredImage: allImages[0] }));
       }
-    } catch (e) {
-      console.error("Error fetching images", e);
+    } catch (e: any) {
+      // Silently swallowing this left the picker empty with no explanation, so it
+      // looked like the project simply had no images.
+      console.error('Error fetching images', e);
+      setImageError(e?.message || String(e));
     }
   };
 
@@ -287,6 +291,11 @@ export function PublishToWebsiteModal({ project, isOpen, onClose }: PublishToWeb
                 <Upload className="w-4 h-4" /> Media & Gallery
               </h3>
               
+              {imageError && (
+                <div className="mb-3 rounded border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-700">
+                  Could not load this project's images: {imageError}
+                </div>
+              )}
               {images.length === 0 ? (
                 <div className="p-8 text-center bg-gray-50 border border-dashed border-gray-300 rounded-lg">
                   <p className="text-gray-500">No images found for this project. Please upload photos to the project first.</p>

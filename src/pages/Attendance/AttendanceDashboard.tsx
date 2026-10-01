@@ -1,7 +1,9 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { useAttendanceStore } from '../../store/attendanceStore';
 import { useWorkforceStore } from '../../store/workforceStore';
 import { useProjectStore } from '../../store/projectStore';
+import { useContractorStore } from '../../store/contractorStore';
+import { siteCrew, isHereOnlyByHistory } from '../../lib/siteCrew';
 import { format, startOfDay, addDays, subDays } from 'date-fns';
 import { Loader2, Calendar, ChevronLeft, ChevronRight, Calculator, History, AlertTriangle } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -27,11 +29,14 @@ export function AttendanceDashboard() {
   const [savingAdvance, setSavingAdvance] = useState(false);
   const { workforce, loading: wfLoading, subscribeWorkforce } = useWorkforceStore();
   const { projects, subscribeProjects } = useProjectStore();
+  const { assignments, subscribeAllAssignments } = useContractorStore();
 
   useEffect(() => {
     const unsubs = [subscribeWorkforce(), subscribeProjects(), subscribeWagePayments()];
     return () => unsubs.forEach(u => u());
   }, [subscribeWorkforce, subscribeProjects, subscribeWagePayments]);
+
+  useEffect(() => subscribeAllAssignments(), [subscribeAllAssignments]);
 
   /** Cash handed to someone on site today. Recorded against their wage
    *  balance, so the week-end settle-up is automatically reduced by it. */
@@ -74,19 +79,51 @@ export function AttendanceDashboard() {
     setSelectedDate(prev => addDays(new Date(prev), days).getTime());
   };
 
-  // When moving to a day that already has attendance recorded, show the site
-  // it was recorded against so re-marking someone doesn't silently reassign
-  // the whole day to a different project.
+  /**
+   * When you open a day that already has attendance on it, jump to the site it
+   * was recorded against — but ONLY until you choose a site yourself.
+   *
+   * This used to run on every change to `records`, so the moment you marked
+   * somebody at Site B the list re-read the first record of the day (Site A) and
+   * threw you back to Site A — the next man you marked was then saved against the
+   * wrong site (found 26 Sep 2026 while testing one mason on two sites).
+   */
+  const sitePickedForDate = useRef<number | null>(null);
   useEffect(() => {
     if (activeTab !== 'entry') return;
+    if (sitePickedForDate.current === selectedDate) return; // the user has chosen
     const existing = records.find(r => r.date === selectedDate && r.projectId);
     setSiteProjectId(existing?.projectId || '');
   }, [activeTab, selectedDate, records]);
 
+  /** Remembers that the site on screen is the user's choice for this day. */
+  const chooseSite = (projectId: string) => {
+    sitePickedForDate.current = selectedDate;
+    setSiteProjectId(projectId);
+  };
+
   const handleStatusChange = async (workforceId: string, status: 'Present' | 'Half-day' | 'Absent') => {
     const person = workforce.find(w => w.id === workforceId);
     if (!person) return;
-    
+
+    // A man has ONE day. Marking him here when he is already marked at another
+    // site moves that day - and moves his wage off that site's cost. Never do
+    // that silently.
+    const elsewhere = otherSiteRecordOf(workforceId);
+    if (elsewhere) {
+      const whereTitle = projects.find(p => p.id === elsewhere.projectId)?.title || 'another site';
+      const ok = window.confirm(
+        [
+          person.name + ' is already marked ' + elsewhere.status.toLowerCase() + ' at ' + whereTitle + ' today.',
+          '',
+          'A man has one day, so this will MOVE his day — and his wage — off that site and onto this one.',
+          '',
+          'Move it?',
+        ].join('\n'),
+      );
+      if (!ok) return;
+    }
+
     let wagesEarned = 0;
     if (person.dailyWage) {
       if (status === 'Present') wagesEarned = person.dailyWage;
@@ -109,7 +146,7 @@ export function AttendanceDashboard() {
     raw: string
   ) => {
     const person = workforce.find(w => w.id === workforceId);
-    const existing = records.find(r => r.workforceId === workforceId && r.date === selectedDate);
+    const existing = recordOf(workforceId);
     if (!person || !existing) return;
 
     const value = raw === '' ? 0 : Number(raw);
@@ -146,8 +183,43 @@ export function AttendanceDashboard() {
     );
   }
 
-  // Filter for Coolies and Staff
-  const trackingList = workforce.filter(w => w.isActive && (w.type === 'Coolie' || w.type === 'Site Staff' || w.type === 'Permanent Employee'));
+  // The people whose pay comes from the days they work.
+  const dayPaidPeople = workforce.filter(w => w.isActive && (w.type === 'Coolie' || w.type === 'Site Staff' || w.type === 'Permanent Employee'));
+
+  // WHO IS AT THIS SITE. Choosing a site used to change only the label stamped
+  // on what was saved - the SAME people stayed on screen, so men who had never
+  // been near the site could be marked present there (found 26 Sep 2026). A
+  // person is listed for a site only if he is assigned to it; the one exception
+  // is someone who already has attendance here, so an old day stays editable
+  // instead of vanishing.
+  const selectedProject = siteProjectId ? projects.find(p => p.id === siteProjectId) : null;
+  const trackingList = siteCrew({
+    workforce: dayPaidPeople,
+    project: selectedProject,
+    assignments,
+    alsoWorkedHere: records.filter(r => r.date === selectedDate),
+  });
+
+  /**
+   * This man's day AT THE SITE BEING VIEWED. Attendance is one record per man
+   * per day with the site as a field, so the screen must not show Site A's day
+   * while Site B is selected - marking him there would quietly move his wage
+   * from one site to the other (found 26 Sep 2026).
+   */
+  const recordOf = (personId: string) =>
+    records.find(r =>
+      r.workforceId === personId &&
+      r.date === selectedDate &&
+      (!siteProjectId || r.projectId === siteProjectId));
+
+  /** His day, if it was marked against a DIFFERENT site today. */
+  const otherSiteRecordOf = (personId: string) =>
+    siteProjectId
+      ? records.find(r =>
+          r.workforceId === personId &&
+          r.date === selectedDate &&
+          r.projectId && r.projectId !== siteProjectId)
+      : undefined;
 
   // Advances already given on the day being viewed.
   const advancesToday = wagePayments.filter(p => p.isAdvance && p.date === selectedDate);
@@ -239,7 +311,7 @@ export function AttendanceDashboard() {
             <label className="text-sm font-medium text-gray-700 shrink-0">Working at site:</label>
             <select
               value={siteProjectId}
-              onChange={e => setSiteProjectId(e.target.value)}
+              onChange={e => chooseSite(e.target.value)}
               className="flex-1 border border-gray-300 rounded-md p-2 text-sm"
             >
               <option value="">-- Not linked to a project --</option>
@@ -247,10 +319,17 @@ export function AttendanceDashboard() {
                 <option key={p.id} value={p.id}>{p.title}</option>
               ))}
             </select>
-            {!siteProjectId && (
+            {!siteProjectId ? (
               <span className="flex items-center gap-1 text-xs text-amber-700 shrink-0">
                 <AlertTriangle className="w-3.5 h-3.5" />
-                Wages won't count towards any project
+                Everyone is listed · wages won&rsquo;t count towards any site
+              </span>
+            ) : (
+              <span className="flex items-center gap-2 text-xs text-gray-600 shrink-0">
+                Only the people put on this site
+                <Link to={`/projects/${siteProjectId}`} className="text-blue-700 underline hover:text-blue-900">
+                  add someone
+                </Link>
               </span>
             )}
           </div>
@@ -259,11 +338,24 @@ export function AttendanceDashboard() {
           <div className="divide-y divide-gray-100">
             {trackingList.length === 0 ? (
               <div className="p-8 text-center text-gray-500">
-                No staff or coolies found. Add them in the Workforce tab first.
+                {selectedProject ? (
+                  <>
+                    Nobody is on <strong>{selectedProject.title}</strong> yet.{' '}
+                    <Link to={`/projects/${siteProjectId}`} className="text-blue-700 underline">Open the site</Link>{' '}
+                    and add the people working there.
+                    <div className="mt-2 text-xs">
+                      Each person is added individually — putting one man on a site does not
+                      bring anyone else with him.
+                    </div>
+                  </>
+                ) : (
+                  <>No staff or coolies found. Add them in the Workforce tab first.</>
+                )}
               </div>
             ) : (
               trackingList.map(person => {
-                const record = records.find(r => r.workforceId === person.id && r.date === selectedDate);
+                const record = recordOf(person.id);
+                const elsewhere = otherSiteRecordOf(person.id);
                 const status = record?.status || null;
                 const worked = status === 'Present' || status === 'Half-day';
 
@@ -275,7 +367,25 @@ export function AttendanceDashboard() {
                           {person.name.charAt(0)}
                         </div>
                         <div>
-                          <h4 className="font-semibold text-gray-900">{person.name}</h4>
+                          <h4 className="font-semibold text-gray-900 flex flex-wrap items-center gap-2">
+                            {person.name}
+                            {elsewhere && (
+                              <span
+                                className="text-[11px] font-normal text-amber-800 bg-amber-50 border border-amber-200 rounded px-1.5 py-0.5"
+                                title="He has one day, and today it belongs to another site"
+                              >
+                                marked at {projects.find(p => p.id === elsewhere.projectId)?.title || 'another site'} today
+                              </span>
+                            )}
+                            {isHereOnlyByHistory(person.id, selectedProject, assignments) && (
+                              <span
+                                className="text-[11px] font-normal text-amber-800 bg-amber-50 border border-amber-200 rounded px-1.5 py-0.5"
+                                title="He has a day recorded here but nobody put him on this site"
+                              >
+                                not on this site
+                              </span>
+                            )}
+                          </h4>
                           <p className="text-sm text-gray-500">{person.type} • Trade: {person.trade}</p>
                         </div>
                       </div>

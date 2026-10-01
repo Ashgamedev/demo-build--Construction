@@ -6,8 +6,8 @@ import { useCompanySettingsStore } from '../../store/companySettingsStore';
 import { QuotationType, QuotationVersion, LabourQuotationItem, LabourScopeItem, FullSpecItem, MeasurementGroup, MeasurementItem, MeasurementDimension, MeasurementColumn, FreeformColumn, FreeformRow, PaymentScheduleLine } from '../../types';
 import { Save, ArrowLeft, Download, Languages, Loader2 } from 'lucide-react';
 import { translateTexts } from '../../utils/translateService';
-import { PDFViewer, PDFDownloadLink } from '@react-pdf/renderer';
 import { QuotationPDF } from '../../components/pdf/QuotationPDF';
+import { LivePdfPreview } from '../../components/pdf/LivePdfPreview';
 
 const generateId = () => Math.random().toString(36).substring(2, 9);
 
@@ -431,14 +431,31 @@ export function QuotationBuilder() {
   ]);
 
   /**
-   * Rebuilding a PDF on every keystroke is both visually jarring and slow, so
-   * the preview follows a short pause in typing rather than each character.
+   * The document handed to the preview. Memoised on purpose: JSX makes a new
+   * element every render, and LivePdfPreview rebuilds whenever this identity
+   * changes, so an unmemoised element would rebuild the PDF forever.
+   * The debouncing itself lives inside LivePdfPreview, so every screen gets it.
    */
-  const [debouncedPreview, setDebouncedPreview] = useState(previewData);
-  useEffect(() => {
-    const t = setTimeout(() => setDebouncedPreview(previewData), 600);
-    return () => clearTimeout(t);
-  }, [previewData]);
+  const previewDoc = useMemo(() => <QuotationPDF quotation={previewData} />, [previewData]);
+
+  /**
+   * The blob the preview has already built. The Download button reuses it
+   * instead of building a second copy of the same PDF on every keystroke,
+   * which is what PDFDownloadLink was doing.
+   */
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+
+  /**
+   * A stable, meaningful download name. It used to carry Date.now(), which made
+   * the file name different on every render - and two quotations downloaded on
+   * the same day were impossible to tell apart in a WhatsApp list.
+   */
+  const quotationFileName = useMemo(() => {
+    const safe = (s: string) => (s || '').trim().replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-|-$/g, '');
+    const day = new Date(previewDate).toISOString().slice(0, 10); // yyyy-mm-dd
+    const parts = ['Quotation', safe(clientName) || 'Draft', safe(type), day];
+    return parts.filter(Boolean).join('-');
+  }, [clientName, type, previewDate]);
 
   // Measurement Helpers
   const recalcMeasurementItem = (item: MeasurementItem): MeasurementItem => {
@@ -528,22 +545,27 @@ export function QuotationBuilder() {
           {isTranslating ? <Loader2 className="w-5 h-5 animate-spin" /> : <Languages className="w-5 h-5" />}
         </button>
 
+        {/* Reuses the PDF the preview already built. This used to be a
+            PDFDownloadLink, which rendered a SECOND copy of the whole document
+            on every keystroke - and its filename carried Date.now(), so it
+            changed identity on every render and rebuilt again. */}
         {settings && (
-          <PDFDownloadLink
-            document={<QuotationPDF quotation={previewData} />}
-            fileName={`Quotation-${previewData.type}-${Date.now()}.pdf`}
-            className="bg-gray-100 text-gray-700 px-3 sm:px-4 py-2 rounded-md hover:bg-gray-200 flex items-center border border-gray-300 text-sm"
+          <a
+            href={previewUrl || undefined}
+            download={`${quotationFileName}.pdf`}
+            aria-disabled={!previewUrl}
+            onClick={e => { if (!previewUrl) e.preventDefault(); }}
+            className={`px-3 sm:px-4 py-2 rounded-md flex items-center border text-sm ${
+              previewUrl
+                ? 'bg-gray-100 text-gray-700 hover:bg-gray-200 border-gray-300'
+                : 'bg-gray-50 text-gray-400 border-gray-200 cursor-not-allowed'
+            }`}
           >
-            {/* @ts-ignore */}
-            {({ loading }) => (
-              <>
-                <Download className="w-5 h-5 sm:mr-2" />
-                <span className="hidden sm:inline">
-                  {loading ? 'Preparing PDF...' : 'Download PDF'}
-                </span>
-              </>
-            )}
-          </PDFDownloadLink>
+            <Download className="w-5 h-5 sm:mr-2" />
+            <span className="hidden sm:inline">
+              {previewUrl ? 'Download PDF' : 'Preparing PDF...'}
+            </span>
+          </a>
         )}
 
         {/* Save is the primary action; it stretches to fill the row on a phone
@@ -1329,9 +1351,9 @@ export function QuotationBuilder() {
               <span className="text-xs text-gray-400">Updates as you type</span>
             </div>
             {settings ? (
-              <PDFViewer width="100%" height="100%" className="border-0 bg-gray-50 flex-1">
-                <QuotationPDF quotation={debouncedPreview} />
-              </PDFViewer>
+              <div className="flex-1 min-h-0">
+                <LivePdfPreview document={previewDoc} onReady={setPreviewUrl} />
+              </div>
             ) : (
               <div className="flex-1 flex items-center justify-center text-gray-500">
                 Loading preview...

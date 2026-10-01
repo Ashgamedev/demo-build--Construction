@@ -87,6 +87,10 @@ export const useIdeaStore = create<IdeaState>((set) => ({
         try {
           const imageRef = ref(storage, imageUrl);
           await deleteObject(imageRef);
+        // verify-ignore: deliberate best-effort cleanup. If the stored image
+        // cannot be removed we still delete the record - an orphaned file is far
+        // better than an idea the user can never get rid of. The outer catch
+        // reports any failure that actually matters.
         } catch (e) {
           console.warn('Failed to delete image from storage:', e);
         }

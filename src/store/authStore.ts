@@ -131,8 +131,11 @@ export const useAuthStore = create<AuthState>((set) => ({
     try {
       await signOut(auth);
       set({ user: null, firebaseUser: null, noProfileError: false });
-    } catch (error) {
+    } catch (error: any) {
+      // Swallowing this told the user they were signed out when they were not -
+      // on a shared office machine that matters.
       console.error('Logout error:', error);
+      throw new Error('Could not sign out: ' + (error?.message || error));
     }
   },
 }));

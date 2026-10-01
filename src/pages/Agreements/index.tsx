@@ -14,6 +14,8 @@ function AgreementList() {
   useEffect(() => { if (!settings) fetchSettings(); }, [settings, fetchSettings]);
 
   const handleNewLetterpad = async () => {
+    // verify-ignore: not a swallowed error - nothing has failed. This is a
+    // "not ready yet" guard and the message already says exactly what to do.
     if (!settings) return alert('Company settings still loading, please try again in a moment.');
     try {
       const newId = await createBlankFreeformAgreement(settings);
