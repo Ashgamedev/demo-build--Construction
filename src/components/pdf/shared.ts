@@ -31,7 +31,7 @@ export const commonStyles = StyleSheet.create({
     width: 52,
     height: 48,
     objectFit: 'contain',
-    marginRight: 12,
+    marginRight: 8, // was 12; client asked for it "a little bit closer" (2 Oct 2026)
   },
   letterheadIdentity: {
     flexShrink: 1,
