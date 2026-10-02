@@ -7,18 +7,17 @@ interface LetterheadProps {
 }
 
 /**
- * Letterhead: a small logo in the top-left corner, company name and address
- * centred on the page. The logo is absolutely positioned so it sits in the
- * corner without shifting the centred identity - the layout the client
- * settled on after trying several. Sizes and position live in shared.ts
- * (letterheadLogo / companyName / companyAddress).
+ * Letterhead: the logo sits right beside the company name, and the two are
+ * centred on the page as one group, with the address under the name. Sizes
+ * and spacing live in shared.ts (letterheadRow / letterheadLogo /
+ * companyName / companyAddress).
  */
 export function Letterhead({ settings }: LetterheadProps) {
   return (
     <View style={commonStyles.letterheadContainer}>
       <View style={commonStyles.letterheadRow}>
         <Image
-          src={settings?.logoUrl || '/images/logo-mark-lg.png'}
+          src={settings?.logoUrl || '/images/logo-letterhead.png'}
           style={commonStyles.letterheadLogo}
         />
         <View style={commonStyles.letterheadIdentity}>

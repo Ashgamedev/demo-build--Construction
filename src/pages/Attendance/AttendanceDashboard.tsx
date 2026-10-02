@@ -29,7 +29,10 @@ export function AttendanceDashboard() {
   const [savingAdvance, setSavingAdvance] = useState(false);
   const { workforce, loading: wfLoading, subscribeWorkforce } = useWorkforceStore();
   const { projects, subscribeProjects } = useProjectStore();
-  const { assignments, subscribeAllAssignments } = useContractorStore();
+  // allAssignments is the live, every-site list that subscribeAllAssignments
+  // fills. The store's plain `assignments` is only whichever ONE project's
+  // contractors were last opened, so reading it here missed people.
+  const { allAssignments: assignments, subscribeAllAssignments } = useContractorStore();
 
   useEffect(() => {
     const unsubs = [subscribeWorkforce(), subscribeProjects(), subscribeWagePayments()];

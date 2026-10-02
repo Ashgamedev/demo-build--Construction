@@ -14,28 +14,27 @@ export const commonStyles = StyleSheet.create({
     borderBottomStyle: 'solid',
     paddingBottom: 8,
   },
-  /** Small logo pinned to the top-left corner, company name and address centred
-   *  on the page. The row is the positioning context (relative); the logo is
-   *  absolutely placed in its top-left, and the identity spans the full width
-   *  with centred text so the logo never pushes it around. This is the layout
-   *  the client settled on: logo in the corner, identity centred like the
-   *  letterpad format. */
+  /** Logo and identity as ONE group, centred on the page together: the logo
+   *  sits immediately left of the company name, as tall as the name + address
+   *  block, with a fixed gap. It used to be pinned to the page's left edge
+   *  while the name was centred, so the two never read as one mark (client
+   *  feedback, 2 Oct 2026). The default logo file is cropped tight to the
+   *  artwork - the original carried uneven blank margins that made the gap
+   *  look different on each side. */
   letterheadRow: {
-    position: 'relative',
-    minHeight: 44,
+    flexDirection: 'row',
     justifyContent: 'center',
+    alignItems: 'center',
     marginBottom: 6,
   },
   letterheadLogo: {
-    position: 'absolute',
-    left: 0,
-    top: 0,
-    width: 42,
-    height: 42,
+    width: 52,
+    height: 48,
     objectFit: 'contain',
+    marginRight: 12,
   },
   letterheadIdentity: {
-    width: '100%',
+    flexShrink: 1,
   },
   companyName: {
     fontSize: 18,
