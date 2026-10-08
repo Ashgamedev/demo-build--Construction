@@ -114,7 +114,9 @@ export function LivePdfPreview({ document: doc, debounceMs = 700, onReady, class
         urls[slot] ? (
           <iframe
             key={slot}
-            src={urls[slot] as string}
+            // FitH: fit the page to the panel's width, so a narrow panel on a small
+            // laptop shows the whole line instead of cutting off its right edge.
+            src={`${urls[slot]}#view=FitH`}
             title={slot === front ? 'Document preview' : 'Document preview (loading)'}
             onLoad={() => handleLoaded(slot)}
             /* Deliberately NOT a fade. The incoming PDF is already fully

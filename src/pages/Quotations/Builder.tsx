@@ -9,6 +9,7 @@ import { translateTexts } from '../../utils/translateService';
 import { QuotationPDF } from '../../components/pdf/QuotationPDF';
 import { LivePdfPreview } from '../../components/pdf/LivePdfPreview';
 import { FreeformTableEditor } from '../../components/FreeformTableEditor';
+import { EDITOR_PREVIEW_SPLIT } from '../../lib/layout';
 
 const generateId = () => Math.random().toString(36).substring(2, 9);
 
@@ -596,7 +597,7 @@ export function QuotationBuilder() {
         </button>
       </div>
 
-      <div className="lg:hidden flex border-b border-gray-200 mb-4">
+      <div className="xl:hidden flex border-b border-gray-200 mb-4">
         <button 
           className={`flex-1 py-2 text-sm font-medium border-b-2 ${mobileView === 'editor' ? 'border-blue-600 text-blue-600' : 'border-transparent text-gray-500'}`}
           onClick={() => setMobileView('editor')}
@@ -611,11 +612,13 @@ export function QuotationBuilder() {
         </button>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className={`space-y-6 lg:block ${mobileView === 'editor' ? 'block' : 'hidden'} max-h-[calc(100vh-120px)] overflow-y-auto pr-2 pb-8`}>
+      <div className={EDITOR_PREVIEW_SPLIT}>
+        <div className={`space-y-6 xl:block ${mobileView === 'editor' ? 'block' : 'hidden'} max-h-[calc(100vh-120px)] overflow-y-auto pr-2 pb-8`}>
           <div className="bg-white rounded-lg shadow p-6 border border-gray-200 space-y-6">
             <h2 className="text-lg font-medium border-b pb-2">General Details</h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {/* Fields go two-up only when the PANEL has room for two, not when the
+                screen is wide - the panel can be narrow on a wide screen. */}
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(14rem,1fr))] gap-6">
               <div>
                 <label className="block text-sm font-medium text-gray-700">Quotation Type</label>
                 <select 
@@ -681,7 +684,7 @@ export function QuotationBuilder() {
                   className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2" 
                 />
               </div>
-              <div className="md:col-span-2">
+              <div className="col-span-full">
                 <label className="block text-sm font-medium text-gray-700">Contractor Name (Optional, used in Type B)</label>
                 <input 
                   type="text" 
@@ -691,7 +694,7 @@ export function QuotationBuilder() {
                   placeholder="e.g. S. Manikanda Prabhu"
                 />
               </div>
-              <div className="md:col-span-2 mt-4 flex items-center">
+              <div className="col-span-full mt-4 flex items-center">
                 <input 
                   type="checkbox" 
                   id="showOwnerSignature"
@@ -866,8 +869,8 @@ export function QuotationBuilder() {
                         ✕
                       </button>
                     </div>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <div className="md:col-span-2">
+                    <div className="grid grid-cols-[repeat(auto-fit,minmax(14rem,1fr))] gap-4">
+                      <div className="col-span-full">
                         <label className="block text-xs font-medium text-gray-500">Description</label>
                         <input 
                           type="text" 
@@ -1291,7 +1294,9 @@ export function QuotationBuilder() {
             "Open" button - instead of anything useful. Below lg we surface a
             plain "Download PDF" prompt instead, and hide the mobile Preview
             tab entirely so the toggle isn't there to be pressed. */}
-        <div className={`hidden lg:block h-[calc(100vh-120px)] lg:sticky lg:top-6`}>
+        {/* Side by side from xl. Between lg and xl (a small laptop) it is the
+            "Live Preview" tab - a laptop renders the PDF fine, only phones can't. */}
+        <div className={`${mobileView === 'preview' ? 'hidden lg:block' : 'hidden'} xl:block h-[calc(100vh-120px)] xl:sticky xl:top-6`}>
           <div className="bg-gray-100 rounded-lg border border-gray-200 h-full overflow-hidden shadow-inner flex flex-col">
             <div className="p-3 bg-gray-800 text-white text-sm font-medium flex justify-between items-center">
               <span>Live A4 Preview</span>

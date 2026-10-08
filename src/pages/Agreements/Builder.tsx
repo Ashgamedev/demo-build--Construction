@@ -9,6 +9,7 @@ import { ArrowLeft, Save, Plus, Trash2, GripVertical, AlertTriangle, CheckCircle
 import { AgreementPDF } from '../../components/pdf/AgreementPDF';
 import { LivePdfPreview } from '../../components/pdf/LivePdfPreview';
 import { FreeformTableEditor } from '../../components/FreeformTableEditor';
+import { EDITOR_PREVIEW_SPLIT } from '../../lib/layout';
 import { ref as storageRef, uploadBytes, getDownloadURL, deleteObject } from 'firebase/storage';
 import { storage } from '../../lib/firebase';
 import {
@@ -688,7 +689,7 @@ export function AgreementBuilder() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className={EDITOR_PREVIEW_SPLIT}>
         <div className="space-y-6">
           {/* Agreement Details Card */}
           <div className="bg-white rounded-lg shadow p-6 border border-gray-200">
@@ -901,7 +902,7 @@ export function AgreementBuilder() {
         </div>
 
         {/* PDF Preview Sidebar */}
-        <div className="h-[calc(100vh-120px)] lg:sticky lg:top-6">
+        <div className="h-[calc(100vh-120px)] xl:sticky xl:top-6">
           <AgreementPreviewPanel version={activeVersion} />
         </div>
       </div>
@@ -1115,7 +1116,7 @@ function FreeformAgreementEditor({
         </button>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className={EDITOR_PREVIEW_SPLIT}>
         <div className="space-y-6">
           {/* Parties */}
           <div className="bg-white rounded-lg shadow p-6 border border-gray-200 space-y-4">
@@ -1211,7 +1212,7 @@ function FreeformAgreementEditor({
         </div>
 
         {/* Live PDF preview (desktop/tablet) */}
-        <div className="h-[calc(100vh-120px)] lg:sticky lg:top-6">
+        <div className="h-[calc(100vh-120px)] xl:sticky xl:top-6">
           <AgreementPreviewPanel version={version} />
         </div>
       </div>

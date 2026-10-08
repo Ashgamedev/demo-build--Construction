@@ -117,7 +117,10 @@ export function FreeformTableEditor({ columns, rows, onColumnsChange, onRowsChan
         ) : (
           <div className="space-y-1.5">
             {columns.map((col, i) => (
-              <div key={col.id} className="flex items-center gap-1.5 bg-white border border-gray-200 rounded px-2 py-1.5">
+              // flex-wrap + a minimum on the name: when the row is short of room the
+              // controls drop to a second line. It used to squeeze the NAME instead,
+              // down to 8px on a 1024px laptop - the column could not be renamed.
+              <div key={col.id} className="flex flex-wrap items-center gap-1.5 bg-white border border-gray-200 rounded px-2 py-1.5">
                 {/* order */}
                 <button
                   type="button" onClick={() => move(i, -1)} disabled={i === 0}
@@ -135,9 +138,12 @@ export function FreeformTableEditor({ columns, rows, onColumnsChange, onRowsChan
                   value={col.name}
                   onChange={e => patchColumn(col.id, { name: e.target.value })}
                   placeholder="Column name"
-                  className="flex-1 min-w-0 text-sm border-b border-transparent focus:border-blue-400 focus:outline-none px-1"
+                  className="flex-1 min-w-[9rem] text-sm border-b border-gray-200 focus:border-blue-400 focus:outline-none px-1"
                 />
 
+                {/* everything after the name moves as ONE group, so a wrap never
+                    strands a single button on its own line */}
+                <div className="flex items-center gap-1.5 shrink-0 ml-auto">
                 {/* width */}
                 <div className="flex items-center gap-0.5 shrink-0">
                   <input
@@ -182,6 +188,7 @@ export function FreeformTableEditor({ columns, rows, onColumnsChange, onRowsChan
                   title="Remove this column"
                   className="p-1 text-gray-400 hover:text-red-600 shrink-0"
                 ><Trash2 className="w-3.5 h-3.5" /></button>
+                </div>
               </div>
             ))}
           </div>
@@ -190,7 +197,13 @@ export function FreeformTableEditor({ columns, rows, onColumnsChange, onRowsChan
 
       {/* ---- The table itself, at the widths the PDF will use ---- */}
       <div className="overflow-x-auto">
-        <table className="w-full text-sm border-collapse table-fixed min-w-[560px]">
+        {/* Scroll only when there are genuinely too many columns to type into
+            (~110px each). A flat 560px minimum cut off the third column of an
+            ordinary three-column table on a small laptop. */}
+        <table
+          className="w-full text-sm border-collapse table-fixed"
+          style={{ minWidth: `${columns.length * 110 + 34}px` }}
+        >
           <colgroup>
             {columns.map((col, i) => (
               <col key={col.id} style={{ width: `${widths[i]}%` }} />
