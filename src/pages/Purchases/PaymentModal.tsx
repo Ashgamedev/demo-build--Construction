@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { useBillStore } from '../../store/billStore';
-import { useFinanceStore } from '../../store/financeStore';
 import { X, Loader2 } from 'lucide-react';
 import { format } from 'date-fns';
 import { VendorBill } from '../../types';
@@ -11,8 +10,7 @@ interface Props {
 }
 
 export function PaymentModal({ bill, onClose }: Props) {
-  const { addPayment } = useBillStore();
-  const { addExpense } = useFinanceStore();
+  const { payVendorBulk } = useBillStore();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -22,6 +20,7 @@ export function PaymentModal({ bill, onClose }: Props) {
     amount: balance.toString(),
     date: format(new Date(), 'yyyy-MM-dd'),
     paymentMode: 'bank transfer',
+    paidBy: 'Company bank',
     referenceNumber: '',
   });
 
@@ -38,25 +37,29 @@ export function PaymentModal({ bill, onClose }: Props) {
 
     try {
       const paymentDate = new Date(formData.date).getTime();
-      
-      // 1. Add payment to bill
-      await addPayment(bill.id, {
-        amount: amountNum,
+
+      // The bill's payment line AND the expense that puts this money on the
+      // Payments screen are written in ONE batch, through the same path as
+      // "Pay this shop" - so they can never half-save and disagree, and the
+      // payment can be cancelled as a whole later (checklist F2, L4b). This used
+      // to be two separate writes with no link between them.
+      await payVendorBulk({
+        vendorId: bill.vendorId,
+        vendorName: bill.vendorName,
+        allocations: [{
+          billId: bill.id,
+          billDescription: bill.description,
+          billDate: bill.date,
+          projectId: bill.projectId,
+          balanceBefore: balance,
+          applied: amountNum,
+          balanceAfter: balance - amountNum,
+          closes: amountNum >= balance,
+        }],
         date: paymentDate,
         paymentMode: formData.paymentMode,
-        referenceNumber: formData.referenceNumber
-      });
-
-      // 2. Add to global expenses
-      await addExpense({
-        category: 'Purchases / Bills',
-        description: `Payment for bill to ${bill.vendorName} - ${bill.description}`,
-        amount: amountNum,
-        date: paymentDate,
-        payeeName: bill.vendorName,
-        paidBy: 'Company bank',
-        paymentMethod: formData.paymentMode,
-        referenceNumber: formData.referenceNumber
+        paidBy: formData.paidBy,
+        referenceNumber: formData.referenceNumber || undefined,
       });
 
       onClose();
@@ -127,6 +130,20 @@ export function PaymentModal({ bill, onClose }: Props) {
               <option value="UPI">UPI</option>
               <option value="bank transfer">Bank Transfer</option>
               <option value="cheque">Cheque</option>
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Paid from</label>
+            <select
+              value={formData.paidBy}
+              onChange={(e) => setFormData({ ...formData, paidBy: e.target.value })}
+              className="w-full border border-gray-300 rounded-md p-2 text-sm focus:ring-blue-500 focus:border-blue-500 outline-none"
+            >
+              <option>Company bank</option>
+              <option>Company cash</option>
+              <option>Company UPI</option>
+              <option>Owner personally</option>
             </select>
           </div>
 

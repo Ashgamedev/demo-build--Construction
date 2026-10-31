@@ -3,6 +3,7 @@ import { db } from '../lib/firebase';
 import { doc, getDoc } from 'firebase/firestore';
 import { setDocSafe as setDoc } from '../lib/firestoreSafe';
 import { CompanySettings } from '../types';
+import { DEFAULT_COMPANY_NAME, DEFAULT_COMPANY_ADDRESS, DEFAULT_COMPANY_PHONE } from '../lib/companyDefaults';
 
 interface CompanySettingsState {
   settings: CompanySettings | null;
@@ -16,10 +17,10 @@ interface CompanySettingsState {
 // loaded from Firestore. The live values are edited from Settings and stored
 // there - this default is what a brand-new install sees.
 const DEFAULT_SETTINGS: CompanySettings = {
-  name: 'Deepthi Construction',
-  address: 'No. 562-C6, M.S. Road, Vetturnimadam, Nagercoil\nVetturnimadam Post, Kanyakumari - 629 003',
+  name: DEFAULT_COMPANY_NAME,
+  address: DEFAULT_COMPANY_ADDRESS,
   proprietor: 'S. Manikanda Prabhu',
-  mobileNumbers: '9003676384, 9543676384'
+  mobileNumbers: DEFAULT_COMPANY_PHONE,
 };
 
 export const useCompanySettingsStore = create<CompanySettingsState>((set) => ({

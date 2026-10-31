@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { Fragment, useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { useAttendanceStore } from '../../store/attendanceStore';
 import { useWorkforceStore } from '../../store/workforceStore';
@@ -6,9 +6,10 @@ import { useProjectStore } from '../../store/projectStore';
 import { format, startOfWeek, endOfWeek, addWeeks, subWeeks, isSameWeek } from 'date-fns';
 import {
   Loader2, ArrowLeft, IndianRupee, AlertTriangle, X, CheckCircle2, History,
-  ChevronLeft, ChevronRight
+  ChevronLeft, ChevronRight, ChevronDown
 } from 'lucide-react';
 import { buildWageBalances, totalWagesOwed, WageBalance } from '../../lib/ledger';
+import { PersonBreakdown } from './PersonBreakdown';
 
 /**
  * What the company owes each day-paid worker right now.
@@ -25,6 +26,8 @@ export function WageCalculator() {
   } = useAttendanceStore();
   const { workforce, loading: wfLoading, subscribeWorkforce } = useWorkforceStore();
   const { projects, subscribeProjects } = useProjectStore();
+  /** Which row is opened into its dated breakdown (UPGRADES entry 2, round two; K10). */
+  const [openPerson, setOpenPerson] = useState<string | null>(null);
 
   /** All-time is the honest default - a shortfall from a past week still needs
    *  paying. The week view is for reviewing a specific stretch of work. */
@@ -49,8 +52,9 @@ export function WageCalculator() {
     return () => unsubs.forEach(u => typeof u === 'function' && u());
   }, [subscribeWorkforce, subscribeProjects, subscribeWagePayments, subscribeByDateRange]);
 
-  const weekStart = startOfWeek(weekAnchor, { weekStartsOn: 1 });
-  const weekEnd = endOfWeek(weekAnchor, { weekStartsOn: 1 });
+  // Sunday to Saturday - Deepthi settles up on Saturday (Ashwath, 19 Oct 2026).
+  const weekStart = startOfWeek(weekAnchor, { weekStartsOn: 0 });
+  const weekEnd = endOfWeek(weekAnchor, { weekStartsOn: 0 });
 
   /** The true balance, always all-time - this is what's genuinely owed. */
   const allTimeBalances = useMemo(
@@ -122,19 +126,45 @@ export function WageCalculator() {
     );
   }
 
+  /** One payment can cover days at several sites - name them plainly. */
+  const projectName = (id: string) => (id ? (projects.find(p => p.id === id)?.title || 'Another site') : 'No site');
+
   const renderRow = (b: WageBalance) => {
     const trueBalance = owedLookup.get(b.workforceId) || b;
     const owed = trueBalance.owed;
+    const open = openPerson === b.workforceId;
 
     return (
-    <tr key={b.workforceId} className="hover:bg-slate-50 transition-colors">
+    <Fragment key={b.workforceId}>
+    <tr className="hover:bg-slate-50 transition-colors">
       <td className="p-4">
-        <Link to={`/workforce/${b.workforceId}`} className="font-semibold text-gray-900 hover:text-blue-600 hover:underline">
+        {/* Tapping the name opens WHAT THE FIGURE IS MADE OF, in place - it used
+            to throw the owner onto the person's profile page (checklist K10). */}
+        <button
+          onClick={() => setOpenPerson(open ? null : b.workforceId)}
+          className="font-semibold text-gray-900 hover:text-blue-600 inline-flex items-center gap-1 text-left"
+          title="See what this figure is made of"
+        >
+          {open ? <ChevronDown className="w-4 h-4 text-gray-400" /> : <ChevronRight className="w-4 h-4 text-gray-400" />}
           {b.name}
-        </Link>
-        <div className="text-xs text-gray-500">{b.type} • {b.trade}</div>
+        </button>
+        <div className="text-xs text-gray-500">
+          {b.type} • {b.trade} · <Link to={`/workforce/${b.workforceId}`} className="hover:underline">profile</Link>
+        </div>
       </td>
-      <td className="p-4 text-center text-gray-700">{b.daysWorked}</td>
+      <td className="p-4 text-center text-gray-700">
+        {b.daysWorked}
+        {b.bySite.length > 1 && (
+          <div className="mt-1 text-[11px] text-gray-500 text-left inline-block">
+            <div className="font-medium text-gray-600">Worked at {b.bySite.length} sites this period</div>
+            {b.bySite.map(sp => (
+              <div key={sp.projectId || 'none'}>
+                {projectName(sp.projectId)} · {sp.days} {sp.days === 1 ? 'day' : 'days'} · ₹{sp.earned.toLocaleString('en-IN')}
+              </div>
+            ))}
+          </div>
+        )}
+      </td>
       <td className="hidden sm:table-cell p-4 text-right text-gray-700">₹{b.totalEarned.toLocaleString('en-IN')}</td>
       <td className="p-4 text-right text-gray-500">
         ₹{b.totalPaid.toLocaleString('en-IN')}
@@ -178,6 +208,22 @@ export function WageCalculator() {
         </button>
       </td>
     </tr>
+    {open && (
+      <tr>
+        <td colSpan={6} className="p-0">
+          <PersonBreakdown
+            personId={b.workforceId}
+            name={b.name}
+            records={records}
+            wagePayments={wagePayments}
+            projects={projects}
+            from={view === 'week' ? weekStart.getTime() : 0}
+            to={view === 'week' ? weekEnd.getTime() : Date.now() + 86400000}
+          />
+        </td>
+      </tr>
+    )}
+    </Fragment>
     );
   };
 
@@ -223,7 +269,7 @@ export function WageCalculator() {
             </button>
             <span className="text-sm font-semibold text-slate-800 whitespace-nowrap">
               {format(weekStart, 'MMM d')} – {format(weekEnd, 'MMM d, yyyy')}
-              {isSameWeek(weekAnchor, new Date(), { weekStartsOn: 1 }) && (
+              {isSameWeek(weekAnchor, new Date(), { weekStartsOn: 0 }) && (
                 <span className="ml-2 text-xs font-normal text-blue-600">this week</span>
               )}
             </span>

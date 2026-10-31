@@ -5,10 +5,9 @@ import { useLeadStore } from '../store/leadStore';
 import { IndianRupee, Users, Briefcase, FileText, Bell, AlertCircle, Clock, CheckCircle } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useNotificationStore } from '../store/notificationStore';
-import { format } from 'date-fns';
 
 export function Dashboard() {
-  const { expenses, payments, loading: financeLoading, subscribeFinance } = useFinanceStore();
+  const { payments, loading: financeLoading, subscribeFinance } = useFinanceStore();
   const { projects, loading: projLoading, subscribeProjects } = useProjectStore();
   const { leads, loading: leadsLoading, subscribe } = useLeadStore();
   const { notifications, loading: notifLoading, subscribeNotifications } = useNotificationStore();

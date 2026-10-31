@@ -159,6 +159,24 @@ export interface WageBalance {
   projectIds: string[];
   /** Every payment made to this person in the window, newest first. */
   payments: WagePayment[];
+  /** What he earned at EACH site in the window. One man can work two sites in a
+   *  week and is still paid one lump sum, so the owner has to be able to see
+   *  which site's cost he is settling (_core/UPGRADES.md section 1, J2; K9). */
+  bySite: { projectId: string; days: number; earned: number }[];
+}
+
+/** Earnings split by the site each day was marked against. Days with no site
+ *  are grouped under '' so nothing is dropped from the total. */
+function splitBySite(days: AttendanceRecord[]) {
+  const acc = new Map<string, { projectId: string; days: number; earned: number }>();
+  for (const d of days) {
+    const key = d.projectId || '';
+    const row = acc.get(key) || { projectId: key, days: 0, earned: 0 };
+    row.days += d.status === 'Present' ? 1 : 0.5;
+    row.earned += dayEarnings(d);
+    acc.set(key, row);
+  }
+  return [...acc.values()].sort((a, b) => b.earned - a.earned);
 }
 
 /**
@@ -210,6 +228,7 @@ export function buildWageBalances(params: {
         lastWorked: days.length ? Math.max(...days.map((d) => d.date)) : undefined,
         projectIds: [...new Set(days.map((d) => d.projectId).filter(Boolean))] as string[],
         payments,
+        bySite: splitBySite(days),
       };
     })
     .filter((b) => b.daysWorked > 0 || b.totalPaid > 0)

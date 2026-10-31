@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { Outlet, Navigate, useLocation } from 'react-router-dom';
 import { useAuthStore } from '../store/authStore';
 import { useBillStore } from '../store/billStore';
@@ -8,34 +8,11 @@ import { Sidebar } from './Sidebar';
 import { Header } from './Header';
 import { ErrorBoundary } from './ErrorBoundary';
 import { Loader2 } from 'lucide-react';
-import { 
-  LayoutDashboard, 
-  Users, 
-  FileText, 
-  FileSignature, 
-  Briefcase, 
-  UsersRound, 
-  HardHat, 
-  IndianRupee,
-  BarChart 
-} from 'lucide-react';
 
 export function Layout() {
-  const navigation = [
-    { name: 'Dashboard', href: '/', icon: LayoutDashboard },
-    { name: 'Leads', href: '/leads', icon: Users },
-    { name: 'Quotations', href: '/quotations', icon: FileText },
-    { name: 'Agreements', href: '/agreements', icon: FileSignature },
-    { name: 'Projects', href: '/projects', icon: Briefcase },
-    { name: 'Customers', href: '/customers', icon: UsersRound },
-    { name: 'Workforce', href: '/workforce', icon: HardHat },
-    { name: 'Finance', href: '/finance', icon: IndianRupee },
-    { name: 'Reports', href: '/reports', icon: BarChart },
-  ];
-
   const { user, loading, initialized, initialize } = useAuthStore();
   const { bills, subscribeBills } = useBillStore();
-  const { notifications, createIfNotExists, subscribeNotifications } = useNotificationStore();
+  const { createIfNotExists, subscribeNotifications } = useNotificationStore();
   const location = useLocation();
 
   useEffect(() => {
@@ -74,7 +51,7 @@ export function Layout() {
         dueDate: candidate.bill.dueDate,
       });
     }
-  }, [bills, createIfNotExists]);
+  }, [bills, createIfNotExists, isRestrictedRole]);
 
   if (loading || !initialized) {
     return (

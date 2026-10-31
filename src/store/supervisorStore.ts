@@ -29,7 +29,7 @@ interface SupervisorState {
   logSpend: (data: { workforceId: string; projectId: string; amount: number; description: string }) => Promise<void>;
 }
 
-export const useSupervisorStore = create<SupervisorState>((set, get) => ({
+export const useSupervisorStore = create<SupervisorState>((set) => ({
   advances: [],
   spends: [],
   invites: [],

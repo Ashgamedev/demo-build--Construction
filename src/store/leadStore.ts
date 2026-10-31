@@ -2,7 +2,7 @@
 import { create } from 'zustand';
 import { db } from '../lib/firebase';
 import { 
-  collection, doc, onSnapshot, query, orderBy, serverTimestamp, deleteDoc } from 'firebase/firestore';
+  collection, doc, onSnapshot, query, orderBy, serverTimestamp } from 'firebase/firestore';
 import { setDocSafe as setDoc, updateDocSafe as updateDoc } from '../lib/firestoreSafe';
 import { Lead } from '../types';
 

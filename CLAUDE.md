@@ -36,8 +36,9 @@ There is **no Firebase**. `firebase/firestore`, `firebase/auth` and `firebase/st
 aliased in `vite.config.ts` (and `tsconfig.json` paths) to stand-ins in `src/demo/`, backed by
 an in-memory store seeded on load from `src/demo/seed.ts`.
 
-Only `src/lib/firebase.ts`, the alias config, and the new `src/demo/` folder differ. No store,
-page or component was modified.
+Demo-owned (never copied over by the sync): `src/lib/firebase.ts`, the alias config, `src/demo/`,
+the schedule feature (`lib/cpm.ts`, `store/scheduleStore.ts`, `types/schedule.ts`,
+`pages/Projects/schedule/`), plus `rebrand.cjs`, `brand/` and `public/`.
 
 The client build reads `VITE_FIREBASE_*` env vars, so **no credentials were ever hardcoded** —
 the copied `.env` was deleted, and this build needs none.
@@ -45,7 +46,8 @@ the copied `.env` was deleted, and this build needs none.
 Same reasoning as `demo-hvac`: works offline at a door, no credentials in the bundle, every
 refresh restores a clean demo state, and no Firebase project to create or pay for.
 
-Signs in as the company owner automatically, so it opens on the dashboard.
+Signs in as the company owner automatically, so it opens on the dashboard. Other team
+members can be signed in as - see *Signing in as someone else* below.
 
 ## This shim is the fuller one
 
@@ -69,31 +71,77 @@ If `demo-hvac` ever needs realtime, copy the shim from here rather than rewritin
 - Dates are computed from `Date.now()`, so sites, attendance and bills always look current.
   Keep it that way — don't replace with fixed dates.
 
-## What the seed contains
+## The brand is INVENTED: Thiran Builders & Developers (31 Oct 2026)
 
-Four sites (three live, one delayed) with five-stage plans; four customers; six workers on
-salary and daily wage; four material vendors; three weeks of attendance; material and labour
-spend attributed per site and vendor; customer payments against each project; four open leads.
+Until 31 Oct 2026 the demo showed **Deepthi Construction**, a real paying client: its logo, its
+real address and its real phone numbers on every PDF. Ashwath chose an invented brand so the
+demo can be used in public videos and screen recordings. **Thiran Builders & Developers is not
+a real company.** Proprietor "Er. Vasanth Kumar", No. 18, Court Road, Nagercoil, phones
+98765 43210 / 04652 200 100, all invented. Logo (navy roof over an amber T) drawn in
+`brand/*.svg`, rendered into `public/images/`; invented signature `public/images/signature.png`.
 
-Built around the demo's core moment: **"how much cement went to site 3 this week"** should be
-answerable in seconds.
+**`rebrand.cjs` keeps it that way.** `npm run sync:demo` (in Deepthi) copies Deepthi's files
+over this folder, which brings Deepthi's name back, so that script now runs `rebrand.cjs` at
+the end, and `npm run verify` runs `rebrand.cjs --check`, which fails if Deepthi's name,
+address or phones are anywhere in `src/` or `index.html`. Document numbers are `TB/Q/...`
+(quotations) and `TB/R/...` (receipts).
 
-Vendor bills are seeded separately into `vendor_bills` (note the underscore — the app's
-Purchases page reads that, not `expenses`). Without them the Purchases screen is empty, which
-is a weak moment mid-demo.
+## Signing in as someone else (for videos)
 
-## Verified working
+The demo opens as the owner. Log out, then sign in with any password as:
 
-Dashboard (₹72L collected / ₹66.9L pending), Projects list with four sites and progress,
-Finance dashboard with cash position and recent payments/expenses, Purchases & Payables with
-unpaid, partial, paid and one overdue bill. `npx vite build` clean.
+| Email | Who | Shows |
+|---|---|---|
+| `vasanth@thiranbuilders.demo` | Owner (any other email too) | everything |
+| `priya@thiranbuilders.demo` | Office staff | the office view |
+| `murugan@thiranbuilders.demo` | Site supervisor | his phone screen: cash in hand ₹8,100 of ₹25,000, spends per site |
 
-`npx tsc --noEmit` reports errors, but **the source project reports 23 of its own** — most are
-pre-existing unused-variable warnings, not shim problems. Don't chase them.
+A reload always returns to a fresh demo signed in as the owner.
 
-One real bug found and fixed while wiring this up: `setDoc(ref, data, { merge: true })` is used
-in `agreementStore` and `attendanceStore`. A shim that ignores the third argument silently
-replaces the document and drops fields. It is handled — keep it that way.
+## What the seed contains (rebuilt 31 Oct 2026 - every screen opens full)
+
+`src/demo/seed.ts`, all invented, dates relative to today:
+- **7 projects**: 3 running, 1 delayed (Beena renovation - the critical-path moment), 1 about
+  to start (Kavitha, agreement sent), 2 handed over with warranty (Priya & Arun villa,
+  St. Mary's classroom block), which are also the 2 published **case studies**.
+- **8 customers**, **11 leads** on the five board columns (the board shows only New /
+  Contacted / Site Visit / Quotation Sent / Converted; any other status is invisible).
+- **11 quotation families** in all four kinds, several with 2-3 versions, one pre-sale with
+  no project, one rejected; **4 agreements** (signed, sent for signing on stamp paper,
+  letter-pad).
+- **13 people**: 3 on salary, 7 masons/helpers on a day rate, 3 contractors; **3 weeks of
+  attendance** at midnight dates (today marked only at Ramesh's site, so a day can be marked
+  live); Saturday settle-ups, a mid-week advance, one helper unpaid for last week.
+- **7 shops, 16 bills**: paid, part-paid, overdue, due this week, later, cash; one handover
+  split across two bills; Ganapathy Steels with 4 open bills for the pay-oldest-first demo.
+- **23 customer payments**, each with its receipt and printed balance; contractor scopes with
+  work logs and payments; salaries, office costs, fuel, equipment; a supervisor advance.
+- Plans & Ideas drawings in `public/demo-media/` (invented SVG plan, elevation, renders).
+
+Every linked money record is written the way the app writes it (a shop/wage/contractor payment
+also has its Expense). **`src/demo/seed.test.ts`** (35 checks) proves it: bills = payment
+lines = money out, receipts count down, every project's progress is its stages' progress,
+nobody is marked at a site he is not on, no real client detail anywhere.
+
+## Verified working (31 Oct 2026)
+
+`npm run verify` = typecheck + lint + build + `_core` scan + brand check + 52 tests (17
+schedule, 35 seed). Exit 0. Walked every menu page in the browser with no console errors; no
+page scrolls sideways at 375 px. Quotation (all four kinds) and agreement PDFs rendered and read.
+
+**Fixed here on 31 Oct 2026:**
+- The store's whole-document writes (setDoc/addDoc/batch.set) stored `serverTimestamp()` as a
+  placeholder object, so anything recorded live in a demo got a broken date. Now resolved.
+- Schedule types now live in `src/types/schedule.ts` (demo-owned, on the sync's PROTECTED
+  list). They were never defined anywhere; `tsc` now passes with 0 errors.
+- The Schedule tab's "work complete" uses the same rule as Overview and the project list.
+- `TypeCMeasurement` printed ₹ (missing from Helvetica) as a stray mark; `AgreementPDF`
+  printed 37,50,000 as 3,750,000. Both fixed here (checklist P15). **Still present in
+  Deepthi (LIVE), M P and Jimmy**; a sync from Deepthi brings the fault back until Deepthi is
+  fixed.
+
+Still true: `setDoc(ref, data, { merge: true })` must merge, never replace (agreementStore and
+attendanceStore rely on it).
 
 ## Capabilities
 
@@ -121,6 +169,24 @@ Mirrored in from the live client system on 22 Aug 2026 — all of it is buyer-vi
 - **Works on a phone.** Worth showing on your own phone at the door; the tools
   these firms compare against are desktop-only in practice.
 - **New logo** throughout, including the login screen and the PDF letterhead.
+
+Brought up to date with the live client system on 31 Oct 2026 (everything Deepthi had gained
+since 8 Oct):
+
+- **The week's labour sheet as a grid** — every man, every day, the site in each box, the sum
+  written out (`1,100 × 4 + 550 × 1 = 4,950`), paid and balance; prints and saves as PDF.
+- **Who is at this site** — choosing a site on Daily Entry lists only the people put on it.
+- **Wages owed opens into the dated days** behind each amount, on Wages and on Settlements.
+- **Pay a shop one amount** — it is worked down that shop's oldest bills first, split shown
+  before saving; one handover can be cancelled in one go.
+- **A page per shop** with its own account, overdue amount, site filter and a printable statement;
+  **shop spend per site** on each project's Finances tab.
+- **Receipts with real numbers** (`TB/R/2026/0001`) and the right balance, sent on WhatsApp as
+  the PDF file itself; quotations and agreements are sent the same way.
+- **Quotations in layers** — customer › project › kind of quotation › versions; "Save as new
+  version" keeps the history; the printed quotation carries its number and revision.
+- **Budget and profit per project** (owner only), and the history of the contract value.
+- **Sign in as the office or the site supervisor** to show their screens (see above).
 
 ### Why this exists — read before changing it
 

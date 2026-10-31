@@ -14,6 +14,7 @@ import { Reports } from './pages/Reports';
 import { SharedProjectStagesView } from './pages/SharedProjectStagesView';
 import { Attendance } from './pages/Attendance';
 import { Purchases } from './pages/Purchases';
+import { Vendors } from './pages/Vendors';
 import { CaseStudies } from './pages/CaseStudies';
 import { Settlements } from './pages/Settlements';
 import { SettlementList } from './pages/Settlements/SettlementList';
@@ -45,6 +46,7 @@ function App() {
           <Route path="/workforce/*" element={<Workforce />} />
           <Route path="/attendance/*" element={<Attendance />} />
           <Route path="/purchases/*" element={<Purchases />} />
+          <Route path="/vendors/*" element={<Vendors />} />
           <Route path="/finance/*" element={<Finance />} />
           <Route path="/reports/*" element={<Reports />} />
           <Route path="/settings/*" element={<Settings />} />

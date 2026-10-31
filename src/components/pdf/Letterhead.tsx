@@ -22,7 +22,7 @@ export function Letterhead({ settings }: LetterheadProps) {
         />
         <View style={commonStyles.letterheadIdentity}>
           <Text style={commonStyles.companyName}>
-            {settings?.name ? settings.name.toUpperCase() : 'DEEPTHI CONSTRUCTION'}
+            {settings?.name ? settings.name.toUpperCase() : 'THIRAN BUILDERS & DEVELOPERS'}
           </Text>
           <Text style={commonStyles.companyAddress}>{settings?.address || 'Address not set'}</Text>
         </View>

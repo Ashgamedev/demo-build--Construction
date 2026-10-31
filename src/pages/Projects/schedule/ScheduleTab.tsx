@@ -25,7 +25,8 @@ import {
 } from 'lucide-react';
 import { useScheduleStore, useProjectSchedule } from '../../../store/scheduleStore';
 import { useStageStore } from '../../../store/stageStore';
-import { Project, ScheduleActivity } from '../../../types';
+import { Project } from '../../../types';
+import { ScheduleActivity } from '../../../types/schedule';
 import { ScheduledActivity, rollUpStage } from '../../../lib/cpm';
 import { GanttChart } from './GanttChart';
 import { ActivityEditor } from './ActivityEditor';
@@ -74,7 +75,7 @@ export function ScheduleTab({ project }: Props) {
     baselineFinishDate: project.expectedCompletion,
   });
 
-  const projectStages = stages[project.id] ?? [];
+  const projectStages = useMemo(() => stages[project.id] ?? [], [stages, project.id]);
   const raw = activities[project.id] ?? [];
 
   /* ---- build the outline: stage summary rows with their activities ---- */
@@ -118,15 +119,24 @@ export function ScheduleTab({ project }: Props) {
     ? schedule.scale.indexFor(schedule.projectFinishDate) - schedule.scale.indexFor(baselineFinish)
     : 0;
 
+  // The same rule as the project page and the project list (lib/progress.ts):
+  // each stage counts equally, and a stage's own figure is its activities
+  // weighted by duration. It was duration-weighted across the whole job, which
+  // put "59%" here beside "66%" on the Overview tab of the same project.
   const overallProgress = useMemo(() => {
     if (schedule.activities.length === 0) return 0;
-    const weight = schedule.activities.reduce((s, a) => s + Math.max(1, a.durationDays), 0);
-    const done = schedule.activities.reduce(
-      (s, a) => s + Math.max(1, a.durationDays) * (a.percentComplete / 100),
+    const withWork = projectStages.filter((st) => schedule.activities.some((a) => a.stageId === st.id));
+    if (withWork.length === 0) {
+      const weight = schedule.activities.reduce((s, a) => s + Math.max(1, a.durationDays), 0);
+      const done = schedule.activities.reduce((s, a) => s + Math.max(1, a.durationDays) * (a.percentComplete / 100), 0);
+      return Math.round((done / weight) * 100);
+    }
+    const sum = projectStages.reduce(
+      (s, st) => s + (withWork.includes(st) ? (rollUpStage(st.id, schedule.activities, schedule.scale)?.percentComplete ?? 0) : 0),
       0,
     );
-    return Math.round((done / weight) * 100);
-  }, [schedule.activities]);
+    return Math.round(sum / projectStages.length);
+  }, [schedule.activities, schedule.scale, projectStages]);
 
   const toggleStage = (id: string) => {
     const next = new Set(collapsed);
@@ -191,7 +201,7 @@ export function ScheduleTab({ project }: Props) {
           icon={<CalendarClock size={16} />}
           label="Work complete"
           value={`${overallProgress}%`}
-          sub="Weighted by activity duration"
+          sub="Average of the stages, as on Overview"
         />
       </div>
 

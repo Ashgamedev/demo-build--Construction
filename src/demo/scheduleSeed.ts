@@ -19,7 +19,7 @@
 
 import { store } from './store';
 import { OWNER_UID } from './auth';
-import { ScheduleActivity, DependencyType } from '../types';
+import { ScheduleActivity, DependencyType } from '../types/schedule';
 import { computeSchedule, workingDaysBetween } from '../lib/cpm';
 
 interface TemplateRow {

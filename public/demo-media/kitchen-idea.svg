@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600">
+  <!-- Invented demo illustration. -->
+  <rect width="800" height="600" fill="#eef1f4"/>
+  <rect y="430" width="800" height="170" fill="#c9b8a3"/>
+  <rect x="80" y="90" width="640" height="120" rx="6" fill="#2f4858"/>
+  <g fill="#3f5f73"><rect x="95" y="105" width="140" height="90" rx="4"/><rect x="250" y="105" width="140" height="90" rx="4"/><rect x="410" y="105" width="140" height="90" rx="4"/><rect x="565" y="105" width="140" height="90" rx="4"/></g>
+  <rect x="80" y="230" width="640" height="110" fill="#ffffff"/>
+  <rect x="70" y="340" width="660" height="18" fill="#e6d2b5"/>
+  <rect x="80" y="358" width="640" height="150" fill="#2f4858"/>
+  <g fill="#3f5f73"><rect x="95" y="372" width="145" height="122" rx="4"/><rect x="255" y="372" width="145" height="122" rx="4"/><rect x="415" y="372" width="145" height="122" rx="4"/><rect x="575" y="372" width="130" height="122" rx="4"/></g>
+  <g fill="#e8b04b"><rect x="160" y="425" width="20" height="5" rx="2"/><rect x="320" y="425" width="20" height="5" rx="2"/><rect x="480" y="425" width="20" height="5" rx="2"/><rect x="630" y="425" width="20" height="5" rx="2"/></g>
+  <rect x="300" y="300" width="150" height="40" rx="6" fill="#1f2a33"/><circle cx="340" cy="320" r="11" fill="#555"/><circle cx="410" cy="320" r="11" fill="#555"/>
+  <rect x="520" y="310" width="120" height="30" rx="4" fill="#b8c4cc"/>
+  <text x="400" y="565" font-family="Segoe UI, Arial" font-size="22" font-weight="700" fill="#2f4858" text-anchor="middle">Modular kitchen — reference from customer</text>
+</svg>

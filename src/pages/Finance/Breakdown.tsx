@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useFinanceStore } from '../../store/financeStore';
 import { useProjectStore } from '../../store/projectStore';
@@ -63,7 +63,7 @@ export function Breakdown() {
   const Icon = meta.icon;
   const q = search.trim().toLowerCase();
 
-  const projectName = (id?: string) => projects.find(p => p.id === id)?.title || '';
+  const projectName = useCallback((id?: string) => projects.find(p => p.id === id)?.title || '', [projects]);
 
   // --- the figures, computed the same way the dashboard computes them ---
   const collectedRows = useMemo(
@@ -71,7 +71,7 @@ export function Breakdown() {
       .map(p => ({ ...p, project: projectName(p.projectId), customer: customers.find(c => c.id === p.customerId)?.name || '' }))
       .filter(r => !q || r.project.toLowerCase().includes(q) || r.customer.toLowerCase().includes(q))
       .sort((a, b) => b.date - a.date),
-    [payments, projects, customers, q]
+    [payments, projectName, customers, q]
   );
 
   const expenseRows = useMemo(
@@ -79,7 +79,7 @@ export function Breakdown() {
       .map(e => ({ ...e, project: projectName(e.projectId) }))
       .filter(r => !q || (r.description || '').toLowerCase().includes(q) || (r.payeeName || '').toLowerCase().includes(q) || r.project.toLowerCase().includes(q) || (r.category || '').toLowerCase().includes(q))
       .sort((a, b) => b.date - a.date),
-    [expenses, projects, q]
+    [expenses, projectName, q]
   );
 
   const projectRows = useMemo(

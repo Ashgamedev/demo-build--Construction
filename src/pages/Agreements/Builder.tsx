@@ -1,8 +1,7 @@
-﻿import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useAgreementStore } from '../../store/agreementStore';
 import { useQuotationStore } from '../../store/quotationStore';
-import { useProjectStore } from '../../store/projectStore';
 import { useCustomerStore } from '../../store/customerStore';
 import { AgreementVersion, FreeformColumn, FreeformRow, PaymentScheduleLine } from '../../types';
 import { ArrowLeft, Save, Plus, Trash2, GripVertical, AlertTriangle, CheckCircle2, Upload, FileText, X } from 'lucide-react';
@@ -10,6 +9,8 @@ import { AgreementPDF } from '../../components/pdf/AgreementPDF';
 import { LivePdfPreview } from '../../components/pdf/LivePdfPreview';
 import { FreeformTableEditor } from '../../components/FreeformTableEditor';
 import { EDITOR_PREVIEW_SPLIT } from '../../lib/layout';
+import { SharePdfButton } from '../../components/SharePdfButton';
+import { DEFAULT_COMPANY_NAME } from '../../lib/companyDefaults';
 import { ref as storageRef, uploadBytes, getDownloadURL, deleteObject } from 'firebase/storage';
 import { storage } from '../../lib/firebase';
 import {
@@ -34,7 +35,6 @@ export function AgreementBuilder() {
     updateVersion,
   } = useAgreementStore();
   const { versions: quoVersions, fetchVersions: fetchQuoVersions } = useQuotationStore();
-  const { projects } = useProjectStore();
   const { customers } = useCustomerStore();
 
   const [loading, setLoading] = useState(false);
@@ -332,7 +332,7 @@ export function AgreementBuilder() {
 
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
-                Final Contract Value (â‚¹) <span className="text-red-500">*</span>
+                Final Contract Value (₹) <span className="text-red-500">*</span>
               </label>
               <input
                 type="number"
@@ -348,7 +348,7 @@ export function AgreementBuilder() {
               )}
               {latestQ?.type === 'labour' && (
                 <div className="mt-2 text-xs text-blue-600 bg-blue-50 p-2 rounded">
-                  ðŸ’¡ Since this is a Labour Quotation based on rates, please calculate the total amount based on the total built-up area and enter it here.
+                  💡 Since this is a Labour Quotation based on rates, please calculate the total amount based on the total built-up area and enter it here.
                 </div>
               )}
             </div>
@@ -362,7 +362,7 @@ export function AgreementBuilder() {
                 }}
                 className="bg-blue-600 text-white px-6 py-2 rounded-md hover:bg-blue-700"
               >
-                Next â†’
+                Next →
               </button>
             </div>
           </div>
@@ -380,7 +380,7 @@ export function AgreementBuilder() {
 
             <p className="text-sm text-gray-500">
               Define the payment milestones for this contract. Add stages, set
-              percentages or amounts â€” the other field auto-calculates.
+              percentages or amounts — the other field auto-calculates.
             </p>
 
             {/* Schedule Items */}
@@ -435,7 +435,7 @@ export function AgreementBuilder() {
                     <div className="w-28 sm:w-32 bg-white border border-gray-200 rounded p-2 text-sm font-medium text-right">
                       {item.amount > 0
                         ? formatINR(item.amount)
-                        : 'â‚¹0'}
+                        : '₹0'}
                     </div>
 
                     <button
@@ -523,13 +523,13 @@ export function AgreementBuilder() {
                 onClick={() => setSetupStep('confirm-value')}
                 className="text-gray-600 hover:text-gray-800 px-4 py-2"
               >
-                â† Back
+                ← Back
               </button>
               <button
                 onClick={() => setSetupStep('review')}
                 className="bg-blue-600 text-white px-6 py-2 rounded-md hover:bg-blue-700"
               >
-                Next â†’
+                Next →
               </button>
             </div>
           </div>
@@ -622,7 +622,7 @@ export function AgreementBuilder() {
                 onClick={() => setSetupStep('payment-schedule')}
                 className="text-gray-600 hover:text-gray-800 px-4 py-2"
               >
-                â† Back
+                ← Back
               </button>
               <button
                 onClick={handleGenerate}
@@ -1176,7 +1176,7 @@ function FreeformAgreementEditor({
                         <td className="px-1 py-1"><input type="text" value={line.description} onChange={e => setSchedule(schedule.map(l => l.id === line.id ? { ...l, description: e.target.value } : l))} className="w-full border border-gray-300 rounded p-1 text-xs" /></td>
                         <td className="px-1 py-1"><input type="number" value={line.percentage || ''} onChange={e => setSchedule(schedule.map(l => l.id === line.id ? { ...l, percentage: Number(e.target.value) } : l))} className="w-14 border border-gray-300 rounded p-1 text-xs" /></td>
                         <td className="px-1 py-1"><input type="number" value={line.amount || ''} onChange={e => setSchedule(schedule.map(l => l.id === line.id ? { ...l, amount: Number(e.target.value) } : l))} className="w-24 border border-gray-300 rounded p-1 text-xs" /></td>
-                        <td className="px-1 py-1 text-center"><button type="button" onClick={() => setSchedule(schedule.filter(l => l.id !== line.id))} className="text-red-400 hover:text-red-600 text-xs">âœ•</button></td>
+                        <td className="px-1 py-1 text-center"><button type="button" onClick={() => setSchedule(schedule.filter(l => l.id !== line.id))} className="text-red-400 hover:text-red-600 text-xs">✕</button></td>
                       </tr>
                     ))}
                   </tbody>
@@ -1184,7 +1184,7 @@ function FreeformAgreementEditor({
                     <tr className="font-semibold text-gray-700">
                       <td className="px-1 py-1 text-right">Total</td>
                       <td className="px-1 py-1">{pctTotal}%</td>
-                      <td className="px-1 py-1">â‚¹{amtTotal.toLocaleString('en-IN')}</td>
+                      <td className="px-1 py-1">₹{amtTotal.toLocaleString('en-IN')}</td>
                       <td></td>
                     </tr>
                   </tfoot>
@@ -1221,7 +1221,7 @@ function FreeformAgreementEditor({
 }
 
 /**
- * The agreement preview panel Ã¢â‚¬â€ used by BOTH the standard editor and the
+ * The agreement preview panel — used by BOTH the standard editor and the
  * letter-pad editor, which until now each carried their own copy.
  *
  * Both copies passed the agreement straight into `<PDFViewer>` with no
@@ -1235,24 +1235,37 @@ function AgreementPreviewPanel({ version }: { version: AgreementVersion }) {
   // render of this component.
   const doc = useMemo(() => <AgreementPDF agreement={version} />, [version]);
   const [url, setUrl] = useState<string | null>(null);
-  const fileName = `Agreement-${version.agreementNumber}.pdf`;
+  const [blob, setBlob] = useState<Blob | null>(null);
+  const companySlug = (version.companySnapshot?.name || DEFAULT_COMPANY_NAME).replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-|-$/g, '');
+  // Business name first, like receipts and quotations (naming rule).
+  const fileName = `${companySlug}-Agreement-${version.agreementNumber}.pdf`;
 
   return (
     <div className="bg-gray-100 rounded-lg border border-gray-200 h-full overflow-hidden shadow-inner flex flex-col">
-      <div className="w-full bg-gray-800 text-white text-sm font-medium flex justify-between items-center p-3">
+      <div className="w-full bg-gray-800 text-white text-sm font-medium flex flex-wrap justify-between items-center gap-2 p-3">
         <span>Agreement Preview</span>
-        <a
-          href={url || undefined}
-          download={fileName}
-          aria-disabled={!url}
-          onClick={e => { if (!url) e.preventDefault(); }}
-          className={url ? 'text-blue-400 hover:text-blue-300' : 'text-gray-500 cursor-not-allowed'}
-        >
-          {url ? 'Download PDF' : 'Preparing...'}
-        </a>
+        <span className="flex items-start gap-4">
+          <a
+            href={url || undefined}
+            download={fileName}
+            aria-disabled={!url}
+            onClick={e => { if (!url) e.preventDefault(); }}
+            className={url ? 'text-blue-400 hover:text-blue-300' : 'text-gray-500 cursor-not-allowed'}
+          >
+            {url ? 'Download PDF' : 'Preparing...'}
+          </a>
+          {/* The PDF ITSELF, not a line of text about it (UPGRADES #5). */}
+          <SharePdfButton
+            blob={blob}
+            fileName={fileName}
+            text={`Agreement from ${version.companySnapshot?.name || 'us'}${version.subject ? ' - ' + version.subject : ''}`}
+            title="Agreement"
+            className="text-green-400 hover:text-green-300"
+          />
+        </span>
       </div>
       <div className="flex-1 min-h-0">
-        <LivePdfPreview document={doc} onReady={setUrl} />
+        <LivePdfPreview document={doc} onReady={(u, b) => { setUrl(u); setBlob(b ?? null); }} />
       </div>
     </div>
   );

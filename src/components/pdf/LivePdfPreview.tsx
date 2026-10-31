@@ -41,8 +41,10 @@ interface Props {
   document: ReactElement;
   /** How long to wait after the last edit before rebuilding. */
   debounceMs?: number;
-  /** Receives the blob URL of the newest built PDF, for a Download button. */
-  onReady?: (url: string | null) => void;
+  /** Receives the newest built PDF - its blob URL for a Download button, and the
+   *  Blob itself so "Send on WhatsApp" can share the SAME file inside the tap
+   *  (UPGRADES #5, trap 1: the file must already exist when the button is pressed). */
+  onReady?: (url: string | null, blob?: Blob | null) => void;
   className?: string;
 }
 
@@ -76,10 +78,16 @@ export function LivePdfPreview({ document: doc, debounceMs = 700, onReady, class
           const back: Slot = frontRef.current === 'a' ? 'b' : 'a';
           setUrls(prev => {
             // Safe to release: the back slot is the hidden one, and the URL the
-            // user is looking at (and the one handed to Download) is never this.
+            // user is looking at is never this. Download/Send are handed the
+            // replacement below before this runs.
             if (prev[back]) URL.revokeObjectURL(prev[back]!);
             return { ...prev, [back]: url };
           });
+          // Hand the finished file out NOW, not when the iframe has painted it.
+          // On a phone the preview is hidden (Android Chrome cannot show a PDF in
+          // a page), so waiting for it to paint could leave Download and "Send on
+          // WhatsApp" disabled forever - on the very device that shares.
+          onReadyRef.current?.(url, blob);
         })
         .catch(e => {
           // Never swallow it - an error the owner can read is one he can send on.
@@ -103,7 +111,6 @@ export function LivePdfPreview({ document: doc, debounceMs = 700, onReady, class
     if (slot === frontRef.current) return;
     if (!urls[slot] || urls[slot] !== latestUrlRef.current) return; // superseded
     setFront(slot);
-    onReadyRef.current?.(urls[slot]);
   };
 
   const showPlaceholder = !urls[front];

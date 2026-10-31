@@ -36,7 +36,7 @@
  * actually worked.
  */
 
-import { ScheduleActivity, DependencyType } from '../types';
+import { ScheduleActivity, DependencyType } from '../types/schedule';
 
 /* ------------------------------------------------------------------ */
 /* Working calendar                                                    */

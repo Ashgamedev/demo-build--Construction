@@ -33,7 +33,7 @@ export function WorkforceModal({ onClose, workerToEdit }: Props) {
 
   const [idProofType, setIdProofType] = useState<Workforce['idProofType'] | ''>(workerToEdit?.idProofType || '');
   const [idProofNumber, setIdProofNumber] = useState(workerToEdit?.idProofNumber || '');
-  const [idProofUrl, setIdProofUrl] = useState(workerToEdit?.idProofUrl || '');
+  const [idProofUrl] = useState(workerToEdit?.idProofUrl || '');
   const [idFile, setIdFile] = useState<File | null>(null);
 
   const [bankAccountName, setBankAccountName] = useState(workerToEdit?.bankAccountName || '');

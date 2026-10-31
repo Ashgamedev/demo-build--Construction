@@ -1,24 +1,32 @@
 import { useFinanceStore } from '../../store/financeStore';
-import { useProjectStore } from '../../store/projectStore';
 import { useReportStore } from '../../store/reportStore';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Download, IndianRupee, TrendingDown, TrendingUp, Save } from 'lucide-react';
+import { startOfMonth, startOfYear } from 'date-fns';
 import { currentActor } from '../../lib/audit';
 
 export function FinanceReport() {
-  const { expenses, payments } = useFinanceStore();
-  const { projects } = useProjectStore();
+  const { expenses, payments, subscribeFinance } = useFinanceStore();
   const { saveReport } = useReportStore();
-  
+
+  // Load the money records here too. It relied on another screen having loaded
+  // them, so opening Reports first showed Rs 0 everywhere.
+  useEffect(() => subscribeFinance(), [subscribeFinance]);
+
   const [dateRange, setDateRange] = useState('all'); // 'all', 'month', 'year'
   const [isSaving, setIsSaving] = useState(false);
-  
+  const periodWords = dateRange === 'month' ? ' this month' : dateRange === 'year' ? ' this year' : ', all time';
+
   const { totalInflow, totalOutflow, pnl, expensesByCategory } = useMemo(() => {
-    let filteredExpenses = expenses;
-    let filteredPayments = payments;
-    
-    // Apply date filter logic if needed (simplifying for now)
-    
+    // The period picker used to change nothing - the filter was a placeholder
+    // ("simplifying for now"), so "This Month" showed all-time totals (14 Oct 2026).
+    // "This Year" is the calendar year, as the label says.
+    const from = dateRange === 'month' ? startOfMonth(new Date()).getTime()
+      : dateRange === 'year' ? startOfYear(new Date()).getTime()
+      : 0;
+    const filteredExpenses = expenses.filter(e => (e.date || 0) >= from);
+    const filteredPayments = payments.filter(p => (p.date || 0) >= from);
+
     const inflow = filteredPayments.reduce((sum, p) => sum + p.amount, 0);
     const outflow = filteredExpenses.reduce((sum, e) => sum + e.amount, 0);
     
@@ -114,7 +122,7 @@ export function FinanceReport() {
             <IndianRupee className="w-5 h-5 mr-1" /> {totalInflow.toLocaleString('en-IN')}
           </h3>
           <p className="text-xs text-green-600 mt-2 flex items-center">
-            <TrendingUp className="w-3 h-3 mr-1" /> All customer payments
+            <TrendingUp className="w-3 h-3 mr-1" /> Customer payments{periodWords}
           </p>
         </div>
         
@@ -124,7 +132,7 @@ export function FinanceReport() {
             <IndianRupee className="w-5 h-5 mr-1" /> {totalOutflow.toLocaleString('en-IN')}
           </h3>
           <p className="text-xs text-red-600 mt-2 flex items-center">
-            <TrendingDown className="w-3 h-3 mr-1" /> All recorded expenses
+            <TrendingDown className="w-3 h-3 mr-1" /> Expenses{periodWords}
           </p>
         </div>
         

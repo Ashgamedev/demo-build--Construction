@@ -1,5 +1,5 @@
 // @ts-nocheck
-import { QuotationVersion, QuotationItem, QuotationSection, QuotationCharge } from '../types';
+import { QuotationVersion, QuotationItem } from '../types';
 
 export function calculateItemAmount(item: QuotationItem): { amount: number; totalAfterDiscount: number } {
   if (!item.isIncluded || item.isOptional) {

@@ -3,7 +3,13 @@
  *
  * Signs in as the company owner straight away, so the demo opens on the
  * dashboard rather than a login screen.
+ *
+ * Sign out and back in with one of the seeded team emails (any password) to
+ * show that person's view - see DEMO_LOGINS in seed.ts. Any other email signs
+ * in as the owner.
  */
+
+import { store } from './store';
 
 export interface User {
   uid: string;
@@ -13,11 +19,13 @@ export interface User {
 }
 
 export const OWNER_UID = 'demo_owner_uid';
+export const OWNER_EMAIL = 'vasanth@thiranbuilders.demo';
+export const OWNER_NAME = 'Vasanth Kumar';
 
 let currentUser: User | null = {
   uid: OWNER_UID,
-  email: 'office@deepthi.demo',
-  displayName: 'Office',
+  email: OWNER_EMAIL,
+  displayName: OWNER_NAME,
   isAnonymous: false,
 };
 
@@ -45,13 +53,17 @@ export function onAuthStateChanged(_auth: unknown, cb: Listener) {
 }
 
 export async function signInAnonymously(_auth?: unknown) {
-  currentUser = { uid: OWNER_UID, email: 'office@deepthi.demo', displayName: 'Office', isAnonymous: false };
+  currentUser = { uid: OWNER_UID, email: OWNER_EMAIL, displayName: OWNER_NAME, isAnonymous: false };
   emit();
   return { user: currentUser };
 }
 
 export async function signInWithEmailAndPassword(_auth: unknown, email: string, _password: string) {
-  currentUser = { uid: OWNER_UID, email, displayName: 'Office', isAnonymous: false };
+  // A seeded team member's email signs in as that person; anything else is the owner.
+  const match = store.all('users').find((u) => (u.email || '').toLowerCase() === email.trim().toLowerCase());
+  currentUser = match
+    ? { uid: match.id, email: match.email, displayName: match.name, isAnonymous: false }
+    : { uid: OWNER_UID, email: OWNER_EMAIL, displayName: OWNER_NAME, isAnonymous: false };
   emit();
   return { user: currentUser };
 }

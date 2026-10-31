@@ -5,8 +5,9 @@ import { useProjectStore } from '../../store/projectStore';
 import { useQuotationStore } from '../../store/quotationStore';
 import { useStageStore } from '../../store/stageStore';
 import { useCompanySettingsStore } from '../../store/companySettingsStore';
-import { sendWhatsAppMessage } from '../../utils/whatsapp';
-import { generateReceiptPDF } from '../../utils/pdfGenerator';
+import { buildReceipt, receiptShareText, type PreparedReceipt } from '../../utils/receiptDocument';
+import { sharePdf, downloadBlob } from '../../lib/share';
+import { format } from 'date-fns';
 import { currentActor } from '../../lib/audit';
 import { PaymentAllocation, PaymentPurpose } from '../../types';
 import { Plus, Trash2 } from 'lucide-react';
@@ -42,8 +43,16 @@ export function AddPaymentModal({ onClose }: Props) {
   const [projectId, setProjectId] = useState<string>('');
   const [amount, setAmount] = useState<number | ''>('');
   const [paymentMode, setPaymentMode] = useState<'cash' | 'UPI' | 'bank transfer' | 'cheque'>('UPI');
-  const [date, setDate] = useState<string>(new Date().toISOString().split('T')[0]);
+  // Local date: toISOString() is UTC, so before 05:30 it gave YESTERDAY (checklist F8).
+  const [date, setDate] = useState<string>(format(new Date(), 'yyyy-MM-dd'));
   const [sendWhatsApp, setSendWhatsApp] = useState(true);
+  /** Set once the income is saved and the receipt is built: the form gives way to
+   *  a "send it" step. The share must start from its own tap - by the time the
+   *  save finishes the original tap has expired and the phone refuses to share
+   *  (UPGRADES #5, trap 1). */
+  const [ready, setReady] = useState<{ receipt: PreparedReceipt; text: string; phone?: string } | null>(null);
+  const [shareNote, setShareNote] = useState('');
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   // Start with one line - most payments are single-purpose and the split UI
   // shouldn't be in the way for the common case. Adding a second line reveals
@@ -93,7 +102,6 @@ export function AddPaymentModal({ onClose }: Props) {
   const stageName = (stageId?: string) =>
     stageId ? projectStages.find(s => s.id === stageId)?.name : undefined;
 
-  const purposeLabel = (p: PaymentPurpose) => PURPOSE_OPTIONS.find(o => o.value === p)?.label || p;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -118,14 +126,12 @@ export function AddPaymentModal({ onClose }: Props) {
     if (!project) return;
     const customer = customers.find(c => c.id === project.customerId);
     if (!customer) return alert('Customer not found for this project');
-    // verify-ignore: a "not ready yet" guard, not a hidden failure.
-    if (!settings) return alert('Company settings not loaded yet, please try again.');
+    if (!settings) return alert('Company settings are still loading - wait a moment and press it again.');
 
     const quotationId =
       project.quotationVersionId ||
       quotations.find(q => q.customerId === customer.id)?.id ||
       'generic-quotation';
-    const quotation = quotations.find(q => q.id === quotationId);
 
     // Freeze stage names into the allocations sent to the store so a stage
     // renamed later never rewrites the printed history.
@@ -165,7 +171,8 @@ export function AddPaymentModal({ onClose }: Props) {
         description: a.description,
       }));
 
-      const { receiptId, remainingBalance: newBalance } = await recordPaymentAndGenerateReceipt(
+      setSaveError(null);
+      const { receiptId, receiptNumber, remainingBalance: newBalance } = await recordPaymentAndGenerateReceipt(
         paymentData,
         customer.name,
         project.title,
@@ -174,67 +181,65 @@ export function AddPaymentModal({ onClose }: Props) {
       );
 
       if (sendWhatsApp) {
-        const pdfBlob = generateReceiptPDF(
+        const receipt = buildReceipt(
           settings,
           customer,
           project,
           { ...paymentData, id: receiptId } as any,
-          quotation,
-          newBalance
+          newBalance,
+          receiptNumber,
         );
-
-        const file = new File([pdfBlob], `Receipt_${receiptId.substring(0, 8)}.pdf`, { type: 'application/pdf' });
-        const shareText = `Hello ${customer.name}, please find your payment receipt of Rs ${total}/- attached.`;
-
-        if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
-          try {
-            await navigator.share({ files: [file], title: 'Payment Receipt', text: shareText });
-          } catch (err: any) {
-            // Cancelling the share sheet is normal and needs no message. Anything
-            // else means the receipt never reached the customer, so fall back to a
-            // download rather than losing it quietly.
-            if (err?.name !== 'AbortError') {
-              const furl = URL.createObjectURL(pdfBlob);
-              const fa = document.createElement('a');
-              fa.href = furl;
-              fa.download = `Receipt_${receiptId.substring(0, 8)}.pdf`;
-              fa.click();
-              URL.revokeObjectURL(furl);
-              alert('Could not share the receipt (' + (err?.message || err) +
-                    '). It has been downloaded instead - send it manually.');
-            }
-          }
-        } else {
-          const url = URL.createObjectURL(pdfBlob);
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = `Receipt_${receiptId.substring(0, 8)}.pdf`;
-          document.body.appendChild(a);
-          a.click();
-          document.body.removeChild(a);
-          URL.revokeObjectURL(url);
-
-          if (customer.phone) {
-            sendWhatsAppMessage(
-              customer.phone,
-              `${shareText} (The PDF receipt has been downloaded to your device, please attach it).`
-            );
-          }
-        }
+        setReady({
+          receipt,
+          text: receiptShareText(customer.name, total, project.title, settings.name),
+          phone: customer.phone,
+        });
+        return;
       }
 
       onClose();
     } catch (error: any) {
       console.error(error);
-      alert('Failed to record payment: ' + (error?.message || error));
+      setSaveError(`Could not record this payment: ${error?.message || error}`);
     }
   };
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50 overflow-y-auto">
       <div className="bg-white rounded-lg max-w-lg w-full p-4 sm:p-6 my-6 max-h-[90vh] overflow-y-auto">
+        {ready ? (
+          <div className="space-y-4">
+            <h2 className="text-xl font-bold">Payment saved</h2>
+            <p className="text-sm text-gray-700">
+              Receipt <strong className="font-mono">{ready.receipt.receiptNumber}</strong> is ready.
+              Balance still due on this site: <strong>₹{ready.receipt.balance.toLocaleString('en-IN')}</strong>.
+            </p>
+            {shareNote && <div className="p-3 bg-sky-50 text-sky-900 text-sm rounded-md border border-sky-100">{shareNote}</div>}
+            <div className="flex flex-wrap gap-2 justify-end">
+              <button type="button" onClick={() => downloadBlob(ready.receipt.blob, ready.receipt.fileName)} className="px-4 py-2 border rounded text-gray-700 hover:bg-gray-50">
+                Download
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  setShareNote('');
+                  const result = await sharePdf(ready.receipt.blob, ready.receipt.fileName, { text: ready.text, phone: ready.phone, title: 'Payment receipt' });
+                  if (result.how === 'downloaded') setShareNote(result.note);
+                }}
+                className="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700"
+              >
+                Send receipt on WhatsApp
+              </button>
+              <button type="button" onClick={onClose} className="px-4 py-2 border rounded text-gray-700 hover:bg-gray-50">Done</button>
+            </div>
+          </div>
+        ) : (
+        <>
         <h2 className="text-xl font-bold mb-4">Record Inbound Payment</h2>
         <form onSubmit={handleSubmit} className="space-y-4">
+          {saveError && (
+            <div className="p-3 bg-red-50 text-red-700 text-sm rounded-md border border-red-200 break-words" role="alert">{saveError}</div>
+          )}
           <div>
             <label className="block text-sm font-medium text-gray-700">Project / Customer</label>
             <select
@@ -418,10 +423,12 @@ export function AddPaymentModal({ onClose }: Props) {
               title={!splitValid ? 'The line amounts must add up to the amount received.' : undefined}
               className="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              {loading ? 'Saving...' : 'Record Payment'}
+              {loading ? 'Saving…' : 'Record Payment'}
             </button>
           </div>
         </form>
+        </>
+        )}
       </div>
     </div>
   );

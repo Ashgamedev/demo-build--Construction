@@ -16,15 +16,16 @@ import { currentActor } from '../lib/audit';
 import {
   collection,
   doc,
-  setDoc,
   deleteDoc,
   onSnapshot,
   query,
   orderBy,
   serverTimestamp,
-  updateDoc,
 } from 'firebase/firestore';
-import { ScheduleActivity } from '../types';
+// Through the central stripper: an editor field left blank (stage, delay reason)
+// is undefined, and the real Firestore rejects the whole save over one of those.
+import { setDocSafe as setDoc, updateDocSafe as updateDoc } from '../lib/firestoreSafe';
+import { ScheduleActivity } from '../types/schedule';
 import {
   computeSchedule,
   ScheduleResult,

@@ -3,18 +3,18 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useFinanceStore } from '../../store/financeStore';
 import { useProjectStore } from '../../store/projectStore';
 import { useCustomerStore } from '../../store/customerStore';
-import { useQuotationStore } from '../../store/quotationStore';
 import { ArrowLeft, Download } from 'lucide-react';
 import { format } from 'date-fns';
 import { useCompanySettingsStore } from '../../store/companySettingsStore';
-import { generateReceiptPDF } from '../../utils/pdfGenerator';
+import { prepareReceipt } from '../../utils/receiptDocument';
+import { downloadBlob } from '../../lib/share';
+import { dayStartTs, dayEndTs } from '../../lib/dateRange';
 
 export function PaymentsList() {
   const navigate = useNavigate();
   const { payments, subscribeFinance } = useFinanceStore();
   const { projects, subscribeProjects } = useProjectStore();
   const { subscribe: subscribeCustomers, customers } = useCustomerStore();
-  const { subscribeQuotations, quotations } = useQuotationStore();
   const { settings, fetchSettings } = useCompanySettingsStore();
 
   const [startDate, setStartDate] = useState<string>('');
@@ -25,50 +25,26 @@ export function PaymentsList() {
     const unsubFinance = subscribeFinance();
     const unsubProj = subscribeProjects();
     const unsubCust = subscribeCustomers();
-    const unsubQuo = subscribeQuotations();
     return () => {
       unsubFinance();
       unsubProj();
       unsubCust();
-      unsubQuo();
     };
-  }, [subscribeFinance, subscribeProjects, subscribeCustomers, subscribeQuotations, settings, fetchSettings]);
+  }, [subscribeFinance, subscribeProjects, subscribeCustomers, settings, fetchSettings]);
 
   const handleGenerateReceipt = async (payment: any) => {
-    if (!settings) return alert('Company settings not loaded');
+    if (!settings) return alert('Company settings are still loading - wait a moment and press it again.');
     const project = projects.find(p => p.id === payment.projectId);
     const customer = customers.find(c => c.id === payment.customerId);
-    if (!project || !customer) return alert('Project or Customer not found');
-
-    const quotation = quotations.find(q => q.id === payment.quotationId);
-    
-    const newBalance = project.agreedValue - payment.amount;
-
-    const pdfBlob = generateReceiptPDF(
-      settings,
-      customer,
-      project,
-      payment,
-      quotation,
-      newBalance
-    );
-
-    const url = URL.createObjectURL(pdfBlob);
-    const a = document.createElement('a');
-    a.href = url;
-    
-    const projName = project?.title?.replace(/[^a-zA-Z0-9]/g, '_') || 'Project';
-    const dateStr = format(payment.date, 'ddMMMMyyyy');
-    a.download = `Receipt_${projName}_Rs${payment.amount}_${dateStr}.pdf`;
-    
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+    if (!project || !customer) return alert('This income is not linked to a site and a customer, so a receipt cannot be made for it.');
+    // One shared builder: the real receipt number, and the balance counting every
+    // earlier payment (it used to be agreed value minus this payment alone).
+    const receipt = await prepareReceipt(settings, customer, project, payment, payments);
+    downloadBlob(receipt.blob, receipt.fileName);
   };
 
-  const startTs = startDate ? new Date(startDate).getTime() : 0;
-  const endTs = endDate ? new Date(endDate).getTime() + 86399999 : Infinity;
+  const startTs = dayStartTs(startDate);
+  const endTs = dayEndTs(endDate);
   const filteredPayments = payments.filter(p => p.date >= startTs && p.date <= endTs);
 
   return (

@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" font-family="Segoe UI, Arial, sans-serif">
+  <!-- Invented demo drawing. Not any real client's plan. -->
+  <rect width="800" height="600" fill="#f7f9fc"/>
+  <g stroke="#1d3557" stroke-width="10" fill="none" stroke-linejoin="square">
+    <rect x="90" y="80" width="620" height="440"/>
+    <line x1="350" y1="80" x2="350" y2="330"/><line x1="90" y1="330" x2="710" y2="330"/>
+    <line x1="530" y1="80" x2="530" y2="330"/><line x1="470" y1="330" x2="470" y2="520"/>
+    <line x1="600" y1="330" x2="600" y2="520"/>
+  </g>
+  <g stroke="#f7f9fc" stroke-width="12">
+    <line x1="200" y1="330" x2="260" y2="330"/><line x1="350" y1="200" x2="350" y2="250"/>
+    <line x1="530" y1="230" x2="530" y2="280"/><line x1="470" y1="400" x2="470" y2="450"/>
+    <line x1="600" y1="380" x2="600" y2="430"/><line x1="380" y1="520" x2="440" y2="520"/>
+  </g>
+  <g stroke="#7a8ca5" stroke-width="2" fill="none">
+    <path d="M200 330 A60 60 0 0 1 260 270"/><path d="M350 250 A50 50 0 0 0 400 200"/>
+    <path d="M530 280 A50 50 0 0 0 580 230"/><path d="M380 520 A60 60 0 0 1 440 460"/>
+  </g>
+  <g stroke="#3a86c8" stroke-width="5"><line x1="150" y1="80" x2="250" y2="80"/><line x1="410" y1="80" x2="480" y2="80"/><line x1="590" y1="80" x2="670" y2="80"/><line x1="90" y1="380" x2="90" y2="460"/><line x1="710" y1="380" x2="710" y2="450"/></g>
+  <g fill="#1d3557" font-size="20" font-weight="600" text-anchor="middle">
+    <text x="220" y="200">LIVING</text><text x="440" y="190">BED ROOM 1</text><text x="620" y="190">TOILET</text>
+    <text x="280" y="430">DINING</text><text x="535" y="425">KITCHEN</text><text x="655" y="425">STORE</text>
+  </g>
+  <g fill="#5b6b82" font-size="15" text-anchor="middle">
+    <text x="220" y="224">16'-0" x 14'-6"</text><text x="440" y="214">12'-0" x 13'-0"</text><text x="620" y="214">7'-0" x 8'-0"</text>
+    <text x="280" y="454">18'-0" x 11'-0"</text><text x="535" y="449">10'-0" x 11'-0"</text>
+  </g>
+  <text x="400" y="566" fill="#1d3557" font-size="18" font-weight="700" text-anchor="middle">GROUND FLOOR PLAN  ·  1,020 sq ft  ·  SCALE 1:100</text>
+  <g transform="translate(740,540)" fill="#1d3557"><path d="M0 -26 L8 0 L0 -6 L-8 0 Z"/><text y="18" font-size="14" text-anchor="middle">N</text></g>
+</svg>

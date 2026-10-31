@@ -8,7 +8,12 @@
     "build": "vite build",
     "lint": "eslint . --ext ts,tsx --report-unused-disable-directives --max-warnings 0",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "verify": "npm run typecheck && npm run lint && npm run build && npm run verify:scan && npm run verify:brand && npm run test",
+    "verify:scan": "node \"../_core/scan.cjs\"",
+    "verify:brand": "node rebrand.cjs --check",
+    "test": "vitest run src/lib/cpm.test.ts src/demo/seed.test.ts",
+    "rebrand": "node rebrand.cjs"
   },
   "dependencies": {
     "@hello-pangea/dnd": "^18.0.1",

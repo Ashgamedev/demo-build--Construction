@@ -9,7 +9,8 @@
 
 import { useEffect, useState } from 'react';
 import { X, Trash2, Plus, Link2 } from 'lucide-react';
-import { ScheduleActivity, ActivityLink, DependencyType, ProjectStage } from '../../../types';
+import { ProjectStage } from '../../../types';
+import { ScheduleActivity, ActivityLink, DependencyType } from '../../../types/schedule';
 import { ScheduledActivity } from '../../../lib/cpm';
 import { shortDate } from './ganttUtils';
 

@@ -3,7 +3,6 @@ import { collection, doc, getDocs, query, where, onSnapshot, serverTimestamp, wr
 import { setDocSafe as setDoc } from '../lib/firestoreSafe';
 import { db } from '../lib/firebase';
 import { Agreement, AgreementVersion, QuotationVersion, CompanySettings } from '../types';
-import { calculateMilestoneAmount } from '../utils/currencyMath';
 import { currentActor } from '../lib/audit';
 
 const genId = () => (crypto?.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2));

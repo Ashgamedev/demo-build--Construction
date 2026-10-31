@@ -21,6 +21,25 @@ export interface DocRef {
   id: string;
 }
 
+/** Type names the real SDK exports, so shared code's 'import type' lines resolve here too. */
+export type DocumentReference<_T = any> = DocRef;
+export type CollectionReference<_T = any> = CollectionRef;
+export type SetOptions = { merge?: boolean };
+
+export interface DocSnapshot {
+  id: string;
+  ref: DocRef;
+  exists: () => boolean;
+  data: () => any;
+}
+
+export interface QuerySnapshot {
+  docs: DocSnapshot[];
+  size: number;
+  empty: boolean;
+  forEach: (fn: (d: DocSnapshot) => void) => void;
+}
+
 type Constraint =
   | { type: 'where'; field: string; op: string; value: any }
   | { type: 'orderBy'; field: string; dir: 'asc' | 'desc' }
@@ -141,12 +160,12 @@ function runQuery(q: Query | CollectionRef): Doc[] {
 
 // --- snapshots ---------------------------------------------------------
 
-function docSnap(path: string, id: string, data: Doc | undefined) {
+function docSnap(path: string, id: string, data: Doc | undefined): DocSnapshot {
   return {
     id,
     ref: { __kind: 'doc', path, id } as DocRef,
     exists: () => data !== undefined,
-    data: () => (data ? { ...data } : undefined),
+    data: () => (data ? { ...data } : undefined) as any,
   };
 }
 
@@ -154,7 +173,7 @@ export async function getDoc(ref: DocRef) {
   return docSnap(ref.path, ref.id, store.get(ref.path, ref.id));
 }
 
-export async function getDocs(q: Query | CollectionRef) {
+export async function getDocs(q: Query | CollectionRef): Promise<QuerySnapshot> {
   const rows = runQuery(q);
   const docs = rows.map((r) => docSnap(q.path, r.id, r));
   return {
@@ -220,7 +239,7 @@ export function writeBatch(_db?: unknown) {
 
 // --- realtime -----------------------------------------------------------
 
-type SnapHandler = ((snap: any) => void) | { next?: (snap: any) => void; error?: (e: any) => void };
+type SnapHandler<S = any> = ((snap: S) => void) | { next?: (snap: S) => void; error?: (e: any) => void };
 
 function callHandler(handler: SnapHandler, snap: any) {
   if (typeof handler === 'function') handler(snap);
@@ -233,7 +252,9 @@ function callHandler(handler: SnapHandler, snap: any) {
  *   onSnapshot(docRef, cb)
  * Fires immediately, then again on any write to that collection.
  */
-export function onSnapshot(target: Query | CollectionRef | DocRef, handler: SnapHandler, _err?: unknown) {
+export function onSnapshot(target: DocRef, handler: SnapHandler<DocSnapshot>, onError?: (e: any) => void): () => void;
+export function onSnapshot(target: Query | CollectionRef, handler: SnapHandler<QuerySnapshot>, onError?: (e: any) => void): () => void;
+export function onSnapshot(target: Query | CollectionRef | DocRef, handler: SnapHandler, _err?: (e: any) => void) {
   const path = target.path;
 
   const emit = () => {

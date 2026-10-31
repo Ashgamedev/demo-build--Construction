@@ -39,7 +39,7 @@ interface AttendanceState {
   }) => Promise<void>;
 }
 
-export const useAttendanceStore = create<AttendanceState>((set, get) => ({
+export const useAttendanceStore = create<AttendanceState>((set) => ({
   records: [],
   wagePayments: [],
   loading: false,
@@ -91,7 +91,7 @@ export const useAttendanceStore = create<AttendanceState>((set, get) => ({
     return snap.docs.map((d) => ({ id: d.id, ...d.data() })) as AttendanceRecord[];
   },
 
-  saveRecord: async (data, payeeName) => {
+  saveRecord: async (data, _payeeName) => {
     set({ loading: true, error: null });
     try {
       const auth = useAuthStore.getState();

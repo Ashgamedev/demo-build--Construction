@@ -1,3 +1,4 @@
+import { DEFAULT_COMPANY_NAME } from '../../lib/companyDefaults';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -33,7 +34,7 @@ export function CaseStudies() {
   const shareOnWhatsApp = (cs: PublicProject) => {
     const message =
       `*${cs.title}*\n\n` +
-      `A recent ${cs.category.toLowerCase()} project by Deepthi Construction. ` +
+      `A recent ${cs.category.toLowerCase()} project by ${DEFAULT_COMPANY_NAME}. ` +
       `You can see photos and full details here:\n\n${caseStudyUrl(cs.id)}`;
     window.open(`https://wa.me/?text=${encodeURIComponent(message)}`, '_blank');
   };

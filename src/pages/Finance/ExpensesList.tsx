@@ -61,13 +61,31 @@ export function ExpensesList() {
   };
 
   const handleDelete = async (e: Expense) => {
-    if (!confirm(
+    let reason: string | undefined;
+    if (e.billId || e.paymentBatchId) {
+      // A payment to a shop: deleting it must also put the bill(s) back, or the
+      // bill would go on saying it was paid. Say so, and ask why.
+      const shared = e.paymentBatchId
+        ? expenses.filter(x => x.paymentBatchId === e.paymentBatchId)
+        : [e];
+      const total = shared.reduce((s, x) => s + (x.amount || 0), 0);
+      const why = window.prompt(
+        `This is a payment to ${e.payeeName}.\n\n`
+        + (shared.length > 1
+          ? `It was ONE payment of ₹${total.toLocaleString('en-IN')} spread over ${shared.length} bills, so all of it is cancelled together.\n\n`
+          : '')
+        + 'The bill goes back to what it was owed and the money comes off the expenses.\n\n'
+        + 'Why is it being cancelled?',
+      );
+      if (why === null) return;
+      reason = why.trim() || 'Deleted from the expenses list';
+    } else if (!confirm(
       `Delete this expense permanently?\n\n${e.description}\n₹${e.amount.toLocaleString('en-IN')} — ${e.payeeName}\n\nThis cannot be undone.`
     )) return;
 
     setBusyId(e.id);
     try {
-      await deleteExpense(e.id);
+      await deleteExpense(e, reason);
     } catch (err: any) {
       alert('Failed to delete: ' + err.message);
     } finally {

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" font-family="Segoe UI, Arial, sans-serif">
+  <!-- Invented demo drawing. -->
+  <rect width="800" height="600" fill="#f4f7fb"/>
+  <rect x="160" y="140" width="480" height="160" fill="#e8b04b" opacity=".18"/>
+  <rect x="160" y="300" width="480" height="200" fill="#3a86c8" opacity=".08"/>
+  <line x1="40" y1="500" x2="760" y2="500" stroke="#1d3557" stroke-width="4"/>
+  <g fill="none" stroke="#1d3557" stroke-width="4">
+    <rect x="160" y="300" width="480" height="200"/><rect x="160" y="140" width="480" height="160"/>
+    <rect x="150" y="120" width="500" height="22"/><rect x="150" y="285" width="500" height="18"/>
+    <rect x="350" y="380" width="80" height="120"/>
+    <rect x="200" y="350" width="100" height="80"/><rect x="480" y="350" width="110" height="80"/>
+    <rect x="200" y="190" width="100" height="80"/><rect x="350" y="190" width="100" height="80"/><rect x="490" y="190" width="100" height="80"/>
+    <rect x="470" y="300" width="140" height="10"/>
+  </g>
+  <g stroke="#9bb0c9" stroke-width="2">
+    <line x1="250" y1="350" x2="250" y2="430"/><line x1="535" y1="350" x2="535" y2="430"/>
+    <line x1="250" y1="190" x2="250" y2="270"/><line x1="400" y1="190" x2="400" y2="270"/><line x1="540" y1="190" x2="540" y2="270"/>
+  </g>
+  <g fill="#1d3557" font-size="15">
+    <text x="672" y="406">+3.20</text><text x="672" y="226">+6.40</text><text x="672" y="136">+7.30</text><text x="672" y="505">±0.00</text>
+  </g>
+  <text x="400" y="560" fill="#1d3557" font-size="18" font-weight="700" text-anchor="middle">FRONT ELEVATION  ·  G + 1  ·  SCALE 1:100</text>
+</svg>

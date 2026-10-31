@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useAttendanceStore } from '../../store/attendanceStore';
 import { useWorkforceStore } from '../../store/workforceStore';
@@ -9,6 +9,7 @@ import { useProjectStore } from '../../store/projectStore';
 import { ArrowLeft, Search, AlertTriangle, Loader2, HardHat, ShoppingCart, Briefcase } from 'lucide-react';
 import { format, isBefore, startOfDay } from 'date-fns';
 import { buildWageBalances } from '../../lib/ledger';
+import { PersonBreakdown } from '../Attendance/PersonBreakdown';
 
 type Group = 'people' | 'vendors' | 'contractors';
 
@@ -30,6 +31,8 @@ export function SettlementList() {
   const group: Group = rawGroup && rawGroup in META ? (rawGroup as Group) : 'people';
   const navigate = useNavigate();
   const [search, setSearch] = useState('');
+  /** A person opened in place into his dated lines (checklist K10). */
+  const [openPerson, setOpenPerson] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
   const { records, wagePayments, subscribeByDateRange, subscribeWagePayments } = useAttendanceStore();
@@ -156,7 +159,7 @@ export function SettlementList() {
                       const overdue = b.dueDate && isBefore(b.dueDate, today);
                       const vendor = vendors.find(v => v.id === b.vendorId);
                       return (
-                        <tr key={b.id} className={rowCls} onClick={() => navigate('/purchases')}>
+                        <tr key={b.id} className={rowCls} onClick={() => navigate(b.vendorId ? `/vendors/${b.vendorId}` : '/purchases')} title="Open this shop's account">
                           <td className="px-3 sm:px-6 py-3 font-medium text-gray-900">
                             {b.vendorName}
                             {vendor?.category && <div className="text-xs text-gray-500">{vendor.category}</div>}
@@ -220,9 +223,10 @@ export function SettlementList() {
                   </thead>
                   <tbody className="divide-y divide-gray-100">
                     {people.map(b => (
-                      <tr key={b.workforceId} className={rowCls} onClick={() => navigate(`/workforce/${b.workforceId}`)}>
+                      <Fragment key={b.workforceId}>
+                      <tr className={rowCls} onClick={() => setOpenPerson(openPerson === b.workforceId ? null : b.workforceId)} title="See what this figure is made of">
                         <td className="px-3 sm:px-6 py-3">
-                          <div className="font-medium text-gray-900">{b.name}</div>
+                          <div className="font-medium text-gray-900">{openPerson === b.workforceId ? '▾' : '▸'} {b.name}</div>
                           <div className="text-xs text-gray-500">{b.type} • {b.trade}</div>
                           {b.hasUnratedDays && (
                             <div className="flex items-center gap-1 text-xs text-amber-700 mt-0.5">
@@ -241,6 +245,25 @@ export function SettlementList() {
                         </td>
                         <td className="px-3 sm:px-6 py-3 text-right font-bold text-orange-600">₹{b.owed.toLocaleString('en-IN')}</td>
                       </tr>
+                      {openPerson === b.workforceId && (
+                        <tr>
+                          <td colSpan={6} className="p-0">
+                            <PersonBreakdown
+                              personId={b.workforceId}
+                              name={b.name}
+                              records={records}
+                              wagePayments={wagePayments}
+                              projects={projects}
+                              from={0}
+                              to={Date.now() + 86400000}
+                            />
+                            <div className="px-4 pb-3 text-xs">
+                              <Link to={`/workforce/${b.workforceId}`} className="text-blue-600 hover:underline">Open {b.name}'s profile</Link>
+                            </div>
+                          </td>
+                        </tr>
+                      )}
+                      </Fragment>
                     ))}
                     {people.length === 0 && <tr><td colSpan={6} className="px-3 sm:px-6 py-8 text-center text-gray-500">Nothing outstanding.</td></tr>}
                   </tbody>

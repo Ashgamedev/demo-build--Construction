@@ -6,6 +6,7 @@ import {
 import { setDocSafe as setDoc, updateDocSafe as updateDoc } from '../lib/firestoreSafe';
 import { Expense, CustomerPayment } from '../types';
 import { currentActor } from '../lib/audit';
+import { useBillStore } from './billStore';
 
 interface FinanceState {
   expenses: Expense[];
@@ -16,7 +17,8 @@ interface FinanceState {
   addExpense: (expense: Omit<Expense, 'id' | 'createdAt' | 'updatedAt' | 'createdBy' | 'updatedBy'>) => Promise<void>;
   /** Correct a mistyped expense. Without this a wrong amount was permanent. */
   updateExpense: (id: string, data: Partial<Expense>) => Promise<void>;
-  deleteExpense: (id: string) => Promise<void>;
+  /** `reason` is asked for when the expense is a payment to a shop - see below. */
+  deleteExpense: (expense: Expense, reason?: string) => Promise<void>;
   addPayment: (payment: Omit<CustomerPayment, 'id' | 'createdAt' | 'createdBy'>) => Promise<void>;
 }
 
@@ -83,9 +85,21 @@ export const useFinanceStore = create<FinanceState>((set) => ({
     }
   },
 
-  deleteExpense: async (id) => {
+  deleteExpense: async (expense, reason) => {
+    // A payment to a SHOP lives on two sides - the bill's paid amount and this
+    // expense. Deleting only the expense left the bill claiming it was paid while
+    // this screen said it was not (checklist L4b). So it is cancelled as a whole:
+    // every bill it touched goes back, and every expense of that handover goes.
+    if (expense.paymentBatchId) {
+      await useBillStore.getState().voidVendorPayment(expense.paymentBatchId, reason || 'Deleted from the expenses list');
+      return;
+    }
+    if (expense.billId) {
+      await useBillStore.getState().voidLegacyBillPayment(expense, reason || 'Deleted from the expenses list');
+      return;
+    }
     try {
-      await deleteDoc(doc(db, 'expenses', id));
+      await deleteDoc(doc(db, 'expenses', expense.id));
     } catch (error: any) {
       console.error('Error deleting expense:', error);
       throw new Error(error.message);

@@ -8,10 +8,11 @@ import { useBillStore } from '../../store/billStore';
 import { useContractorStore } from '../../store/contractorStore';
 import { useWorkforceStore } from '../../store/workforceStore';
 import { useAttendanceStore } from '../../store/attendanceStore';
-import { IndianRupee, TrendingUp, TrendingDown, Wallet, ArrowDownRight, ArrowUpRight, Info, Download, AlertCircle } from 'lucide-react';
+import { IndianRupee, TrendingUp, TrendingDown, Wallet, ArrowDownRight, ArrowUpRight, Download, AlertCircle } from 'lucide-react';
 import { format } from 'date-fns';
 import { useCompanySettingsStore } from '../../store/companySettingsStore';
-import { generateReceiptPDF } from '../../utils/pdfGenerator';
+import { prepareReceipt } from '../../utils/receiptDocument';
+import { downloadBlob } from '../../lib/share';
 import { ExpenseModal } from './ExpenseModal';
 import { AddPaymentModal } from './AddPaymentModal';
 import { HelpTooltip } from '../../components/HelpTooltip';
@@ -22,7 +23,7 @@ export function FinanceDashboard() {
   const { expenses, payments, subscribeFinance } = useFinanceStore();
   const { projects, subscribeProjects } = useProjectStore();
   const { subscribe: subscribeCustomers, customers } = useCustomerStore();
-  const { subscribeQuotations, quotations } = useQuotationStore();
+  const { subscribeQuotations } = useQuotationStore();
   const { settings, fetchSettings } = useCompanySettingsStore();
   const { bills, subscribeBills } = useBillStore();
   const { allAssignments, subscribeAllAssignments } = useContractorStore();
@@ -57,38 +58,19 @@ export function FinanceDashboard() {
   }, [subscribeFinance, subscribeProjects, subscribeCustomers, subscribeQuotations, subscribeBills, subscribeAllAssignments, subscribeWorkforce, subscribeWagePayments, subscribeByDateRange, settings, fetchSettings]);
 
   const handleGenerateReceipt = async (payment: any) => {
-    if (!settings) return alert('Company settings not loaded');
+    if (!settings) return alert('Company settings are still loading - wait a moment and press it again.');
     const project = projects.find(p => p.id === payment.projectId);
     const customer = customers.find(c => c.id === payment.customerId);
-    if (!project || !customer) return alert('Project or Customer not found');
-
-    const quotation = quotations.find(q => q.id === payment.quotationId);
-    
-    // Simplistic balance recalculation at current time
-    const newBalance = project.agreedValue - payment.amount;
-
-    const pdfBlob = generateReceiptPDF(
-      settings,
-      customer,
-      project,
-      payment,
-      quotation,
-      newBalance
-    );
-
-    // Always trigger direct download
-    const url = URL.createObjectURL(pdfBlob);
-    const a = document.createElement('a');
-    a.href = url;
-    
-    const projName = project?.title?.replace(/[^a-zA-Z0-9]/g, '_') || 'Project';
-    const dateStr = format(payment.date, 'ddMMMMyyyy');
-    a.download = `Receipt_${projName}_Rs${payment.amount}_${dateStr}.pdf`;
-    
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+    if (!project || !customer) return alert('This payment is not linked to a site and a customer, so a receipt cannot be made for it.');
+    // One shared builder: the real receipt number, and the balance counting every
+    // earlier payment. It used to be agreed value minus THIS payment alone, so a
+    // re-printed receipt overstated what the customer still owed (checklist F6).
+    try {
+      const receipt = await prepareReceipt(settings, customer, project, payment, payments);
+      downloadBlob(receipt.blob, receipt.fileName);
+    } catch (e: any) {
+      alert('Could not build the receipt: ' + (e?.message || e));
+    }
   };
 
   const contractedValue = projects.reduce((acc, p) => acc + (p.agreedValue || 0), 0);

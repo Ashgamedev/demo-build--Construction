@@ -2,8 +2,8 @@
 import { create } from 'zustand';
 import { db } from '../lib/firebase';
 import { 
-  collection, doc, getDocs, onSnapshot, query, orderBy, where, serverTimestamp, runTransaction } from 'firebase/firestore';
-import { setDocSafe as setDoc, stripUndefined } from '../lib/firestoreSafe';
+  collection, doc, getDoc, getDocs, onSnapshot, query, orderBy, where, serverTimestamp, runTransaction } from 'firebase/firestore';
+import { stripUndefined } from '../lib/firestoreSafe';
 import { CustomerPayment, PaymentReceipt, ReceiptSnapshot } from '../types';
 import { useCompanySettingsStore } from './companySettingsStore';
 
@@ -19,7 +19,10 @@ interface PaymentState {
     projectName: string,
     contractValue: number, // Total agreed value; the balance is derived from it
     receiptAllocations?: NonNullable<ReceiptSnapshot['allocations']>
-  ) => Promise<{ receiptId: string; remainingBalance: number }>;
+  ) => Promise<{ receiptId: string; receiptNumber: string; remainingBalance: number }>;
+  /** An already-saved receipt: its printed number, and the balance as it stood
+   *  when it was issued (what the customer's own copy says). */
+  getReceiptInfo: (receiptId: string) => Promise<{ receiptNumber: string; remainingBalance: number | null }>;
 }
 
 export const usePaymentStore = create<PaymentState>((set) => ({
@@ -89,7 +92,7 @@ export const usePaymentStore = create<PaymentState>((set) => ({
         }
         
         const year = new Date().getFullYear();
-        receiptNumber = `DC/R/${year}/${seq.toString().padStart(4, '0')}`;
+        receiptNumber = `TB/R/${year}/${seq.toString().padStart(4, '0')}`;
         
         // 2. Prepare Payment
         const payment: Partial<CustomerPayment> = {
@@ -127,11 +130,34 @@ export const usePaymentStore = create<PaymentState>((set) => ({
         transaction.set(receiptRef, stripUndefined(receipt));
       });
       
-      return { receiptId: receiptRef.id, remainingBalance };
+      return { receiptId: receiptRef.id, receiptNumber, remainingBalance };
     } catch (error: any) {
       console.error('Error recording payment:', error);
       throw new Error(error.message);
     }
-  }
+  },
+
+  // A receipt's number AND the balance printed on it both live on the receipt
+  // document, not on the payment. Re-printing has to read them back, or the copy
+  // the customer already holds and a copy printed a month later disagree - on the
+  // reference number, and worse, on how much he still owes. (Ported from JVJ,
+  // 13 Oct 2026.)
+  getReceiptInfo: async (receiptId) => {
+    if (!receiptId) return { receiptNumber: '', remainingBalance: null };
+    try {
+      const snap = await getDoc(doc(db, 'receipts', receiptId));
+      if (!snap.exists()) return { receiptNumber: '', remainingBalance: null };
+      const data = snap.data();
+      const stored = data.snapshot?.remainingBalance;
+      return {
+        receiptNumber: data.receiptNumber || '',
+        remainingBalance: typeof stored === 'number' ? stored : null,
+      };
+    } catch (error) {
+      // Never swallow it: the receipt still prints, from the computed fallback.
+      console.error('Could not read receipt', receiptId, error);
+      return { receiptNumber: '', remainingBalance: null };
+    }
+  },
 }));
 

@@ -1,15 +1,20 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQuotationStore } from '../../store/quotationStore';
 import { useCustomerStore } from '../../store/customerStore';
+import { useProjectStore } from '../../store/projectStore';
+import { NONE, quotationPath, toDateValue } from '../../lib/quotationTree';
 import { useCompanySettingsStore } from '../../store/companySettingsStore';
 import { QuotationType, QuotationVersion, LabourQuotationItem, LabourScopeItem, FullSpecItem, MeasurementGroup, MeasurementItem, MeasurementDimension, MeasurementColumn, FreeformColumn, FreeformRow, PaymentScheduleLine } from '../../types';
-import { Save, ArrowLeft, Download, Languages, Loader2 } from 'lucide-react';
+import { Save, ArrowLeft, Download, Languages, Loader2, CopyPlus, History } from 'lucide-react';
 import { translateTexts } from '../../utils/translateService';
 import { QuotationPDF } from '../../components/pdf/QuotationPDF';
 import { LivePdfPreview } from '../../components/pdf/LivePdfPreview';
 import { FreeformTableEditor } from '../../components/FreeformTableEditor';
 import { EDITOR_PREVIEW_SPLIT } from '../../lib/layout';
+import { SharePdfButton } from '../../components/SharePdfButton';
+import { DEFAULT_COMPANY_NAME } from '../../lib/companyDefaults';
+import { format } from 'date-fns';
 
 const generateId = () => Math.random().toString(36).substring(2, 9);
 
@@ -114,20 +119,26 @@ function normalizeMeasurementGroups(groups: MeasurementGroup[]): MeasurementGrou
 export function QuotationBuilder() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { createQuotation, updateVersion, fetchVersions, subscribeQuotations } = useQuotationStore();
+  const [searchParams] = useSearchParams();
+  /** ?version=<id> opens an EARLIER version to look at (or to start a new one from). */
+  const versionParam = searchParams.get('version');
+  const { createQuotation, updateVersion, saveAsNewVersion, fetchVersions, subscribeQuotations } = useQuotationStore();
   const { customers, subscribe: subscribeCustomers } = useCustomerStore();
+  const { projects, subscribeProjects } = useProjectStore();
   const { settings, fetchSettings, updateSettings } = useCompanySettingsStore();
 
   const [type, setType] = useState<QuotationType>('labour');
   const [subject, setSubject] = useState('');
   const [clientName, setClientName] = useState('');
   const [customerId, setCustomerId] = useState('');
+  /** The project this quotation is for - a link, so it files under that project. */
+  const [projectId, setProjectId] = useState('');
   const [contractorName, setContractorName] = useState('');
   const [siteName, setSiteName] = useState('');
   const [notes, setNotes] = useState(TYPE_A_NOTES);
   const [showOwnerSignature, setShowOwnerSignature] = useState(false);
   const [mobileView, setMobileView] = useState<'editor' | 'preview'>('editor');
-  
+
   // Translation state
   const [language, setLanguage] = useState<'en' | 'ta'>('en');
   const [tamilData, setTamilData] = useState<NonNullable<QuotationVersion['tamilTranslations']>>({});
@@ -141,7 +152,7 @@ export function QuotationBuilder() {
     if (Object.keys(tamilData).length > 0) setTranslationOutdated(true);
   };
 
-  
+
   const [saving, setSaving] = useState(false);
 
   // When type changes, and notes is either empty or matches one of the defaults, update it
@@ -215,17 +226,49 @@ export function QuotationBuilder() {
 
   /** The version being edited. Needed to save back to the right document. */
   const [currentVersionId, setCurrentVersionId] = useState<string | null>(null);
-  const [loadingExisting, setLoadingExisting] = useState(false);
+  const [, setLoadingExisting] = useState(false);
+  /** The number and version printed on the paper (DC/Q/2026/0003, Rev 2). */
+  const [quotationNumber, setQuotationNumber] = useState('');
+  const [versionNumber, setVersionNumber] = useState(1);
+  const [versionCount, setVersionCount] = useState(1);
+  /** True when an earlier version is open: it is kept exactly as it was saved. */
+  const [viewingOld, setViewingOld] = useState(false);
 
   useEffect(() => {
     fetchSettings();
     const unsubCustomers = subscribeCustomers();
     const unsubQuotations = subscribeQuotations();
+    const unsubProjects = subscribeProjects();
     return () => {
       if (typeof unsubCustomers === 'function') unsubCustomers();
       if (typeof unsubQuotations === 'function') unsubQuotations();
+      if (typeof unsubProjects === 'function') unsubProjects();
     };
-  }, [fetchSettings, subscribeCustomers, subscribeQuotations]);
+  }, [fetchSettings, subscribeCustomers, subscribeQuotations, subscribeProjects]);
+
+  // "New quotation" pressed inside a customer / project / type: start filled in.
+  const prefillDone = useRef(false);
+  useEffect(() => {
+    if (id || prefillDone.current) return;
+    const cid = searchParams.get('customerId') || '';
+    const pid = searchParams.get('projectId') || '';
+    const t = searchParams.get('type') as QuotationType | null;
+    if (!cid && !pid && !t) { prefillDone.current = true; return; }
+    if ((cid && customers.length === 0) || (pid && projects.length === 0)) return; // wait for the lists
+    prefillDone.current = true;
+    if (t) setType(t);
+    const c = customers.find(x => x.id === cid);
+    if (c) { setCustomerId(c.id); setClientName(c.name); }
+    const p = projects.find(x => x.id === pid);
+    if (p) {
+      setProjectId(p.id);
+      setSiteName(p.title);
+      if (!c) {
+        const owner = customers.find(x => x.id === p.customerId);
+        if (owner) { setCustomerId(owner.id); setClientName(owner.name); }
+      }
+    }
+  }, [id, searchParams, customers, projects]);
 
   // Load an existing quotation into the form. Previously this did nothing, so
   // "Edit" opened a blank form and Save Draft silently discarded everything.
@@ -240,9 +283,18 @@ export function QuotationBuilder() {
 
       const family = useQuotationStore.getState().quotations.find(q => q.id === id);
       const versions = useQuotationStore.getState().versions[id] || [];
-      const v = versions.find(x => x.id === family?.currentVersionId) || versions[0];
+      const latest = versions.find(x => x.id === family?.currentVersionId) || versions[0];
+      const v = (versionParam && versions.find(x => x.id === versionParam)) || latest;
 
       if (v) {
+        const old = !!latest && v.id !== latest.id;
+        setViewingOld(old);
+        // An earlier version prints the date it was saved; the latest keeps
+        // printing today's date, as it always has.
+        setPreviewDate(old ? (toDateValue(v.date)?.getTime() || toDateValue(v.createdAt)?.getTime() || Date.now()) : Date.now());
+        setQuotationNumber(v.quotationNumber || family?.quotationNumber || '');
+        setVersionNumber(v.versionNumber || 1);
+        setVersionCount(Math.max(versions.length, family?.versionCount || 1));
         setCurrentVersionId(v.id);
         setType(v.type || 'labour');
         setSubject(v.subject || '');
@@ -266,12 +318,13 @@ export function QuotationBuilder() {
         if (v.paymentSchedule) setPaymentSchedule(v.paymentSchedule);
       }
       if (family?.customerId) setCustomerId(family.customerId);
+      setProjectId(family?.projectId || '');
 
       setLoadingExisting(false);
     })();
 
     return () => { cancelled = true; };
-  }, [id, fetchVersions]);
+  }, [id, fetchVersions, versionParam]);
 
 
   const handleTranslate = async () => {
@@ -280,14 +333,14 @@ export function QuotationBuilder() {
     try {
       const texts: string[] = [];
       const map: any = { scope: [], specName: [], specDesc: [], groupName: [], itemDesc: [] };
-      
+
       texts.push(subject || 'Quotation');
       texts.push(notes || '');
-      
+
       if (type === 'labour') {
         labourScope.forEach(s => { texts.push(s.description || ''); map.scope.push(s.id); });
       } else if (type === 'full_spec') {
-        fullSpecItems.forEach(s => { 
+        fullSpecItems.forEach(s => {
           texts.push(s.name || ''); map.specName.push(s.id);
           texts.push(s.description || ''); map.specDesc.push(s.id);
         });
@@ -340,13 +393,21 @@ export function QuotationBuilder() {
     }
   };
 
-  const handleSave = async () => {
+  /** Where this quotation is filed - the Back arrow and every save land here. */
+  const listPath = quotationPath(
+    customerId && customers.some(c => c.id === customerId) ? customerId : NONE,
+    projectId && projects.some(p => p.id === projectId) ? projectId : NONE,
+    type,
+  );
+
+  const handleSave = async (asNewVersion = false) => {
     setSaving(true);
     try {
       if (!settings) throw new Error("Company settings not loaded");
-      
+
       const payload: any = {
         customerId: customerId || undefined,
+        projectId,
         type,
         subject,
         clientName,
@@ -376,13 +437,18 @@ export function QuotationBuilder() {
         payload.paymentSchedule = paymentSchedule;
       }
 
-      if (id) {
+      if (id && asNewVersion) {
         if (!currentVersionId) throw new Error('Still loading this quotation — try again in a moment.');
+        await saveAsNewVersion(id, payload);
+      } else if (id) {
+        if (!currentVersionId) throw new Error('Still loading this quotation — try again in a moment.');
+        if (viewingOld) throw new Error('This is an earlier version and is kept as it was. Use "Save as new version" instead.');
         await updateVersion(currentVersionId, { ...payload, familyId: id });
       } else {
         await createQuotation(payload);
       }
-      navigate('/quotations');
+      // Back to where this quotation lives: customer > project > type.
+      navigate(listPath);
     } catch (error: any) {
       console.error(error);
       alert('Failed to save quotation: ' + (error?.message || error));
@@ -399,7 +465,10 @@ export function QuotationBuilder() {
    * Two fixes: the date is fixed once for the life of the screen, and the
    * object is memoised on the fields that actually appear in the document.
    */
-  const previewDate = useMemo(() => Date.now(), []);
+  const [previewDate, setPreviewDate] = useState(() => Date.now());
+
+  /** What prints after "Quotation No": DC/Q/2026/0003, and "(Rev 2)" from the second version on. */
+  const printedNumber = quotationNumber ? (versionNumber > 1 ? `${quotationNumber} (Rev ${versionNumber})` : quotationNumber) : '';
 
   const previewData = useMemo(() => ({
     type,
@@ -413,6 +482,7 @@ export function QuotationBuilder() {
     tamilTranslations: tamilData,
     date: previewDate,
     createdAt: previewDate,
+    quotationNumber: printedNumber,
     labourItems,
     labourScope,
     fullSpecRate,
@@ -427,7 +497,7 @@ export function QuotationBuilder() {
     showOwnerSignature,
   } as QuotationVersion), [
     type, subject, clientName, contractorName, siteName, notes, settings,
-    language, tamilData, previewDate, labourItems, labourScope,
+    language, tamilData, previewDate, printedNumber, labourItems, labourScope,
     fullSpecRate, fullSpecItems, measurementGroups, measurementColumns,
     freeformTitle, freeformColumns, freeformRows, freeformSummary, paymentSchedule, showOwnerSignature,
   ]);
@@ -446,6 +516,8 @@ export function QuotationBuilder() {
    * which is what PDFDownloadLink was doing.
    */
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  /** The same PDF as previewUrl, as a file - what "Send on WhatsApp" attaches. */
+  const [previewBlob, setPreviewBlob] = useState<Blob | null>(null);
 
   /**
    * A NEW quotation starts signed, unless he has turned that off in Settings.
@@ -470,10 +542,16 @@ export function QuotationBuilder() {
    */
   const quotationFileName = useMemo(() => {
     const safe = (s: string) => (s || '').trim().replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-|-$/g, '');
-    const day = new Date(previewDate).toISOString().slice(0, 10); // yyyy-mm-dd
-    const parts = ['Quotation', safe(clientName) || 'Draft', safe(type), day];
+    const day = format(new Date(previewDate), 'yyyy-MM-dd'); // LOCAL date (F8)
+    // Business name first, like the receipts - in a customer's WhatsApp list the
+    // file must say whose document it is (naming rule, Client projects/CLAUDE.md).
+    // Once it has a number, the number names the file (naming rule: use the
+    // quotation number when the document carries one), plus Rev N from v2 on.
+    const parts = quotationNumber
+      ? [safe(settings?.name || DEFAULT_COMPANY_NAME), 'Quotation', safe(quotationNumber), versionNumber > 1 ? `Rev${versionNumber}` : '', safe(clientName)]
+      : [safe(settings?.name || DEFAULT_COMPANY_NAME), 'Quotation', safe(clientName) || 'Draft', safe(type), day];
     return parts.filter(Boolean).join('-');
-  }, [clientName, type, previewDate]);
+  }, [clientName, type, previewDate, settings?.name, quotationNumber, versionNumber]);
 
   // Measurement Helpers
   const recalcMeasurementItem = (item: MeasurementItem): MeasurementItem => {
@@ -529,13 +607,27 @@ export function QuotationBuilder() {
           On a phone the row that follows collapses everything to icons + a wide
           Save, which stays reachable without horizontal scrolling. */}
       <div className="flex items-center gap-3">
-        <button onClick={() => navigate('/quotations')} className="text-gray-500 hover:text-gray-700 shrink-0">
+        <button onClick={() => navigate(listPath)} className="text-gray-500 hover:text-gray-700 shrink-0" title="Back to this quotation's list">
           <ArrowLeft className="w-6 h-6" />
         </button>
         <h1 className="text-xl sm:text-2xl font-semibold text-gray-900 truncate">
-          {id ? 'Edit Quotation' : 'New Quotation'}
+          {id ? (viewingOld ? 'Earlier version' : 'Edit Quotation') : 'New Quotation'}
+          {id && quotationNumber && (
+            <span className="ml-2 text-base font-normal text-gray-500">{quotationNumber} · version {versionNumber}{versionCount > 1 ? ` of ${versionCount}` : ''}</span>
+          )}
         </h1>
       </div>
+
+      {viewingOld && (
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2 bg-amber-50 border border-amber-200 text-amber-900 rounded-md p-3 text-sm">
+          <History className="w-5 h-5 shrink-0" />
+          <span className="flex-1">
+            You are looking at <strong>version {versionNumber}</strong>, kept exactly as it was saved. You can download or send it.
+            To change it, edit here and press <strong>Save as new version</strong> - it becomes version {versionCount + 1}.
+          </span>
+          <button onClick={() => navigate(`/quotations/${id}/edit`)} className="text-blue-700 hover:underline shrink-0">Open the latest version</button>
+        </div>
+      )}
 
       <div className="flex flex-wrap items-center gap-2 sm:gap-3">
         <div className="flex bg-gray-100 rounded-md p-1">
@@ -586,25 +678,52 @@ export function QuotationBuilder() {
           </a>
         )}
 
+        {/* The PDF ITSELF, not a line of text about it (UPGRADES #5). */}
+        {settings && (
+          <SharePdfButton
+            blob={previewBlob}
+            fileName={`${quotationFileName}.pdf`}
+            text={`Quotation from ${settings.name || 'us'}${subject ? ' - ' + subject : ''}`}
+            phone={customers.find(c => c.id === customerId)?.phone}
+            title="Quotation"
+            className="px-3 sm:px-4 py-2 rounded-md border text-sm bg-green-600 text-white border-green-600 hover:bg-green-700"
+          />
+        )}
+
         {/* Save is the primary action; it stretches to fill the row on a phone
             so a rushed thumb always lands on it. */}
-        <button
-          onClick={handleSave}
-          disabled={saving}
-          className="ml-auto bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700 flex items-center justify-center disabled:opacity-50 min-w-[8rem] sm:min-w-0"
-        >
-          <Save className="w-5 h-5 mr-2" /> {saving ? 'Saving...' : 'Save Draft'}
-        </button>
+        {/* Save as new version keeps every earlier version untouched - what was
+            sent to the customer last week is still there to show him. */}
+        {id && (
+          <button
+            onClick={() => handleSave(true)}
+            disabled={saving || !currentVersionId}
+            className={`${viewingOld ? 'ml-auto' : ''} px-3 sm:px-4 py-2 rounded-md border text-sm flex items-center justify-center border-blue-600 text-blue-700 bg-white hover:bg-blue-50 disabled:opacity-50`}
+            title={`Save this as version ${versionCount + 1} and keep the earlier versions as they are`}
+          >
+            <CopyPlus className="w-5 h-5 sm:mr-2" /> <span className="hidden sm:inline">Save as new version</span>
+          </button>
+        )}
+        {!viewingOld && (
+          <button
+            onClick={() => handleSave(false)}
+            disabled={saving}
+            className="ml-auto bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700 flex items-center justify-center disabled:opacity-50 min-w-[8rem] sm:min-w-0"
+            title={id ? 'Save changes to this version' : 'Save this quotation'}
+          >
+            <Save className="w-5 h-5 mr-2" /> {saving ? 'Saving...' : id ? 'Save' : 'Save Draft'}
+          </button>
+        )}
       </div>
 
       <div className="xl:hidden flex border-b border-gray-200 mb-4">
-        <button 
+        <button
           className={`flex-1 py-2 text-sm font-medium border-b-2 ${mobileView === 'editor' ? 'border-blue-600 text-blue-600' : 'border-transparent text-gray-500'}`}
           onClick={() => setMobileView('editor')}
         >
           Editor
         </button>
-        <button 
+        <button
           className={`flex-1 py-2 text-sm font-medium border-b-2 ${mobileView === 'preview' ? 'border-blue-600 text-blue-600' : 'border-transparent text-gray-500'}`}
           onClick={() => setMobileView('preview')}
         >
@@ -621,8 +740,8 @@ export function QuotationBuilder() {
             <div className="grid grid-cols-[repeat(auto-fit,minmax(14rem,1fr))] gap-6">
               <div>
                 <label className="block text-sm font-medium text-gray-700">Quotation Type</label>
-                <select 
-                  value={type} 
+                <select
+                  value={type}
                   onChange={(e) => setType(e.target.value as QuotationType)}
                   className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2"
                   disabled={!!id}
@@ -635,12 +754,12 @@ export function QuotationBuilder() {
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700">Subject</label>
-                <input 
-                  type="text" 
+                <input
+                  type="text"
                   value={isTa ? (t.subject || '') : subject}
                   onChange={e => handleInputChange('subject', e.target.value)}
                   placeholder={isTa ? subject : 'e.g. Residential Construction Quote'}
-                  className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2" 
+                  className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2"
                 />
               </div>
               <div>
@@ -654,6 +773,9 @@ export function QuotationBuilder() {
                     setCustomerId(cid);
                     const c = customers.find(x => x.id === cid);
                     if (c) setClientName(c.name);
+                    // A project belongs to one customer - drop it if it is someone else's.
+                    const p = projects.find(x => x.id === projectId);
+                    if (p && cid && p.customerId !== cid) setProjectId('');
                   }}
                   className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2"
                 >
@@ -676,27 +798,56 @@ export function QuotationBuilder() {
                 )}
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700">Project / Site Name</label>
-                <input 
-                  type="text" 
+                <label className="block text-sm font-medium text-gray-700">Project</label>
+                {/* The LINK files the quotation under this project on the
+                    Quotations pages; the typed name below is what prints. */}
+                <select
+                  value={projectId}
+                  onChange={e => {
+                    const pid = e.target.value;
+                    const prev = projects.find(x => x.id === projectId);
+                    setProjectId(pid);
+                    const p = projects.find(x => x.id === pid);
+                    // Fill the printed site name, unless he has typed his own.
+                    if (p && (!siteName.trim() || siteName === prev?.title)) setSiteName(p.title);
+                    if (p && !customerId) {
+                      const owner = customers.find(x => x.id === p.customerId);
+                      if (owner) { setCustomerId(owner.id); if (!clientName.trim()) setClientName(owner.name); }
+                    }
+                  }}
+                  className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2"
+                >
+                  <option value="">-- No project yet --</option>
+                  {projects
+                    .filter(p => !customerId || p.customerId === customerId || p.id === projectId)
+                    .map(p => <option key={p.id} value={p.id}>{p.title}</option>)}
+                </select>
+                <input
+                  type="text"
                   value={siteName}
                   onChange={e => setSiteName(e.target.value)}
-                  className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2" 
+                  placeholder="Site name as it should appear on the quotation"
+                  className="mt-2 block w-full border border-gray-300 rounded-md shadow-sm p-2"
                 />
+                {!projectId && (
+                  <p className="mt-1 text-xs text-gray-500">
+                    No project picked - it will be filed under "Not linked to a project yet" for this customer.
+                  </p>
+                )}
               </div>
               <div className="col-span-full">
                 <label className="block text-sm font-medium text-gray-700">Contractor Name (Optional, used in Type B)</label>
-                <input 
-                  type="text" 
+                <input
+                  type="text"
                   value={contractorName}
                   onChange={e => setContractorName(e.target.value)}
-                  className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2" 
+                  className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2"
                   placeholder="e.g. S. Manikanda Prabhu"
                 />
               </div>
               <div className="col-span-full mt-4 flex items-center">
-                <input 
-                  type="checkbox" 
+                <input
+                  type="checkbox"
                   id="showOwnerSignature"
                   checked={showOwnerSignature}
                   onChange={e => setShowOwnerSignature(e.target.checked)}
@@ -713,7 +864,7 @@ export function QuotationBuilder() {
             <div className="bg-white rounded-lg shadow p-6 border border-gray-200 space-y-6">
               <div className="border-b pb-2 flex justify-between items-center">
                 <h2 className="text-lg font-medium">Labour Rates (Per Floor)</h2>
-                <button 
+                <button
                   onClick={() => setLabourItems([...labourItems, { id: generateId(), floor: '', ratePerSqft: 0 }])}
                   className="text-sm text-blue-600 hover:text-blue-800 flex items-center"
                 >
@@ -723,29 +874,29 @@ export function QuotationBuilder() {
               <div className="space-y-4">
                 {labourItems.map((item, index) => (
                   <div key={item.id} className="flex space-x-4 items-center">
-                    <input 
-                      type="text" 
-                      placeholder="e.g. Ground Floor" 
+                    <input
+                      type="text"
+                      placeholder="e.g. Ground Floor"
                       value={item.floor}
                       onChange={e => {
                         const newItems = [...labourItems];
                         newItems[index].floor = e.target.value;
                         setLabourItems(newItems);
                       }}
-                      className="flex-1 border border-gray-300 rounded-md p-2" 
+                      className="flex-1 border border-gray-300 rounded-md p-2"
                     />
-                    <input 
-                      type="number" 
-                      placeholder="Rate (₹)" 
+                    <input
+                      type="number"
+                      placeholder="Rate (₹)"
                       value={item.ratePerSqft}
                       onChange={e => {
                         const newItems = [...labourItems];
                         newItems[index].ratePerSqft = Number(e.target.value);
                         setLabourItems(newItems);
                       }}
-                      className="w-24 sm:w-32 border border-gray-300 rounded-md p-2" 
+                      className="w-24 sm:w-32 border border-gray-300 rounded-md p-2"
                     />
-                    <button 
+                    <button
                       onClick={() => setLabourItems(labourItems.filter(i => i.id !== item.id))}
                       className="text-red-500 hover:text-red-700 p-2"
                     >
@@ -754,10 +905,10 @@ export function QuotationBuilder() {
                   </div>
                 ))}
               </div>
-              
+
               <div className="border-b pb-2 flex justify-between items-center mt-6">
                 <h2 className="text-lg font-medium">Scope of Work</h2>
-                <button 
+                <button
                   onClick={() => setLabourScope([...labourScope, { id: generateId(), description: '', measurement: '', order: labourScope.length + 1 }])}
                   className="text-sm text-blue-600 hover:text-blue-800 flex items-center"
                 >
@@ -769,8 +920,8 @@ export function QuotationBuilder() {
                   <div key={scope.id} className="flex space-x-3 items-start">
                     <span className="text-gray-500 font-medium mt-2">{index + 1}.</span>
                     <div className="flex-1 space-y-2">
-                      <input 
-                        type="text" 
+                      <input
+                        type="text"
                         value={isTa ? (t.labourScope?.[scope.id] || '') : scope.description}
                         placeholder={isTa ? scope.description : "Description..."}
                         onChange={e => {
@@ -783,10 +934,10 @@ export function QuotationBuilder() {
                             markOutdated();
                           }
                         }}
-                        className="w-full border border-gray-300 rounded-md p-2" 
+                        className="w-full border border-gray-300 rounded-md p-2"
                       />
-                      <input 
-                        type="text" 
+                      <input
+                        type="text"
                         value={scope.measurement || ''}
                         placeholder="Inline measurement (optional) e.g. 6'-0&quot;"
                         onChange={e => {
@@ -794,10 +945,10 @@ export function QuotationBuilder() {
                           newScope[index].measurement = e.target.value;
                           setLabourScope(newScope);
                         }}
-                        className="w-full border border-gray-300 rounded-md p-2 text-sm text-gray-600 bg-gray-50" 
+                        className="w-full border border-gray-300 rounded-md p-2 text-sm text-gray-600 bg-gray-50"
                       />
                     </div>
-                    <button 
+                    <button
                       onClick={() => setLabourScope(labourScope.filter(s => s.id !== scope.id))}
                       className="text-red-500 hover:text-red-700 mt-2"
                     >
@@ -820,33 +971,33 @@ export function QuotationBuilder() {
                   <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                     <span className="text-gray-500 sm:text-sm">₹</span>
                   </div>
-                  <input 
-                    type="number" 
+                  <input
+                    type="number"
                     value={fullSpecRate}
                     onChange={e => setFullSpecRate(Number(e.target.value))}
-                    className="pl-7 block w-full border border-gray-300 rounded-md p-2" 
+                    className="pl-7 block w-full border border-gray-300 rounded-md p-2"
                   />
                 </div>
               </div>
-              
+
               <div className="border-b pb-2 flex justify-between items-center mt-6">
                 <h2 className="text-lg font-medium">Specifications List</h2>
-                <button 
+                <button
                   onClick={() => setFullSpecItems([...fullSpecItems, { id: generateId(), name: '', description: '', order: fullSpecItems.length + 1 }])}
                   className="text-sm text-blue-600 hover:text-blue-800 flex items-center"
                 >
                   + Add Specification
                 </button>
               </div>
-              
+
               <div className="space-y-4">
                 {fullSpecItems.map((spec, index) => (
                   <div key={spec.id} className="border border-gray-200 rounded-md p-4 space-y-3 bg-gray-50 relative">
                     <div className="flex justify-between items-center">
                       <div className="flex space-x-2 flex-1 mr-4">
                         <span className="font-semibold text-gray-700 mt-2">{index + 1}.</span>
-                        <input 
-                          type="text" 
+                        <input
+                          type="text"
                           value={isTa ? (t.fullSpecItems?.[spec.id]?.name || '') : spec.name}
                           onChange={e => {
                             if (isTa) {
@@ -862,7 +1013,7 @@ export function QuotationBuilder() {
                           className="font-semibold text-gray-700 w-full border border-gray-300 rounded-md p-2 text-sm"
                         />
                       </div>
-                      <button 
+                      <button
                         onClick={() => setFullSpecItems(fullSpecItems.filter(s => s.id !== spec.id))}
                         className="text-red-500 hover:text-red-700"
                       >
@@ -872,8 +1023,8 @@ export function QuotationBuilder() {
                     <div className="grid grid-cols-[repeat(auto-fit,minmax(14rem,1fr))] gap-4">
                       <div className="col-span-full">
                         <label className="block text-xs font-medium text-gray-500">Description</label>
-                        <input 
-                          type="text" 
+                        <input
+                          type="text"
                           value={isTa ? (t.fullSpecItems?.[spec.id]?.description || '') : spec.description}
                           onChange={e => {
                             if (isTa) {
@@ -885,46 +1036,46 @@ export function QuotationBuilder() {
                                markOutdated();
                             }
                           }}
-                          className="mt-1 block w-full border border-gray-300 rounded-md p-2 text-sm" 
+                          className="mt-1 block w-full border border-gray-300 rounded-md p-2 text-sm"
                         />
                       </div>
                       <div>
                         <label className="block text-xs font-medium text-gray-500">Mix Ratio / Grade (Optional)</label>
-                        <input 
-                          type="text" 
+                        <input
+                          type="text"
                           value={spec.mixRatio || ''}
                           onChange={e => {
                             const newSpecs = [...fullSpecItems];
                             newSpecs[index].mixRatio = e.target.value;
                             setFullSpecItems(newSpecs);
                           }}
-                          className="mt-1 block w-full border border-gray-300 rounded-md p-2 text-sm" 
+                          className="mt-1 block w-full border border-gray-300 rounded-md p-2 text-sm"
                         />
                       </div>
                       <div>
                         <label className="block text-xs font-medium text-gray-500">Brand Options (Optional)</label>
-                        <input 
-                          type="text" 
+                        <input
+                          type="text"
                           value={spec.brandOptions || ''}
                           onChange={e => {
                             const newSpecs = [...fullSpecItems];
                             newSpecs[index].brandOptions = e.target.value;
                             setFullSpecItems(newSpecs);
                           }}
-                          className="mt-1 block w-full border border-gray-300 rounded-md p-2 text-sm" 
+                          className="mt-1 block w-full border border-gray-300 rounded-md p-2 text-sm"
                         />
                       </div>
                       <div>
                         <label className="block text-xs font-medium text-gray-500">Max Rate Cap ₹ (Optional)</label>
-                        <input 
-                          type="number" 
+                        <input
+                          type="number"
                           value={spec.maxRateCap || ''}
                           onChange={e => {
                             const newSpecs = [...fullSpecItems];
                             newSpecs[index].maxRateCap = e.target.value ? Number(e.target.value) : undefined;
                             setFullSpecItems(newSpecs);
                           }}
-                          className="mt-1 block w-full border border-gray-300 rounded-md p-2 text-sm" 
+                          className="mt-1 block w-full border border-gray-300 rounded-md p-2 text-sm"
                         />
                       </div>
                     </div>
@@ -1012,8 +1163,8 @@ export function QuotationBuilder() {
                 {measurementGroups.map((group) => (
                   <div key={group.id} className="border border-gray-200 rounded-lg p-4 bg-gray-50">
                     <div className="flex justify-between items-center mb-4">
-                      <input 
-                        type="text" 
+                      <input
+                        type="text"
                         value={isTa ? (t.measurementGroups?.[group.id]?.name || '') : group.name}
                         placeholder={isTa ? group.name : ''}
                         onChange={e => {
@@ -1024,10 +1175,10 @@ export function QuotationBuilder() {
                             markOutdated();
                           }
                         }}
-                        className="font-semibold text-gray-700 bg-transparent border-b border-gray-300 focus:border-blue-500 focus:outline-none px-1 w-1/2" 
+                        className="font-semibold text-gray-700 bg-transparent border-b border-gray-300 focus:border-blue-500 focus:outline-none px-1 w-1/2"
                       />
                       <div className="flex items-center space-x-4">
-                        <button 
+                        <button
                           onClick={() => updateMeasurementGroup(group.id, g => ({ ...g, items: [...g.items, { id: generateId(), description: 'New Item', dimensions: [], totalQuantity: 0, unitRate: 0, amount: 0, order: g.items.length + 1 }] }))}
                           className="text-sm text-blue-600 hover:text-blue-800"
                         >
@@ -1036,7 +1187,7 @@ export function QuotationBuilder() {
                         <button onClick={() => setMeasurementGroups(measurementGroups.filter(g => g.id !== group.id))} className="text-red-500 hover:text-red-700">✕</button>
                       </div>
                     </div>
-                    
+
                     <div className="space-y-4">
                       {group.items.map(item => (
                         <div key={item.id} className="bg-white border border-gray-200 rounded p-4 space-y-3 shadow-sm">
@@ -1074,7 +1225,7 @@ export function QuotationBuilder() {
                               className="w-28 border border-gray-300 rounded p-1.5 text-sm"
                             />
                           </div>
-                          
+
                           <div className="overflow-x-auto">
                             <table className="w-full text-sm text-left">
                               <thead className="text-xs text-gray-500 uppercase bg-gray-50">
@@ -1161,13 +1312,13 @@ export function QuotationBuilder() {
                               </tbody>
                             </table>
                           </div>
-                          <button 
+                          <button
                             onClick={() => updateMeasurementItem(group.id, item.id, i => ({ ...i, dimensions: [...i.dimensions, { id: generateId(), description: '', length: '', width: '', height: '', nos: 1, quantity: 0 }] }))}
                             className="text-xs text-blue-600 mt-1"
                           >
                             + Add Dimension Row
                           </button>
-                          
+
                           <div className="flex justify-end pt-2 border-t mt-2">
                             <div className="text-sm">
                               <span className="text-gray-500 mr-4">Total Qty: <span className="font-bold text-gray-800">{item.totalQuantity}</span></span>
@@ -1304,7 +1455,10 @@ export function QuotationBuilder() {
             </div>
             {settings ? (
               <div className="flex-1 min-h-0">
-                <LivePdfPreview document={previewDoc} onReady={setPreviewUrl} />
+                <LivePdfPreview
+                  document={previewDoc}
+                  onReady={(url, blob) => { setPreviewUrl(url); setPreviewBlob(blob ?? null); }}
+                />
               </div>
             ) : (
               <div className="flex-1 flex items-center justify-center text-gray-500">

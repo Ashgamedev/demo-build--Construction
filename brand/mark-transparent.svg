@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <!-- Thiran Builders & Developers - invented demo brand (not a real company). -->
+  <polyline points="10,44 50,12 90,44" fill="none" stroke="#12324f" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+  <line x1="26" y1="54" x2="74" y2="54" stroke="#f2a33a" stroke-width="9" stroke-linecap="round"/>
+  <line x1="50" y1="54" x2="50" y2="88" stroke="#f2a33a" stroke-width="9" stroke-linecap="round"/>
+</svg>

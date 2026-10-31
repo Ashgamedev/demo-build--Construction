@@ -3,11 +3,11 @@ import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useFinanceStore } from '../../store/financeStore';
 import { useProjectStore } from '../../store/projectStore';
 import { useCustomerStore } from '../../store/customerStore';
-import { useQuotationStore } from '../../store/quotationStore';
 import { useCompanySettingsStore } from '../../store/companySettingsStore';
 import { ArrowLeft, Download, Eye, Send } from 'lucide-react';
 import { format } from 'date-fns';
-import { generateReceiptPDF } from '../../utils/pdfGenerator';
+import { prepareReceipt, receiptShareText, type PreparedReceipt } from '../../utils/receiptDocument';
+import { sharePdf, downloadBlob } from '../../lib/share';
 
 export function PaymentDetails() {
   const { id } = useParams();
@@ -15,73 +15,76 @@ export function PaymentDetails() {
   const { payments, subscribeFinance } = useFinanceStore();
   const { projects, subscribeProjects } = useProjectStore();
   const { customers, subscribe: subscribeCustomers } = useCustomerStore();
-  const { quotations, subscribeQuotations } = useQuotationStore();
   const { settings, fetchSettings } = useCompanySettingsStore();
 
   const [pdfBlobUrl, setPdfBlobUrl] = useState<string | null>(null);
   const [showPreview, setShowPreview] = useState(false);
+  /** The receipt, built once when the page opens - so "Send" can hand the
+   *  finished file to WhatsApp inside the tap (UPGRADES #5, trap 1). */
+  const [receipt, setReceipt] = useState<PreparedReceipt | null>(null);
+  const [receiptError, setReceiptError] = useState<string | null>(null);
+  const [shareNote, setShareNote] = useState('');
 
   useEffect(() => {
     fetchSettings();
     const u1 = subscribeFinance();
     const u2 = subscribeProjects();
     const u3 = subscribeCustomers();
-    const u4 = subscribeQuotations();
-    return () => { u1(); u2(); u3(); u4(); };
-  }, [subscribeFinance, subscribeProjects, subscribeCustomers, subscribeQuotations, fetchSettings]);
+    return () => { u1(); u2(); u3(); };
+  }, [subscribeFinance, subscribeProjects, subscribeCustomers, fetchSettings]);
 
   const payment = payments.find(p => p.id === id);
   const project = payment ? projects.find(p => p.id === payment.projectId) : null;
   const customer = payment ? customers.find(c => c.id === payment.customerId) : null;
-  const quotation = payment ? quotations.find(q => q.id === payment.quotationId) : null;
 
+  // Built ONCE per visit, from the receipt record's own number and balance (the
+  // customer's copy) - never agreedValue minus this payment alone, which ignored
+  // every earlier payment (checklist F6, ported from JVJ).
   useEffect(() => {
-    if (payment && project && customer && settings && !pdfBlobUrl) {
-      const newBalance = (project.agreedValue || 0) - payment.amount;
-      const blob = generateReceiptPDF(settings, customer, project, payment, quotation || undefined, newBalance);
-      const url = URL.createObjectURL(blob);
-      setPdfBlobUrl(url);
-    }
-  }, [payment, project, customer, settings, quotation, pdfBlobUrl]);
+    if (!payment || !project || !customer || !settings || receipt) return;
+    let cancelled = false;
+    prepareReceipt(settings, customer, project, payment, payments)
+      .then((r) => {
+        if (cancelled) return;
+        setReceipt(r);
+        setPdfBlobUrl(URL.createObjectURL(r.blob));
+      })
+      .catch((e) => setReceiptError(`Could not build the receipt: ${e?.message || e}`));
+    return () => { cancelled = true; };
+  }, [payment, project, customer, settings, payments, receipt]);
 
   if (!payment || !project || !customer) {
     return <div className="p-6">Loading payment details...</div>;
   }
 
-  const getReceiptFilename = () => {
-    const projName = project?.title?.replace(/[^a-zA-Z0-9]/g, '_') || 'Project';
-    const dateStr = format(payment.date, 'ddMMMMyyyy');
-    return `Receipt_${projName}_Rs${payment.amount}_${dateStr}.pdf`;
-  };
-
   const handleDownload = () => {
-    if (!pdfBlobUrl) return;
-    const a = document.createElement('a');
-    a.href = pdfBlobUrl;
-    a.download = getReceiptFilename();
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
+    if (!receipt) return;
+    downloadBlob(receipt.blob, receipt.fileName);
   };
 
-  const handleSendWhatsApp = () => {
-    if (!pdfBlobUrl) return;
-    // Just open WhatsApp with text. Do NOT trigger a local download.
-    const phone = customer.phone.replace(/\D/g, '');
-    const text = `Hello ${customer.name}, we have successfully received your payment of Rs ${payment.amount}/- towards ${project.title}. Thank you!`;
-    window.open(`https://wa.me/91${phone}?text=${encodeURIComponent(text)}`, '_blank');
+  /** Sends the PDF ITSELF (Android share sheet -> WhatsApp). wa.me?text= cannot
+   *  carry a file, which is why this used to send one line of text. */
+  const handleSendWhatsApp = async () => {
+    if (!receipt) return;
+    setShareNote('');
+    const result = await sharePdf(receipt.blob, receipt.fileName, {
+      text: receiptShareText(customer.name, payment.amount, project.title, settings?.name || ''),
+      phone: customer.phone,
+      title: 'Payment receipt',
+    });
+    if (result.how === 'downloaded') setShareNote(result.note);
   };
 
   return (
     <div className="space-y-6 pb-20 max-w-4xl mx-auto">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center space-x-4">
           <button onClick={() => navigate(-1)} className="p-2 bg-white border border-gray-200 rounded-md hover:bg-gray-50 text-gray-600">
             <ArrowLeft className="w-5 h-5" />
           </button>
           <h1 className="text-2xl font-semibold text-gray-900">Payment Details</h1>
         </div>
-        <div className="flex space-x-3">
+        <div className="flex flex-wrap gap-2">
           <button 
             onClick={() => setShowPreview(!showPreview)}
             className="px-4 py-2 bg-white border border-gray-300 text-gray-700 rounded-md hover:bg-gray-50 flex items-center shadow-sm"
@@ -90,18 +93,28 @@ export function PaymentDetails() {
           </button>
           <button 
             onClick={handleDownload}
+            disabled={!receipt}
             className="px-4 py-2 bg-white border border-gray-300 text-gray-700 rounded-md hover:bg-gray-50 flex items-center shadow-sm"
           >
             <Download className="w-4 h-4 mr-2" /> Download
           </button>
           <button 
             onClick={handleSendWhatsApp}
-            className="px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 flex items-center shadow-sm"
+            disabled={!receipt}
+            className="px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 flex items-center shadow-sm disabled:opacity-50"
+            title="Sends the receipt PDF itself - choose WhatsApp from the list"
           >
-            <Send className="w-4 h-4 mr-2" /> Send Receipt
+            <Send className="w-4 h-4 mr-2" /> {receipt ? 'Send Receipt' : 'Preparing…'}
           </button>
         </div>
       </div>
+
+      {receiptError && (
+        <div className="p-3 bg-red-50 text-red-700 text-sm rounded-md border border-red-200 break-words" role="alert">{receiptError}</div>
+      )}
+      {shareNote && (
+        <div className="p-3 bg-sky-50 text-sky-900 text-sm rounded-md border border-sky-100">{shareNote}</div>
+      )}
 
       <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
         <div className="p-6 border-b border-gray-100 bg-gray-50">
@@ -112,7 +125,11 @@ export function PaymentDetails() {
             </div>
             <div className="text-right">
               <p className="text-sm text-gray-500 font-medium mb-1">Receipt Number</p>
-              <p className="font-mono text-gray-900 font-medium">#{payment.id.substring(0,8).toUpperCase()}</p>
+              {/* The number printed on the customer's copy. It used to show the record's
+                  internal id, so the screen and the PDF gave two references for one payment. */}
+              <p className="font-mono text-gray-900 font-medium">
+                {receipt?.receiptNumber || `#${payment.id.substring(0, 8).toUpperCase()}`}
+              </p>
             </div>
           </div>
         </div>

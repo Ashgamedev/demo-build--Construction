@@ -54,13 +54,13 @@ export const store = {
   },
 
   set(name: string, id: string, data: Record<string, any>): void {
-    bucket(name).set(id, { ...data, id });
+    bucket(name).set(id, { ...resolveSentinels(data), id });
     notify(name);
   },
 
   add(name: string, data: Record<string, any>): string {
     const id = data.id ?? newId(name);
-    bucket(name).set(id, { ...data, id });
+    bucket(name).set(id, { ...resolveSentinels(data), id });
     notify(name);
     return id;
   },
@@ -129,4 +129,25 @@ export function applyPatch(existing: Doc, patch: Record<string, any>): Doc {
     }
   }
   return next;
+}
+
+/**
+ * setDoc / addDoc / batch.set / transaction.set write a WHOLE document, so the
+ * field values in it (serverTimestamp(), arrayUnion()) must become real values
+ * here too - not only in update(). Before 31 Oct 2026 they did not: anything
+ * recorded live in a demo (a wage payment, a shop payment, a receipt) was
+ * stored with a placeholder object for its createdAt, which sorts and prints
+ * as nonsense. Top-level only, and no dotted-path meaning - a set is not a patch.
+ */
+function resolveSentinels(data: Record<string, any>): Record<string, any> {
+  const out: Record<string, any> = {};
+  for (const [k, v] of Object.entries(data)) {
+    if (v && typeof v === 'object' && (v as any)[SENTINEL]) {
+      const s = v as any;
+      out[k] = s.kind === 'serverTimestamp' ? Date.now() : s.kind === 'arrayUnion' ? [...s.values] : [];
+    } else {
+      out[k] = v;
+    }
+  }
+  return out;
 }

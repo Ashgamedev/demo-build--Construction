@@ -1,12 +1,14 @@
-import { useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { useProjectStore } from '../../store/projectStore';
+import { PersonBreakdown } from '../Attendance/PersonBreakdown';
 import { useAttendanceStore } from '../../store/attendanceStore';
 import { useWorkforceStore } from '../../store/workforceStore';
 import { useBillStore } from '../../store/billStore';
 import { useContractorStore } from '../../store/contractorStore';
 import { useVendorStore } from '../../store/vendorStore';
 import {
-  HardHat, ShoppingCart, Briefcase, AlertTriangle, ChevronRight,
+  HardHat, ShoppingCart, Briefcase, AlertTriangle, ChevronRight, ChevronDown,
   Loader2, CalendarClock, CheckCircle2
 } from 'lucide-react';
 import { format, isBefore, startOfDay, addDays } from 'date-fns';
@@ -23,13 +25,17 @@ export function Settlements() {
   const { bills, subscribeBills } = useBillStore();
   const { allAssignments, subscribeAllAssignments } = useContractorStore();
   const { vendors, subscribeVendors } = useVendorStore();
+  const { projects, subscribeProjects } = useProjectStore();
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
   /** Only the top few per group, so all three sections stay reachable. */
   const PREVIEW = 5;
+  /** The person opened in place into his dated lines (checklist K10). */
+  const [openPerson, setOpenPerson] = useState<string | null>(null);
 
   useEffect(() => {
     const unsubs = [
+      subscribeProjects(),
       subscribeWorkforce(),
       subscribeBills(),
       subscribeAllAssignments(),
@@ -39,7 +45,7 @@ export function Settlements() {
     ];
     const t = setTimeout(() => setLoading(false), 1200);
     return () => { clearTimeout(t); unsubs.forEach(u => typeof u === 'function' && u()); };
-  }, [subscribeWorkforce, subscribeBills, subscribeAllAssignments, subscribeVendors, subscribeWagePayments, subscribeByDateRange]);
+  }, [subscribeProjects, subscribeWorkforce, subscribeBills, subscribeAllAssignments, subscribeVendors, subscribeWagePayments, subscribeByDateRange]);
 
   // --- Our own people (day-paid) ---
   const wageBalances = useMemo(
@@ -159,10 +165,19 @@ export function Settlements() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
-                {wageBalances.slice(0, PREVIEW).map(b => (
-                  <tr key={b.workforceId} className="hover:bg-gray-50 cursor-pointer" onClick={() => navigate(`/workforce/${b.workforceId}`)}>
+                {wageBalances.slice(0, PREVIEW).map(b => {
+                  const open = openPerson === b.workforceId;
+                  return (
+                  <Fragment key={b.workforceId}>
+                  {/* Tapping a name opens WHAT THE FIGURE IS MADE OF, in place - it
+                      used to throw the owner onto the person's profile page
+                      (UPGRADES #2 round two, checklist K10). */}
+                  <tr className="hover:bg-gray-50 cursor-pointer" onClick={() => setOpenPerson(open ? null : b.workforceId)} title="See what this figure is made of">
                     <td className="px-3 sm:px-6 py-3">
-                      <Link to={`/workforce/${b.workforceId}`} className="font-medium text-gray-900 hover:text-blue-600 hover:underline">{b.name}</Link>
+                      <span className="font-medium text-gray-900 inline-flex items-center gap-1">
+                        {open ? <ChevronDown className="w-4 h-4 text-gray-400" /> : <ChevronRight className="w-4 h-4 text-gray-400" />}
+                        {b.name}
+                      </span>
                       <div className="text-xs text-gray-500">{b.type} • {b.trade}</div>
                       {b.hasUnratedDays && (
                         <div className="flex items-center gap-1 text-xs text-amber-700 mt-0.5">
@@ -174,7 +189,27 @@ export function Settlements() {
                     <td className="hidden sm:table-cell px-3 sm:px-6 py-3 text-gray-500">{b.lastWorked ? format(b.lastWorked, 'dd MMM yyyy') : '—'}</td>
                     <td className="px-3 sm:px-6 py-3 text-right font-bold text-orange-600">₹{b.owed.toLocaleString('en-IN')}</td>
                   </tr>
-                ))}
+                  {open && (
+                    <tr>
+                      <td colSpan={4} className="p-0 border-t border-gray-100">
+                        <PersonBreakdown
+                          personId={b.workforceId}
+                          name={b.name}
+                          records={records}
+                          wagePayments={wagePayments}
+                          projects={projects}
+                          from={0}
+                          to={Date.now() + 86400000}
+                        />
+                        <div className="px-4 pb-3 text-xs">
+                          <Link to={`/workforce/${b.workforceId}`} className="text-blue-600 hover:underline">Open {b.name}'s profile</Link>
+                        </div>
+                      </td>
+                    </tr>
+                  )}
+                  </Fragment>
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -193,8 +228,8 @@ export function Settlements() {
             <ShoppingCart className="w-4 h-4 text-blue-500" />
             <h2 className="font-semibold text-gray-900">Shops &amp; Vendors</h2>
           </div>
-          <Link to="/purchases" className="text-sm font-medium text-blue-600 hover:underline flex items-center gap-1 shrink-0">
-            Pay bills <ChevronRight className="w-4 h-4" />
+          <Link to="/vendors" className="text-sm font-medium text-blue-600 hover:underline flex items-center gap-1 shrink-0">
+            Pay shops <ChevronRight className="w-4 h-4" />
           </Link>
         </div>
         {openBills.length === 0 ? (
@@ -217,7 +252,7 @@ export function Settlements() {
                   const overdue = b.dueDate && isBefore(b.dueDate, today);
                   const vendor = vendors.find(v => v.id === b.vendorId);
                   return (
-                    <tr key={b.id} className="hover:bg-gray-50 cursor-pointer" onClick={() => navigate('/purchases')}>
+                    <tr key={b.id} className="hover:bg-gray-50 cursor-pointer" onClick={() => navigate(b.vendorId ? `/vendors/${b.vendorId}` : '/purchases')} title="Open this shop's account">
                       <td className="px-3 sm:px-6 py-3 font-medium text-gray-900">
                         {b.vendorName}
                         {vendor?.category && <div className="text-xs text-gray-500">{vendor.category}</div>}

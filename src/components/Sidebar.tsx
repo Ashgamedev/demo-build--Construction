@@ -1,3 +1,4 @@
+import { DEFAULT_COMPANY_NAME } from '../lib/companyDefaults';
 import { Link, useLocation } from 'react-router-dom';
 import { 
   LayoutDashboard, 
@@ -14,7 +15,8 @@ import {
   CalendarCheck,
   ShoppingCart,
   Globe,
-  Wallet
+  Wallet,
+  Store
 } from 'lucide-react';
 import { clsx } from 'clsx';
 import { useAuthStore } from '../store/authStore';
@@ -31,6 +33,7 @@ const navigation = [
   { name: 'Workforce', href: '/workforce', icon: HardHat },
   { name: 'Attendance', href: '/attendance', icon: CalendarCheck },
   { name: 'Purchases', href: '/purchases', icon: ShoppingCart },
+  { name: 'Shops', href: '/vendors', icon: Store },
   { name: 'Settlements', href: '/settlements', icon: Wallet },
   { name: 'Finance', href: '/finance', icon: IndianRupee },
   { name: 'Reports', href: '/reports', icon: BarChart },
@@ -65,10 +68,10 @@ export function Sidebar() {
                 disappear against it, so this one keeps its white tile. */}
             <img
               src="/images/logo-mark.png"
-              alt="Deepthi Construction"
+              alt={DEFAULT_COMPANY_NAME}
               className="h-10 w-10 md:h-12 md:w-12 object-contain rounded-md bg-white p-0.5 shrink-0"
             />
-            <span className="text-white font-bold text-xl tracking-tight">DEEPTHI CONST.</span>
+            <span className="text-white font-bold text-xl tracking-tight">THIRAN BUILDERS</span>
           </div>
           <button onClick={closeSidebar} className="md:hidden text-gray-400 hover:text-white">
             <X className="h-6 w-6" />

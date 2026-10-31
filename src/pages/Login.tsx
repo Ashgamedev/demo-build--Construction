@@ -1,3 +1,4 @@
+import { DEFAULT_COMPANY_NAME } from '../lib/companyDefaults';
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { signInWithEmailAndPassword } from 'firebase/auth';
@@ -11,7 +12,7 @@ export function Login() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const navigate = useNavigate();
-  const { user, initialize, initialized, noProfileError } = useAuthStore();
+  const { user, initialize, initialized, noProfileError, profileErrorDetail, offlineError } = useAuthStore();
 
   // Someone already signed in has no business on the login screen — send them in.
   // This also covers dev mode, where sign-in happens automatically in the background.
@@ -46,7 +47,7 @@ export function Login() {
         <div className="flex justify-center">
           <img 
             src="/images/logo-mark-lg.png" 
-            alt="Deepthi Construction Logo" 
+            alt={`${DEFAULT_COMPANY_NAME} logo`} 
             className="h-24 w-auto object-contain"
           />
         </div>
@@ -69,6 +70,19 @@ export function Login() {
             {noProfileError && (
               <div className="bg-amber-50 text-amber-800 p-3 rounded-md text-sm border border-amber-100">
                 That sign-in worked, but no CRM account is set up for it. Ask the owner to invite you, or check you used the right email.
+                {profileErrorDetail && <p className="mt-2 text-xs text-amber-700 break-words">{profileErrorDetail}</p>}
+              </div>
+            )}
+            {/* A dropped connection is NOT "no account" - say what is actually
+                wrong and keep the person signed in (checklist C4). */}
+            {offlineError && (
+              <div className="bg-sky-50 text-sky-900 p-3 rounded-md text-sm border border-sky-100" data-testid="offline-error">
+                <strong>Could not reach the server.</strong> Your login is fine &mdash; check the internet
+                connection, then try again.
+                <p className="mt-2 text-xs text-sky-700 break-words">{offlineError}</p>
+                <button type="button" onClick={() => window.location.reload()} className="mt-2 text-sm font-semibold text-sky-800 underline">
+                  Try again
+                </button>
               </div>
             )}
             <div>

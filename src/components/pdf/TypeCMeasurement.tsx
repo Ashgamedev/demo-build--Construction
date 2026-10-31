@@ -1,3 +1,4 @@
+import { generatedByLine } from '../../lib/companyDefaults';
 import { Document, Page, Text, View, Image } from '@react-pdf/renderer';
 import { QuotationVersion } from '../../types';
 import { Letterhead } from './Letterhead';
@@ -8,8 +9,7 @@ interface Props {
 }
 
 export function TypeCMeasurementPDF({ quotation }: Props) {
-  let grandTotal = 0;
-  let totalAmount = 0;
+    let totalAmount = 0;
   const isTa = quotation.language === 'ta';
   const t = quotation.tamilTranslations || {};
   const fontFamily = isTa ? 'NotoSansTamil' : undefined;
@@ -25,7 +25,7 @@ export function TypeCMeasurementPDF({ quotation }: Props) {
             <Text style={{ fontSize: 10, fontFamily }}>Place: {quotation.siteName}</Text>
           </View>
           <View>
-            <Text style={{ fontSize: 10, fontFamily }}>Date: {new Date(quotation.date).toLocaleDateString()}</Text>
+            <Text style={{ fontSize: 10, fontFamily }}>Date: {new Date(quotation.date).toLocaleDateString('en-IN')}</Text>
           </View>
         </View>
         
@@ -52,7 +52,6 @@ export function TypeCMeasurementPDF({ quotation }: Props) {
 
                 {group.items.map((item, index) => {
                   groupTotal += item.amount;
-                  grandTotal += item.amount;
                   const itemDesc = translatedGroup?.items?.[item.id] || item.description;
                   return (
                     <View key={item.id} style={{ flexDirection: 'column' }}>
@@ -62,13 +61,13 @@ export function TypeCMeasurementPDF({ quotation }: Props) {
                         <View style={[commonStyles.tableCol, { width: '20%' }]}><Text style={commonStyles.tableCell}></Text></View>
                         <View style={[commonStyles.tableCol, { width: '12%' }]}><Text style={{ ...commonStyles.tableCell, fontFamily }}>{item.totalQuantity.toFixed(2)} cft</Text></View>
                         <View style={[commonStyles.tableCol, { width: '13%' }]}><Text style={{ ...commonStyles.tableCell, fontFamily }}>Rs. {item.unitRate}</Text></View>
-                        <View style={[commonStyles.tableCol, { width: '15%' }]}><Text style={{ ...commonStyles.tableCell, fontFamily }}>Rs. {item.amount.toLocaleString()}</Text></View>
+                        <View style={[commonStyles.tableCol, { width: '15%' }]}><Text style={{ ...commonStyles.tableCell, fontFamily }}>Rs. {item.amount.toLocaleString('en-IN')}</Text></View>
                       </View>
                       
                       {/* Dimension Rows. Custom columns are free-text reference
                           values, surfaced inline after the tag so any number of
                           them shows without breaking the fixed table widths. */}
-                      {item.dimensions.map((dim, dimIdx) => {
+                      {item.dimensions.map((dim) => {
                         const custSuffix = (quotation.measurementColumns || [])
                           .filter(c => dim.customValues?.[c.id])
                           .map(c => ` · ${c.name}: ${dim.customValues![c.id]}`)
@@ -92,12 +91,12 @@ export function TypeCMeasurementPDF({ quotation }: Props) {
                         <View style={[commonStyles.tableCol, { width: '65%' }]}><Text style={commonStyles.tableCell}></Text></View>
                         <View style={[commonStyles.tableCol, { width: '20%' }]}>
                           <Text style={{ ...commonStyles.tableCell, fontSize: 8, fontStyle: 'italic', textAlign: 'right' }}>
-                            Rate: ₹{item.unitRate.toLocaleString()}/-
+                            Rate: Rs. {item.unitRate.toLocaleString('en-IN')}/-
                           </Text>
                         </View>
                         <View style={[commonStyles.tableCol, { width: '15%' }]}>
                           <Text style={{ ...commonStyles.tableCell, fontSize: 8, fontWeight: 'bold' }}>
-                            ₹{item.amount.toLocaleString()}
+                            Rs. {item.amount.toLocaleString('en-IN')}
                           </Text>
                         </View>
                       </View>
@@ -114,7 +113,7 @@ export function TypeCMeasurementPDF({ quotation }: Props) {
                   </View>
                   <View style={[commonStyles.tableCol, { width: '15%' }]}>
                     <Text style={{ ...commonStyles.tableCell, fontWeight: 'bold' }}>
-                      ₹{(() => { totalAmount += groupTotal; return groupTotal.toLocaleString(); })()}
+                      Rs. {(() => { totalAmount += groupTotal; return groupTotal.toLocaleString('en-IN'); })()}
                     </Text>
                   </View>
                 </View>
@@ -126,7 +125,7 @@ export function TypeCMeasurementPDF({ quotation }: Props) {
         {/* Grand Total */}
         <View style={{ marginTop: 10, padding: 8, backgroundColor: '#e5e7eb', flexDirection: 'row', justifyContent: 'flex-end' }}>
           <Text style={{ fontSize: 12, fontWeight: 'bold', marginRight: 20, fontFamily }}>GRAND TOTAL:</Text>
-          <Text style={{ fontSize: 12, fontWeight: 'bold', fontFamily }}>Rs. {totalAmount.toLocaleString()}/-</Text>
+          <Text style={{ fontSize: 12, fontWeight: 'bold', fontFamily }}>Rs. {totalAmount.toLocaleString('en-IN')}/-</Text>
         </View>
 
         {(quotation.notes || isTa) && (
@@ -154,7 +153,7 @@ export function TypeCMeasurementPDF({ quotation }: Props) {
           </View>
         </View>
 
-        <Text style={commonStyles.footer}>Generated by Deepthi Construction CRM - Bill #{quotation.quotationNumber}</Text>
+        <Text style={commonStyles.footer}>{generatedByLine(quotation.companySnapshot?.name)} - Bill #{quotation.quotationNumber}</Text>
       </Page>
     </Document>
   );

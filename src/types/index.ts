@@ -232,9 +232,22 @@ export interface Quotation {
   currentVersionId: string;
   customerId: string;
   leadId?: string;
+  /** The project (site) this quotation is for - a LINK, not the typed site name.
+   *  Empty while it is still a pre-sale quotation with no project yet. */
+  projectId?: string;
   status: 'Draft' | 'Sent' | 'Negotiation' | 'Accepted' | 'Rejected' | 'Expired';
   createdAt: number;
   updatedAt: number;
+  // A summary of the current version, kept on the family so the quotation pages
+  // can group by customer > project > type without reading every version.
+  // Quotations saved before 22 Oct 2026 do not have these; the pages fall back
+  // to reading the version (src/lib/quotationTree.ts).
+  type?: QuotationType;
+  quotationNumber?: string;
+  clientName?: string;
+  siteName?: string;
+  subject?: string;
+  versionCount?: number;
 }
 
 export interface QuotationVersion {
@@ -583,6 +596,15 @@ export interface Expense {
   notes?: string;
   proofUrl?: string;
   isReimbursed?: boolean; // if paid by staff personally
+  /** The vendor bill this expense paid. Set on bill payments from 14 Oct 2026;
+   *  earlier bill payments were saved without it (and without a site). */
+  billId?: string;
+  /** Set when this expense is one bill's share of a single payment to a shop -
+   *  see VendorBill.payments[].batchId. All shares of one handover carry the same id. */
+  paymentBatchId?: string;
+  /** Never set in Deepthi (a wrong expense is deleted here, not voided). Declared
+   *  so shared code copied from projects that void can filter on it safely. */
+  voided?: boolean;
   createdAt: number;
   createdBy: string;
   createdByName?: string;
@@ -620,6 +642,8 @@ export interface PaymentAllocation {
 
 export interface CustomerPayment {
   id: string;
+  /** Never set in Deepthi - see Expense.voided. */
+  voided?: boolean;
   customerId: string;
   quotationId: string; // Linking directly to the quotation
   projectId?: string;
@@ -756,6 +780,8 @@ export interface AttendanceRecord {
  */
 export interface WagePayment {
   id: string;
+  /** Never set in Deepthi - see Expense.voided. */
+  voided?: boolean;
   workforceId: string;
   workforceName: string;
   amount: number;
@@ -836,6 +862,26 @@ export interface VendorBill {
     referenceNumber?: string;
     recordedBy?: string;
     recordedByName?: string;
+    /**
+     * The ONE handover this line belonged to. The owner gives a shop three lakhs
+     * against five bills; that is one real movement of money, split across the
+     * bills it settles so each site keeps its own cost. This id puts it back
+     * together on screen, and lets the whole handover be cancelled in one act.
+     * Absent on payments made before 14 Oct 2026, which stand on their own.
+     * (UPGRADES #4, from JB Builders via M P Industries.)
+     */
+    batchId?: string;
+  }[];
+  /** Payments taken back off this bill, kept so a cancellation leaves a trace
+   *  (Deepthi deletes the expense itself). */
+  cancelledPayments?: {
+    amount: number;
+    date: number;
+    batchId?: string;
+    reason: string;
+    cancelledAt: number;
+    cancelledBy?: string;
+    cancelledByName?: string;
   }[];
   projectId?: string;
   /** Who physically made the purchase, for site accountability. */

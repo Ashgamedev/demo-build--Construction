@@ -5,7 +5,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import { computeSchedule, DEFAULT_CALENDAR, workingDaysBetween } from './cpm';
-import { ScheduleActivity } from '../types';
+import { ScheduleActivity } from '../types/schedule';
 
 const START = new Date(2026, 0, 5).getTime(); // a Monday
 

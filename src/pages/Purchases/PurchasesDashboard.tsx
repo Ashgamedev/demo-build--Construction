@@ -5,6 +5,7 @@ import { Loader2, Plus, ShoppingCart, IndianRupee, AlertCircle, Pencil, Trash2 }
 import { PurchaseModal } from './PurchaseModal';
 import { PaymentModal } from './PaymentModal';
 import { VendorBill } from '../../types';
+import { Link } from 'react-router-dom';
 
 export function PurchasesDashboard() {
   const { bills, loading, subscribeBills, deleteBill } = useBillStore();
@@ -120,7 +121,7 @@ export function PurchasesDashboard() {
                         <ShoppingCart className="w-5 h-5" />
                       </div>
                       <div>
-                        <div className="font-semibold text-gray-900 text-base">{bill.vendorName}</div>
+                        <div className="font-semibold text-gray-900 text-base">{bill.vendorId ? <Link to={`/vendors/${bill.vendorId}`} className="hover:underline hover:text-blue-700" title="Open this shop's account">{bill.vendorName}</Link> : bill.vendorName}</div>
                         <div className="text-sm text-gray-500 line-clamp-1">{bill.description}</div>
                       </div>
                     </div>
@@ -186,7 +187,7 @@ export function PurchasesDashboard() {
             <div key={bill.id} className="bg-white rounded-lg shadow-sm border border-gray-200 p-4 space-y-3">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0 flex-1">
-                  <div className="font-semibold text-gray-900 truncate">{bill.vendorName}</div>
+                  <div className="font-semibold text-gray-900 truncate">{bill.vendorId ? <Link to={`/vendors/${bill.vendorId}`} className="hover:underline hover:text-blue-700" title="Open this shop's account">{bill.vendorName}</Link> : bill.vendorName}</div>
                   <div className="text-sm text-gray-500 line-clamp-2">{bill.description}</div>
                 </div>
                 <StatusPill status={bill.status} />

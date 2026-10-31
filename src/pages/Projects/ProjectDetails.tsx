@@ -6,13 +6,17 @@ import { useFinanceStore } from '../../store/financeStore';
 import { useWorkforceStore } from '../../store/workforceStore';
 import { useStageStore } from '../../store/stageStore';
 import { useAuthStore } from '../../store/authStore';
-import { ArrowLeft, HardHat, Briefcase, Plus, X, IndianRupee, Lightbulb, Receipt, TrendingUp, History } from 'lucide-react';
+import { ArrowLeft, HardHat, Briefcase, Plus, X, IndianRupee, Lightbulb, Receipt, TrendingUp, History, FileText } from 'lucide-react';
+import { quotationPath } from '../../lib/quotationTree';
 import { format } from 'date-fns';
 import { ProjectContractorsTab } from './ProjectContractorsTab';
 import { ProjectStagesTab } from './ProjectStagesTab';
-import { ScheduleTab } from './schedule/ScheduleTab';
 import { PlansIdeasTab } from './PlansIdeasTab';
 import { ExpenseModal } from '../Finance/ExpenseModal';
+import { SiteShopSpend } from './SiteShopSpend';
+import { ScheduleTab } from './schedule/ScheduleTab';
+import { useBillStore } from '../../store/billStore';
+import { useVendorStore } from '../../store/vendorStore';
 
 import { PublishToWebsiteModal } from '../../components/PublishToWebsiteModal';
 import { Globe } from 'lucide-react';
@@ -26,6 +30,8 @@ export function ProjectDetails() {
   const { expenses, payments, subscribeFinance } = useFinanceStore();
   const { workforce, subscribeWorkforce } = useWorkforceStore();
   const { stages, subscribeStages } = useStageStore();
+  const { subscribeBills } = useBillStore();
+  const { subscribeVendors } = useVendorStore();
   const { user } = useAuthStore();
   const isOwner = user?.role === 'owner';
 
@@ -44,10 +50,12 @@ export function ProjectDetails() {
     if (id) {
       unsub5 = subscribeStages(id);
     }
+    const unsub6 = subscribeBills();
+    const unsub7 = subscribeVendors();
     return () => {
-      unsub1(); unsub2(); unsub3(); unsub4(); unsub5();
+      unsub1(); unsub2(); unsub3(); unsub4(); unsub5(); unsub6(); unsub7();
     };
-  }, [subscribeProjects, subscribeCustomers, subscribeFinance, subscribeWorkforce, subscribeStages, id]);
+  }, [subscribeProjects, subscribeCustomers, subscribeFinance, subscribeWorkforce, subscribeStages, subscribeBills, subscribeVendors, id]);
 
   const project = projects.find(p => p.id === id);
   const customer = customers.find(c => c.id === project?.customerId);
@@ -105,6 +113,15 @@ export function ProjectDetails() {
           </div>
         </div>
         
+        <div className="flex flex-wrap gap-2 justify-end">
+        {/* Every quotation made for this project, by type and version. */}
+        <button
+          onClick={() => navigate(quotationPath(project.customerId || 'none', project.id))}
+          className="flex items-center gap-2 bg-white border border-gray-300 text-gray-700 px-4 py-2 rounded-md hover:bg-gray-50 text-sm font-medium"
+        >
+          <FileText className="w-4 h-4" />
+          Quotations
+        </button>
         <button 
           onClick={() => setShowPublishModal(true)}
           className="flex items-center gap-2 bg-gradient-to-r from-blue-600 to-indigo-600 text-white px-4 py-2 rounded-md shadow-md hover:shadow-lg transition-all text-sm font-medium"
@@ -112,6 +129,7 @@ export function ProjectDetails() {
           <Globe className="w-4 h-4" />
           Share Case Study
         </button>
+        </div>
       </div>
 
       {/* Tabs */}
@@ -175,9 +193,14 @@ export function ProjectDetails() {
                 <span className="text-gray-500">Contract Value</span>
                 <span className="font-medium text-gray-900">₹{(project.agreedValue || 0).toLocaleString('en-IN')}</span>
               </div>
+              {/* Agreed-value history: only shown once the value has actually
+                  been revised. Answers "what was first agreed vs now". */}
               {project.agreedValueHistory && project.agreedValueHistory.length > 1 && (
                 <div className="border-b pb-2">
-                  <button onClick={() => setShowValueHistory(v => !v)} className="flex items-center gap-1 text-xs text-blue-600 hover:text-blue-800">
+                  <button
+                    onClick={() => setShowValueHistory(v => !v)}
+                    className="flex items-center gap-1 text-xs text-blue-600 hover:text-blue-800"
+                  >
                     <History className="w-3.5 h-3.5" />
                     Original ₹{(project.agreedValueHistory[0].amount).toLocaleString('en-IN')} → now ₹{(project.agreedValue || 0).toLocaleString('en-IN')} · {showValueHistory ? 'hide' : 'see changes'}
                   </button>
@@ -185,7 +208,9 @@ export function ProjectDetails() {
                     <div className="mt-2 space-y-1.5 pl-1">
                       {project.agreedValueHistory.map((rev, i) => (
                         <div key={i} className="text-xs flex justify-between gap-3">
-                          <span className="text-gray-600">{format(rev.date, 'dd MMM yyyy')} — {rev.reason || (i === 0 ? 'Original' : 'Revised')}</span>
+                          <span className="text-gray-600">
+                            {format(rev.date, 'dd MMM yyyy')} — {rev.reason || (i === 0 ? 'Original' : 'Revised')}
+                          </span>
                           <span className="font-medium text-gray-900 whitespace-nowrap">₹{rev.amount.toLocaleString('en-IN')}</span>
                         </div>
                       ))}
@@ -228,6 +253,10 @@ export function ProjectDetails() {
             </div>
           </div>
 
+          {/* Profitability - owner only. This is the private view: what he set
+              aside to build the job (allocated), his planned margin against the
+              agreed value, and how much of the budget is left as he spends. A
+              supervisor must never see these numbers. */}
           {isOwner && (
             <div className="bg-white p-6 rounded-lg shadow border border-gray-200">
               <div className="flex items-center space-x-3 mb-4">
@@ -237,18 +266,55 @@ export function ProjectDetails() {
               </div>
               {(project.allocatedAmount || 0) > 0 ? (
                 <div className="space-y-3 text-sm">
-                  <div className="flex justify-between border-b pb-2"><span className="text-gray-500">Agreed value (customer pays)</span><span className="font-medium text-gray-900">₹{(project.agreedValue || 0).toLocaleString('en-IN')}</span></div>
-                  <div className="flex justify-between border-b pb-2"><span className="text-gray-500">Allocated budget (to build)</span><span className="font-medium text-gray-900">₹{(project.allocatedAmount || 0).toLocaleString('en-IN')}</span></div>
-                  <div className="flex justify-between border-b pb-2"><span className="text-gray-700 font-medium">Planned profit</span><span className={`font-bold ${(project.agreedValue || 0) - (project.allocatedAmount || 0) >= 0 ? 'text-green-600' : 'text-red-600'}`}>₹{((project.agreedValue || 0) - (project.allocatedAmount || 0)).toLocaleString('en-IN')}</span></div>
-                  <div className="flex justify-between border-b pb-2"><span className="text-gray-500">Spent so far</span><span className="font-medium text-red-600">-₹{totalExpenses.toLocaleString('en-IN')}</span></div>
-                  <div className="py-1">
-                    <div className="flex justify-between text-xs mb-1"><span className="text-gray-500">Budget used</span><span className="font-medium text-gray-700">{Math.round((totalExpenses / (project.allocatedAmount || 1)) * 100)}%</span></div>
-                    <div className="w-full bg-gray-100 rounded-full h-2"><div className={`h-2 rounded-full transition-all duration-500 ${totalExpenses > (project.allocatedAmount || 0) ? 'bg-red-500' : 'bg-indigo-500'}`} style={{ width: `${Math.min(100, (totalExpenses / (project.allocatedAmount || 1)) * 100)}%` }}></div></div>
+                  <div className="flex justify-between border-b pb-2">
+                    <span className="text-gray-500">Agreed value (customer pays)</span>
+                    <span className="font-medium text-gray-900">₹{(project.agreedValue || 0).toLocaleString('en-IN')}</span>
                   </div>
-                  <div className="flex justify-between pt-1"><span className="text-gray-900 font-bold">Budget remaining</span><span className={`font-bold ${(project.allocatedAmount || 0) - totalExpenses >= 0 ? 'text-green-600' : 'text-red-600'}`}>₹{((project.allocatedAmount || 0) - totalExpenses).toLocaleString('en-IN')}</span></div>
+                  <div className="flex justify-between border-b pb-2">
+                    <span className="text-gray-500">Allocated budget (to build)</span>
+                    <span className="font-medium text-gray-900">₹{(project.allocatedAmount || 0).toLocaleString('en-IN')}</span>
+                  </div>
+                  <div className="flex justify-between border-b pb-2">
+                    <span className="text-gray-700 font-medium">Planned profit</span>
+                    <span className={`font-bold ${(project.agreedValue || 0) - (project.allocatedAmount || 0) >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                      ₹{((project.agreedValue || 0) - (project.allocatedAmount || 0)).toLocaleString('en-IN')}
+                    </span>
+                  </div>
+                  <div className="flex justify-between border-b pb-2">
+                    <span className="text-gray-500">Spent so far</span>
+                    <span className="font-medium text-red-600">-₹{totalExpenses.toLocaleString('en-IN')}</span>
+                  </div>
+                  <div className="py-1">
+                    <div className="flex justify-between text-xs mb-1">
+                      <span className="text-gray-500">Budget used</span>
+                      <span className="font-medium text-gray-700">
+                        {Math.round((totalExpenses / (project.allocatedAmount || 1)) * 100)}%
+                      </span>
+                    </div>
+                    <div className="w-full bg-gray-100 rounded-full h-2">
+                      <div
+                        className={`h-2 rounded-full transition-all duration-500 ${totalExpenses > (project.allocatedAmount || 0) ? 'bg-red-500' : 'bg-indigo-500'}`}
+                        style={{ width: `${Math.min(100, (totalExpenses / (project.allocatedAmount || 1)) * 100)}%` }}
+                      ></div>
+                    </div>
+                  </div>
+                  <div className="flex justify-between pt-1">
+                    <span className="text-gray-900 font-bold">Budget remaining</span>
+                    <span className={`font-bold ${(project.allocatedAmount || 0) - totalExpenses >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                      ₹{((project.allocatedAmount || 0) - totalExpenses).toLocaleString('en-IN')}
+                    </span>
+                  </div>
+                  {totalExpenses > (project.allocatedAmount || 0) && (
+                    <p className="text-xs text-red-600 bg-red-50 border border-red-200 rounded p-2">
+                      Spending has passed the budget you set aside. Every rupee over this now comes out of your profit.
+                    </p>
+                  )}
                 </div>
               ) : (
-                <p className="text-sm text-gray-500">Set an <b>Allocated amount</b> on this project (Edit Project) to track your budget and profit here.</p>
+                <p className="text-sm text-gray-500">
+                  Set an <b>Allocated amount</b> on this project (Edit Project) to track your budget and
+                  profit here.
+                </p>
               )}
             </div>
           )}
@@ -258,10 +324,13 @@ export function ProjectDetails() {
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center space-x-3">
                 <HardHat className="text-orange-500 w-6 h-6" />
-                <h3 className="text-lg font-semibold">Assigned Staff (Non-Contractors)</h3>
+                <h3 className="text-lg font-semibold">People working at this site</h3>
               </div>
             </div>
-            
+
+            {/* This is what decides who shows on this site's Daily Entry. A
+                person appears on a site's attendance only once they are added
+                here — each one added individually. */}
             <div className="flex space-x-2 mb-4">
               <select 
                 value={selectedWorkforceId}
@@ -362,6 +431,11 @@ export function ProjectDetails() {
             </div>
           </div>
 
+          {/* WHAT THE SHOPS BILLED FOR THIS SITE (UPGRADES #4, checklist L7). Above
+              the expense list on purpose: the owner asks "what do I still owe for
+              this job" before he asks to see individual lines. */}
+          <SiteShopSpend projectId={project.id} />
+
           {/* Expenses */}
           <div className="bg-white rounded-lg shadow border border-gray-200">
             <div className="px-3 sm:px-6 py-4 border-b border-gray-200">
@@ -401,12 +475,12 @@ export function ProjectDetails() {
         </div>
       )}
 
-      {activeTab === 'contractors' && (
-        <ProjectContractorsTab projectId={project.id} />
-      )}
-
       {activeTab === 'schedule' && (
         <ScheduleTab project={project} />
+      )}
+
+      {activeTab === 'contractors' && (
+        <ProjectContractorsTab projectId={project.id} />
       )}
 
       {activeTab === 'stages' && (

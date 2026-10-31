@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Settings as SettingsIcon, Save, Image as ImageIcon } from 'lucide-react';
+import { Save, Image as ImageIcon } from 'lucide-react';
 import { useAuthStore } from '../../store/authStore';
 import { useCompanySettingsStore } from '../../store/companySettingsStore';
 

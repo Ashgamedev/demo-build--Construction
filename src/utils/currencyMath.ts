@@ -1,5 +1,5 @@
 /**
- * Currency math utilities for Deepthi Construction CRM.
+ * Currency math utilities for Thiran Builders CRM.
  * Single source of truth for all percentage ↔ amount calculations.
  * Uses integer rounding to avoid floating-point currency issues.
  */

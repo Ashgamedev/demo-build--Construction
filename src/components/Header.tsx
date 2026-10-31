@@ -1,3 +1,4 @@
+import { DEFAULT_COMPANY_NAME } from '../lib/companyDefaults';
 import { useState, useEffect } from 'react';
 import { Menu, LogOut, Bell, CheckCircle, AlertCircle, Clock } from 'lucide-react';
 import { useAuthStore } from '../store/authStore';
@@ -44,12 +45,12 @@ export function Header() {
         </button>
         <div className="ml-2 flex items-center">
           <img src="/images/logo-mark-transparent.png" alt="Logo" className="h-10 w-10 object-contain mr-2 rounded" />
-          <span className="font-bold text-gray-900 text-lg tracking-tight">DEEPTHI CONST.</span>
+          <span className="font-bold text-gray-900 text-lg tracking-tight">THIRAN BUILDERS</span>
         </div>
       </div>
       <div className="hidden md:flex items-center">
         <img src="/images/logo-mark-transparent.png" alt="Logo" className="h-14 w-14 object-contain mr-3 rounded" />
-        <span className="font-semibold text-gray-800 text-xl tracking-wide">Deepthi Construction CRM</span>
+        <span className="font-semibold text-gray-800 text-xl tracking-wide">{DEFAULT_COMPANY_NAME} CRM</span>
       </div>
       
       <div className="flex items-center gap-4">

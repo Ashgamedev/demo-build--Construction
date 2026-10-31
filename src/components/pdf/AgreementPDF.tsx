@@ -49,7 +49,7 @@ export function AgreementPDF({ agreement }: Props) {
         <View style={{ marginBottom: 15, flexDirection: 'row', justifyContent: 'space-between' }}>
           <View>
             <Text style={{ fontSize: 10, fontFamily }}>Agreement No: {agreement.agreementNumber}</Text>
-            <Text style={{ fontSize: 10, fontFamily }}>Date: {new Date(agreement.date).toLocaleDateString()}</Text>
+            <Text style={{ fontSize: 10, fontFamily }}>Date: {new Date(agreement.date).toLocaleDateString('en-IN')}</Text>
           </View>
           <View>
             <Text style={{ fontSize: 10, fontFamily }}>Client: {agreement.clientName}</Text>
@@ -105,7 +105,7 @@ export function AgreementPDF({ agreement }: Props) {
 
             <View style={{ marginBottom: 20 }}>
               <Text style={{ fontSize: 11, fontWeight: 'bold', marginBottom: 5, fontFamily, textDecoration: 'underline' }}>Commercials</Text>
-              <Text style={{ fontSize: 10, fontFamily }}>Total Agreed Value: Rs. {agreement.totalValue.toLocaleString()}/-</Text>
+              <Text style={{ fontSize: 10, fontFamily }}>Total Agreed Value: Rs. {agreement.totalValue.toLocaleString('en-IN')}/-</Text>
             </View>
           </>
         )}
@@ -129,7 +129,7 @@ export function AgreementPDF({ agreement }: Props) {
                     <View style={[commonStyles.tableCol, { width: '15%' }]}><Text style={commonStyles.tableCell}>{idx + 1}</Text></View>
                     <View style={[commonStyles.tableCol, { width: '50%' }]}><Text style={{ ...commonStyles.tableCell, fontFamily }}>{mDesc}</Text></View>
                     <View style={[commonStyles.tableCol, { width: '15%' }]}><Text style={commonStyles.tableCell}>{milestone.percentage}%</Text></View>
-                    <View style={[commonStyles.tableCol, { width: '20%' }]}><Text style={commonStyles.tableCell}>{milestone.amount.toLocaleString()}</Text></View>
+                    <View style={[commonStyles.tableCol, { width: '20%' }]}><Text style={commonStyles.tableCell}>{milestone.amount.toLocaleString('en-IN')}</Text></View>
                   </View>
                 );
               })}
@@ -137,7 +137,7 @@ export function AgreementPDF({ agreement }: Props) {
                 <View style={[commonStyles.tableRow, { backgroundColor: '#f0f0f0' }]}>
                   <View style={[commonStyles.tableCol, { width: '65%' }]}><Text style={{ ...commonStyles.tableCell, fontWeight: 'bold', textAlign: 'right' }}>Total</Text></View>
                   <View style={[commonStyles.tableCol, { width: '15%' }]}><Text style={{ ...commonStyles.tableCell, fontWeight: 'bold' }}>{schedulePct}%</Text></View>
-                  <View style={[commonStyles.tableCol, { width: '20%' }]}><Text style={{ ...commonStyles.tableCell, fontWeight: 'bold' }}>{scheduleTotal.toLocaleString()}</Text></View>
+                  <View style={[commonStyles.tableCol, { width: '20%' }]}><Text style={{ ...commonStyles.tableCell, fontWeight: 'bold' }}>{scheduleTotal.toLocaleString('en-IN')}</Text></View>
                 </View>
               )}
             </View>

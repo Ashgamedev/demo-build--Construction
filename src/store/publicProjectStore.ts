@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { 
-  collection, doc, getDocs, query, where, deleteDoc, serverTimestamp, getDoc } from 'firebase/firestore';
+  collection, doc, getDocs, query, where, deleteDoc, getDoc } from 'firebase/firestore';
 import { setDocSafe as setDoc } from '../lib/firestoreSafe';
 import { db } from '../lib/firebase';
 import { PublicProject } from '../types';

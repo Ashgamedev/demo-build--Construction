@@ -1,8 +1,14 @@
 import { create } from 'zustand';
 import { db } from '../lib/firebase';
-import { collection, doc, onSnapshot, query, orderBy, serverTimestamp, deleteDoc } from 'firebase/firestore';
+import {
+  collection, doc, onSnapshot, query, orderBy, serverTimestamp, deleteDoc,
+  writeBatch, getDocs, where,
+} from 'firebase/firestore';
 import { setDocSafe as setDoc, updateDocSafe as updateDoc } from '../lib/firestoreSafe';
-import { VendorBill } from '../types';
+import { stripUndefined } from '../lib/firestoreSafe';
+import { currentActor } from '../lib/audit';
+import { Expense, VendorBill } from '../types';
+import { Allocation } from '../lib/vendorLedger';
 
 interface BillState {
   bills: VendorBill[];
@@ -12,7 +18,29 @@ interface BillState {
   createBill: (data: Omit<VendorBill, 'id' | 'createdAt' | 'updatedAt'>) => Promise<string>;
   updateBill: (id: string, data: Partial<VendorBill>) => Promise<void>;
   addPayment: (billId: string, payment: Omit<VendorBill['payments'][0], 'id'>) => Promise<void>;
+  /** Pay a shop ONE amount, spread across its bills oldest first. */
+  payVendorBulk: (params: PayVendorBulkParams) => Promise<string>;
+  /** Undo one whole handover: put every bill back, and void its expenses. */
+  voidVendorPayment: (batchId: string, reason: string) => Promise<void>;
+  /**
+   * Undo a bill payment made BEFORE batch ids existed (one bill, one expense
+   * with `billId` and no `paymentBatchId`). Takes that payment line off the
+   * bill and voids the expense together, so the two never disagree.
+   */
+  voidLegacyBillPayment: (expense: Expense, reason: string) => Promise<void>;
   deleteBill: (id: string) => Promise<void>;
+}
+
+export interface PayVendorBulkParams {
+  vendorId?: string;
+  vendorName: string;
+  /** What actually landed on bills. Any excess is NOT passed here. */
+  allocations: Allocation[];
+  date: number;
+  paymentMode: string;
+  paidBy: string;
+  referenceNumber?: string;
+  notes?: string;
 }
 
 export const useBillStore = create<BillState>((set, get) => ({
@@ -99,6 +127,180 @@ export const useBillStore = create<BillState>((set, get) => ({
       set({ error: error.message, loading: false });
       throw error;
     }
+  },
+
+  /**
+   * ONE handover of money to a shop, applied across several bills.
+   *
+   * Everything is written in a SINGLE batch: each bill's payment line and new
+   * balance, and one expense per bill it touched. Half of this succeeding would
+   * leave the bills and the money screens disagreeing about what was paid, which
+   * is the one thing that must never happen.
+   *
+   * An expense PER BILL rather than one for the whole amount is deliberate: bills
+   * belong to different sites, and a site's material cost has to stay right. They
+   * all carry the same `paymentBatchId`, so the screens still show it as the one
+   * payment it was, and the amounts add up to exactly what was handed over.
+   */
+  payVendorBulk: async ({ vendorId, vendorName, allocations, date, paymentMode, paidBy, referenceNumber, notes }) => {
+    if (!allocations.length) throw new Error('Nothing to pay - no bill had a balance.');
+    const actor = currentActor();
+    const batchId = crypto.randomUUID();
+    const bills = get().bills;
+    const batch = writeBatch(db);
+
+    for (const a of allocations) {
+      const bill = bills.find(b => b.id === a.billId);
+      if (!bill) throw new Error('A bill in this payment no longer exists. Reload and try again.');
+      const live = Math.max(0, (bill.amount || 0) - (bill.paidAmount || 0));
+      if (a.applied > live) {
+        throw new Error(
+          'The bill "' + bill.description + '" only has ₹' + live.toLocaleString('en-IN')
+          + ' left on it, but this payment tries to put ₹' + a.applied.toLocaleString('en-IN')
+          + ' against it. Somebody else may have paid it. Reload and try again.',
+        );
+      }
+
+      const payment = {
+        id: crypto.randomUUID(),
+        amount: a.applied,
+        date,
+        paymentMode,
+        referenceNumber,
+        recordedBy: actor.id,
+        recordedByName: actor.name,
+        batchId,
+      };
+      const paidAmount = (bill.paidAmount || 0) + a.applied;
+      batch.update(doc(db, 'vendor_bills', bill.id), stripUndefined({
+        payments: [...(bill.payments || []), payment],
+        paidAmount,
+        status: paidAmount >= bill.amount ? 'Paid' : 'Partial',
+        updatedAt: serverTimestamp(),
+        updatedBy: actor.id,
+        updatedByName: actor.name,
+      }) as never);
+
+      batch.set(doc(collection(db, 'expenses')), stripUndefined({
+        category: 'Purchases / Bills',
+        description: 'Paid ' + vendorName + ' - ' + (bill.description || 'purchase'),
+        amount: a.applied,
+        date,
+        payeeType: 'vendor',
+        payeeId: vendorId,
+        payeeName: vendorName,
+        paidBy,
+        paymentMethod: paymentMode,
+        referenceNumber,
+        notes,
+        billId: bill.id,
+        paymentBatchId: batchId,
+        projectId: bill.projectId,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+        createdBy: actor.id,
+        createdByName: actor.name,
+        updatedBy: actor.id,
+        updatedByName: actor.name,
+      }) as never);
+    }
+
+    await batch.commit();
+    return batchId;
+  },
+
+  /**
+   * UNDO ONE HANDOVER.
+   *
+   * A payment that cannot be corrected is the oldest complaint in this system -
+   * "an expense that could never be corrected" (checklist G1). It matters more
+   * here than anywhere else, because one wrong entry moved money across several
+   * bills at once.
+   *
+   * Deleting the expense on the Money screen was never enough: nothing there
+   * touches `paidAmount`, so the bill went on claiming it was paid while the
+   * money screen said it was not. This puts BOTH sides back in one batch -
+   * every bill's payment line and balance removed, and every expense of that
+   * batch removed, so they cannot end up disagreeing.
+   *
+   * Deepthi DELETES a wrong money entry rather than voiding it (it has no void
+   * model, unlike JB / M P where this came from), so the expenses go. What is
+   * kept is a line on each bill's `cancelledPayments` - amount, date, reason,
+   * who and when - so a cancelled payment still leaves a trace.
+   */
+  voidVendorPayment: async (batchId, reason) => {
+    if (!reason || !reason.trim()) throw new Error('Say why this payment is being cancelled.');
+    const actor = currentActor();
+    const affected = get().bills.filter(b => (b.payments || []).some(p => p.batchId === batchId));
+    if (!affected.length) throw new Error('That payment is no longer on any bill. Reload and try again.');
+
+    const batch = writeBatch(db);
+    const now = Date.now();
+    for (const bill of affected) {
+      const removing = (bill.payments || []).filter(p => p.batchId === batchId);
+      const taken = removing.reduce((sum, p) => sum + (p.amount || 0), 0);
+      const paidAmount = Math.max(0, (bill.paidAmount || 0) - taken);
+      batch.update(doc(db, 'vendor_bills', bill.id), stripUndefined({
+        payments: (bill.payments || []).filter(p => p.batchId !== batchId),
+        paidAmount,
+        status: paidAmount >= bill.amount ? 'Paid' : paidAmount > 0 ? 'Partial' : 'Unpaid',
+        cancelledPayments: [
+          ...(bill.cancelledPayments || []),
+          ...removing.map(p => ({
+            amount: p.amount, date: p.date, batchId, reason: reason.trim(),
+            cancelledAt: now, cancelledBy: actor.id, cancelledByName: actor.name,
+          })),
+        ],
+        updatedAt: serverTimestamp(),
+        updatedBy: actor.id,
+        updatedByName: actor.name,
+      }) as never);
+    }
+
+    // The expenses this payment created, found by the batch it belongs to.
+    const expenses = await getDocs(
+      query(collection(db, 'expenses'), where('paymentBatchId', '==', batchId)),
+    );
+    expenses.forEach((d) => batch.delete(d.ref));
+
+    await batch.commit();
+  },
+
+  voidLegacyBillPayment: async (expense, reason) => {
+    if (!reason || !reason.trim()) throw new Error('Say why this payment is being cancelled.');
+    if (!expense.billId) throw new Error('This expense is not a bill payment.');
+    const actor = currentActor();
+    const amount = expense.amount ?? 0;
+    const batch = writeBatch(db);
+
+    // The payment line on the bill this expense came from: same amount and day.
+    // (Before 13 Oct 2026 the line and the expense were written separately and
+    // carried no shared id, so this is the only way to pair them.)
+    const bill = get().bills.find(b => b.id === expense.billId);
+    if (bill) {
+      const payments = bill.payments || [];
+      const idx = payments.findIndex(p => !p.batchId && p.amount === amount && p.date === expense.date);
+      if (idx >= 0) {
+        const remaining = payments.filter((_, i) => i !== idx);
+        const paidAmount = Math.max(0, (bill.paidAmount || 0) - payments[idx].amount);
+        batch.update(doc(db, 'vendor_bills', bill.id), stripUndefined({
+          payments: remaining,
+          paidAmount,
+          status: paidAmount >= bill.amount ? 'Paid' : paidAmount > 0 ? 'Partial' : 'Unpaid',
+          cancelledPayments: [
+            ...(bill.cancelledPayments || []),
+            { amount, date: expense.date, reason: reason.trim(), cancelledAt: Date.now(),
+              cancelledBy: actor.id, cancelledByName: actor.name },
+          ],
+          updatedAt: serverTimestamp(),
+          updatedBy: actor.id,
+          updatedByName: actor.name,
+        }) as never);
+      }
+    }
+
+    batch.delete(doc(db, 'expenses', expense.id));
+    await batch.commit();
   },
 
   deleteBill: async (id) => {

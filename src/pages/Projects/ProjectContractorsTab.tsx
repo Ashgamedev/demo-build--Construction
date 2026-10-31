@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useContractorStore } from '../../store/contractorStore';
 import { useWorkforceStore } from '../../store/workforceStore';
-import { HardHat, Plus, Activity, Edit2 } from 'lucide-react';
+import { HardHat, Plus, Activity } from 'lucide-react';
 
 interface Props {
   projectId: string;

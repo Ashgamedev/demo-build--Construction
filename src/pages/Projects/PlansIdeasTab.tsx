@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useIdeaStore } from '../../store/ideaStore';
 import { Plus, Image as ImageIcon, Trash2, CheckCircle2, XCircle, Clock } from 'lucide-react';
-import { format } from 'date-fns';
 import { currentActor } from '../../lib/audit';
 
 interface Props {

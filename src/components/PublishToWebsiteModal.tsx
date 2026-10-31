@@ -1,3 +1,4 @@
+import { DEFAULT_COMPANY_NAME } from '../lib/companyDefaults';
 import { useState, useEffect } from 'react';
 import { X, Upload, Globe, Copy, CheckCircle, Share2, ExternalLink } from 'lucide-react';
 import { usePublicProjectStore } from '../store/publicProjectStore';
@@ -40,6 +41,9 @@ export function PublishToWebsiteModal({ project, isOpen, onClose }: PublishToWeb
       fetchPublicProjects();
       fetchProjectImages();
     }
+    // Deliberately only on open / project change: fetchProjectImages is a local
+    // function rebuilt every render, so listing it would re-fetch in a loop.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, project.id]);
 
   useEffect(() => {
@@ -145,7 +149,7 @@ export function PublishToWebsiteModal({ project, isOpen, onClose }: PublishToWeb
     if (!existingPublicProject) return;
     const message =
       `*${existingPublicProject.title}*\n\n` +
-      `A recent ${existingPublicProject.category.toLowerCase()} project by Deepthi Construction. ` +
+      `A recent ${existingPublicProject.category.toLowerCase()} project by ${DEFAULT_COMPANY_NAME}. ` +
       `You can see photos and full details here:\n\n${caseStudyUrl(existingPublicProject.id)}`;
     window.open(`https://wa.me/?text=${encodeURIComponent(message)}`, '_blank');
   };
