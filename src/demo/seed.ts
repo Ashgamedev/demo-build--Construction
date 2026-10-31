@@ -595,14 +595,18 @@ export function seedDemoData(): void {
     );
     c.pays.forEach((p: Rec, k: number) => {
       const date = at(p.d, 16);
-      store.set('contractorPayments', `${c.id}_pay${k + 1}`, {
-        assignmentId: c.id, projectId: c.proj, workforceId: c.wf, amount: p.a, date, paymentMode: p.m,
-        notes: k === 0 ? 'First part payment' : undefined, createdAt: date, createdBy: OWNER_UID,
-      });
-      addExpense({
-        category: 'Labour/Contractor', description: `${wfName(c.wf)} — ${c.scope.split(' — ')[0]}`, amount: p.a, date,
+      const payId = `${c.id}_pay${k + 1}`;
+      // Linked both ways, exactly as contractorStore.addPayment writes them, so the
+      // person's ledger counts each payment once and deleting the expense undoes it.
+      const expenseId = addExpense({
+        category: 'Labour/Contractor', description: `Paid ${wfName(c.wf)} — ${c.scope.split(' — ')[0]}`, amount: p.a, date,
         payeeType: 'workforce', payeeId: c.wf, payeeName: wfName(c.wf),
         paidBy: p.m === 'cash' ? 'Company cash' : p.m === 'UPI' ? 'Company UPI' : 'Company bank', paymentMethod: p.m, projectId: c.proj,
+        contractorPaymentId: payId,
+      });
+      store.set('contractorPayments', payId, {
+        assignmentId: c.id, projectId: c.proj, workforceId: c.wf, amount: p.a, date, paymentMode: p.m,
+        notes: k === 0 ? 'First part payment' : undefined, expenseId, createdAt: date, createdBy: OWNER_UID,
       });
     });
   });

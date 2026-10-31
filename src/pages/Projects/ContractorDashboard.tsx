@@ -108,7 +108,13 @@ export function ContractorDashboard() {
       payload.stageId = paymentStageId;
     }
 
-    await addPayment(payload as ContractorPayment);
+    try {
+      await addPayment(payload as ContractorPayment, contractor.name);
+    } catch (e: any) {
+      // Never swallow it: the payment was NOT saved, and the reason is shown.
+      alert(`Payment not saved: ${e?.message || e}`);
+      return;
+    }
 
     setShowPaymentModal(false);
     setPaymentAmount(0);

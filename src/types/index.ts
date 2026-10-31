@@ -599,6 +599,9 @@ export interface Expense {
   /** The vendor bill this expense paid. Set on bill payments from 14 Oct 2026;
    *  earlier bill payments were saved without it (and without a site). */
   billId?: string;
+  /** The contractor payment this expense records (from 31 Oct 2026). Deleting the
+   *  expense cancels that payment and takes it off the contract's total paid. */
+  contractorPaymentId?: string;
   /** Set when this expense is one bill's share of a single payment to a shop -
    *  see VendorBill.payments[].batchId. All shares of one handover carry the same id. */
   paymentBatchId?: string;
@@ -748,6 +751,9 @@ export interface ContractorPayment {
   paymentMode: 'cash' | 'UPI' | 'bank transfer' | 'cheque';
   referenceNumber?: string;
   notes?: string;
+  /** The Expense written with this payment, so the money shows in Finance once.
+   *  Absent on payments made before 31 Oct 2026, which never reached Finance. */
+  expenseId?: string;
   createdAt: number;
   createdBy: string;
 }

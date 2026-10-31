@@ -7,6 +7,7 @@ import { setDocSafe as setDoc, updateDocSafe as updateDoc } from '../lib/firesto
 import { Expense, CustomerPayment } from '../types';
 import { currentActor } from '../lib/audit';
 import { useBillStore } from './billStore';
+import { useContractorStore } from './contractorStore';
 
 interface FinanceState {
   expenses: Expense[];
@@ -96,6 +97,12 @@ export const useFinanceStore = create<FinanceState>((set) => ({
     }
     if (expense.billId) {
       await useBillStore.getState().voidLegacyBillPayment(expense, reason || 'Deleted from the expenses list');
+      return;
+    }
+    // Same for a contractor payment (from 31 Oct 2026): the payment and the
+    // contract's total paid go back with the expense, in one write.
+    if (expense.contractorPaymentId) {
+      await useContractorStore.getState().voidContractorPayment(expense);
       return;
     }
     try {

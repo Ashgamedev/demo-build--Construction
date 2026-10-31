@@ -79,6 +79,13 @@ export function ExpensesList() {
       );
       if (why === null) return;
       reason = why.trim() || 'Deleted from the expenses list';
+    } else if (e.contractorPaymentId) {
+      // A contractor payment: the payment and his contract's total paid go too.
+      if (!confirm(
+        `This is a payment to contractor ${e.payeeName} (₹${e.amount.toLocaleString('en-IN')}).\n\n`
+        + 'Deleting it also removes the payment from his contract, so what he is owed goes back up by the same amount.\n\n'
+        + 'Delete it?'
+      )) return;
     } else if (!confirm(
       `Delete this expense permanently?\n\n${e.description}\n₹${e.amount.toLocaleString('en-IN')} — ${e.payeeName}\n\nThis cannot be undone.`
     )) return;

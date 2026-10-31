@@ -308,8 +308,14 @@ export function buildWorkforceLedger(params: {
     });
   }
 
+  // From 31 Oct 2026 a contractor payment also writes an Expense (so it reaches
+  // Finance). That expense is already in the loop above - counting the payment
+  // too would show the money twice. Older payments have no expense and still
+  // come in here, so nothing paid before then disappears from this ledger.
+  const hasExpense = new Set(expenses.map((e) => e.contractorPaymentId).filter(Boolean));
   for (const p of contractorPayments) {
     if (p.workforceId !== workforceId) continue;
+    if (hasExpense.has(p.id)) continue;
     entries.push({
       id: p.id,
       date: p.date,

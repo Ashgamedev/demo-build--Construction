@@ -1,8 +1,9 @@
 import { create } from 'zustand';
 import { db } from '../lib/firebase';
-import { collection, query, where, getDocs, onSnapshot, doc } from 'firebase/firestore';
-import { setDocSafe as setDoc, updateDocSafe as updateDoc } from '../lib/firestoreSafe';
-import { ContractorAssignment, ContractorActivity, ContractorPayment } from '../types';
+import { collection, query, where, getDocs, onSnapshot, doc, runTransaction, serverTimestamp } from 'firebase/firestore';
+import { setDocSafe as setDoc, updateDocSafe as updateDoc, stripUndefined } from '../lib/firestoreSafe';
+import { currentActor } from '../lib/audit';
+import { ContractorAssignment, ContractorActivity, ContractorPayment, Expense } from '../types';
 
 interface ContractorState {
   assignments: ContractorAssignment[];
@@ -23,7 +24,9 @@ interface ContractorState {
   createAssignment: (assignment: ContractorAssignment) => Promise<void>;
   updateAssignment: (id: string, updates: Partial<ContractorAssignment>) => Promise<void>;
   addActivity: (activity: ContractorActivity) => Promise<void>;
-  addPayment: (payment: ContractorPayment) => Promise<void>;
+  /** Writes the payment, its Finance expense and the contract total together. */
+  addPayment: (payment: ContractorPayment, contractorName: string) => Promise<void>;
+  voidContractorPayment: (expense: Expense) => Promise<void>;
 }
 
 export const useContractorStore = create<ContractorState>((set, get) => ({
@@ -138,20 +141,57 @@ export const useContractorStore = create<ContractorState>((set, get) => ({
     }
   },
 
-  addPayment: async (payment: ContractorPayment) => {
+  /**
+   * ONE payment to a contractor = the payment, the Expense that puts it in
+   * Finance, and the contract's total paid - written together in a transaction.
+   *
+   * Before 31 Oct 2026 only the payment and the total were written, so money paid
+   * to contractors never reached Finance: the dashboard, a site's expenses and its
+   * profit all left it out. The total is read from the server inside the
+   * transaction (it was the screen's copy, which a second device could have moved).
+   */
+  addPayment: async (payment: ContractorPayment, contractorName: string) => {
     set({ loading: true, error: null });
     try {
-      await setDoc(doc(db, 'contractorPayments', payment.id), payment);
-      
-      // Update total paid on assignment
-      const assignment = get().assignments.find(a => a.id === payment.assignmentId);
-      if (assignment) {
-        const newTotalPaid = assignment.totalPaid + payment.amount;
-        await get().updateAssignment(assignment.id, { totalPaid: newTotalPaid });
-      }
+      const actor = currentActor();
+      const assignmentRef = doc(db, 'contractorAssignments', payment.assignmentId);
+      const expenseRef = doc(collection(db, 'expenses'));
+      const saved: ContractorPayment = { ...payment, expenseId: expenseRef.id };
+      let newTotalPaid = 0;
+
+      await runTransaction(db, async (tx) => {
+        const snap = await tx.get(assignmentRef);
+        if (!snap.exists()) throw new Error('This contract no longer exists. Reload the page and try again.');
+        newTotalPaid = (snap.data().totalPaid || 0) + payment.amount;
+
+        tx.set(doc(db, 'contractorPayments', payment.id), stripUndefined(saved));
+        tx.set(expenseRef, stripUndefined({
+          category: 'Labour/Contractor',
+          description: `Paid ${contractorName}${payment.notes ? ' - ' + payment.notes : ''}`,
+          amount: payment.amount,
+          date: payment.date,
+          payeeType: 'workforce',
+          payeeId: payment.workforceId,
+          payeeName: contractorName,
+          paidBy: payment.paymentMode === 'cash' ? 'Company cash' : payment.paymentMode === 'UPI' ? 'Company UPI' : 'Company bank',
+          paymentMethod: payment.paymentMode,
+          referenceNumber: payment.referenceNumber,
+          projectId: payment.projectId,
+          stageId: payment.stageId,
+          contractorPaymentId: payment.id,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+          createdBy: actor.id,
+          createdByName: actor.name,
+          updatedBy: actor.id,
+          updatedByName: actor.name,
+        }));
+        tx.update(assignmentRef, { totalPaid: newTotalPaid });
+      });
 
       set(state => ({
-        payments: [...state.payments, payment],
+        payments: [...state.payments, saved],
+        assignments: state.assignments.map(a => a.id === payment.assignmentId ? { ...a, totalPaid: newTotalPaid } : a),
         loading: false
       }));
     } catch (error: any) {
@@ -159,5 +199,35 @@ export const useContractorStore = create<ContractorState>((set, get) => ({
       set({ error: error.message, loading: false });
       throw error;
     }
+  },
+
+  /**
+   * Undo one contractor payment, from its Expense (deleted on the Expenses list).
+   * The payment, the expense and the contract's total paid change together, so
+   * Settlements can never say "paid" while Finance says it was not.
+   */
+  voidContractorPayment: async (expense: Expense) => {
+    const paymentId = expense.contractorPaymentId;
+    if (!paymentId) throw new Error('This expense is not a contractor payment.');
+    await runTransaction(db, async (tx) => {
+      const payRef = doc(db, 'contractorPayments', paymentId);
+      const paySnap = await tx.get(payRef);
+      const assignmentId = paySnap.exists() ? paySnap.data().assignmentId : undefined;
+      const assignmentRef = assignmentId ? doc(db, 'contractorAssignments', assignmentId) : null;
+      const aSnap = assignmentRef ? await tx.get(assignmentRef) : null;
+
+      if (assignmentRef && aSnap?.exists()) {
+        tx.update(assignmentRef, { totalPaid: Math.max(0, (aSnap.data().totalPaid || 0) - expense.amount) });
+      }
+      if (paySnap.exists()) tx.delete(payRef);
+      tx.delete(doc(db, 'expenses', expense.id));
+    });
+    set(state => ({
+      payments: state.payments.filter(p => p.id !== paymentId),
+      assignments: state.assignments.map(a =>
+        state.payments.some(p => p.id === paymentId && p.assignmentId === a.id)
+          ? { ...a, totalPaid: Math.max(0, a.totalPaid - expense.amount) }
+          : a),
+    }));
   }
 }));

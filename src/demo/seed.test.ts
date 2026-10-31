@@ -71,6 +71,16 @@ describe('the same figure everywhere', () => {
     }
   });
 
+  it('every contractor payment has exactly one linked money-out record (Finance sees it once)', () => {
+    const expenses = all('expenses');
+    for (const p of all('contractorPayments')) {
+      const e = expenses.filter((x) => x.contractorPaymentId === p.id);
+      expect(e).toHaveLength(1);
+      expect(e[0].amount).toBe(p.amount);
+      expect(p.expenseId).toBe(e[0].id);
+    }
+  });
+
   it("a contractor's total paid is the sum of his payments", () => {
     for (const a of all('contractorAssignments')) {
       expect(a.totalPaid).toBe(sum(all('contractorPayments').filter((p) => p.assignmentId === a.id), (p) => p.amount));
