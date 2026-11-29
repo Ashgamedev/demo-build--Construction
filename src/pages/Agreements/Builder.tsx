@@ -4,7 +4,8 @@ import { useAgreementStore } from '../../store/agreementStore';
 import { useQuotationStore } from '../../store/quotationStore';
 import { useCustomerStore } from '../../store/customerStore';
 import { AgreementVersion, FreeformColumn, FreeformRow, PaymentScheduleLine } from '../../types';
-import { ArrowLeft, Save, Plus, Trash2, GripVertical, AlertTriangle, CheckCircle2, Upload, FileText, X } from 'lucide-react';
+import { Save, Plus, Trash2, GripVertical, AlertTriangle, CheckCircle2, Upload, FileText, X } from 'lucide-react';
+import { PageTitle } from '../../ui';
 import { AgreementPDF } from '../../components/pdf/AgreementPDF';
 import { LivePdfPreview } from '../../components/pdf/LivePdfPreview';
 import { FreeformTableEditor } from '../../components/FreeformTableEditor';
@@ -248,17 +249,8 @@ export function AgreementBuilder() {
 
     return (
       <div className="max-w-3xl mx-auto mt-4 sm:mt-10 space-y-6 pb-20 px-2 sm:px-0">
-        <div className="flex items-center space-x-4 mb-6">
-          <button
-            onClick={() => navigate('/agreements')}
-            className="p-2 bg-white border border-gray-200 rounded-md hover:bg-gray-50 text-gray-600"
-          >
-            <ArrowLeft className="w-5 h-5" />
-          </button>
-          <h1 className="text-xl sm:text-2xl font-semibold text-gray-900">
-            Agreement Setup
-          </h1>
-        </div>
+        {/* Title and Back in the top bar (UPGRADES 23). */}
+        <PageTitle title="Agreement Setup" backTo="/agreements" wide />
 
         {/* Step Indicator */}
         <div className="flex items-center space-x-2 text-sm mb-6 overflow-x-auto">
@@ -659,7 +651,6 @@ export function AgreementBuilder() {
         loading={loading}
         onChange={patch => setActiveVersion({ ...activeVersion, ...patch })}
         onSave={handleSave}
-        onBack={() => navigate('/agreements')}
       />
     );
   }
@@ -667,17 +658,7 @@ export function AgreementBuilder() {
   return (
     <div className="space-y-6 pb-20">
       <div className="flex items-center justify-between flex-wrap gap-3">
-        <div className="flex items-center space-x-4">
-          <button
-            onClick={() => navigate('/agreements')}
-            className="text-gray-500 hover:text-gray-700"
-          >
-            <ArrowLeft className="w-6 h-6" />
-          </button>
-          <h1 className="text-xl sm:text-2xl font-semibold text-gray-900">
-            Edit Agreement
-          </h1>
-        </div>
+        <PageTitle title="Edit Agreement" backTo="/agreements" wide />
         <div className="flex space-x-3">
           <button
             onClick={handleSave}
@@ -1084,13 +1065,11 @@ function FreeformAgreementEditor({
   loading,
   onChange,
   onSave,
-  onBack,
 }: {
   version: AgreementVersion;
   loading: boolean;
   onChange: (patch: Partial<AgreementVersion>) => void;
   onSave: () => void;
-  onBack: () => void;
 }) {
   const genId = () => (crypto?.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2));
   const columns = version.freeformColumns || [];
@@ -1107,10 +1086,7 @@ function FreeformAgreementEditor({
   return (
     <div className="space-y-6 pb-20">
       <div className="flex items-center justify-between flex-wrap gap-3">
-        <div className="flex items-center gap-3">
-          <button onClick={onBack} className="text-gray-500 hover:text-gray-700"><ArrowLeft className="w-6 h-6" /></button>
-          <h1 className="text-xl sm:text-2xl font-semibold text-gray-900">Letter-pad Agreement</h1>
-        </div>
+        <PageTitle title="Letter-pad Agreement" backTo="/agreements" wide />
         <button onClick={onSave} disabled={loading} className="bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700 flex items-center disabled:opacity-50">
           <Save className="w-5 h-5 mr-2" /> {loading ? 'Saving...' : 'Save Changes'}
         </button>

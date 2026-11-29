@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useLeadStore } from '../../store/leadStore';
 import { Plus, Phone, Mail } from 'lucide-react';
+import { PageTitle, BarAction } from '../../ui';
 import { LeadStatus } from '../../types';
 import { currentActor } from '../../lib/audit';
 
@@ -60,15 +61,11 @@ export function Leads() {
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center">
-        <h1 className="text-2xl font-semibold text-gray-900">Leads Pipeline</h1>
-        <button 
-          onClick={() => setShowModal(true)}
-          className="bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700 flex items-center"
-        >
-          <Plus className="w-5 h-5 mr-2" /> Add Lead
-        </button>
-      </div>
+      <PageTitle
+        title="Leads"
+        subtitle="Pipeline"
+        actions={<BarAction icon={Plus} label="Add Lead" showLabel="always" onClick={() => setShowModal(true)} data-testid="leads-add" />}
+      />
 
       {/* Kanban Board */}
       <div className="flex overflow-x-auto space-x-4 pb-4">

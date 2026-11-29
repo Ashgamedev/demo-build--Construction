@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { collection, doc, getDocs, query, where, onSnapshot, serverTimestamp, writeBatch } from 'firebase/firestore';
+import { collection, doc, getDoc, getDocs, query, where, onSnapshot, serverTimestamp, writeBatch } from 'firebase/firestore';
 import { setDocSafe as setDoc } from '../lib/firestoreSafe';
 import { db } from '../lib/firebase';
 import { Agreement, AgreementVersion, QuotationVersion, CompanySettings } from '../types';
@@ -139,7 +139,14 @@ export const useAgreementStore = create<AgreementState>((set, _get) => ({
       // hardcoded to 'unknown', so no agreement could ever be found on a
       // customer's page - the same "stored a name, not a link" problem.
       const { useQuotationStore } = await import('./quotationStore');
-      const family = useQuotationStore.getState().quotations.find(q => q.id === quotationId);
+      // From the list if it has arrived, else read directly - otherwise an agreement made
+      // before the list loaded was saved with no customer (same fault as the quotation
+      // builder's, 29 Nov 2026).
+      let family = useQuotationStore.getState().quotations.find(q => q.id === quotationId);
+      if (!family) {
+        const snap = await getDoc(doc(db, 'quotations', quotationId));
+        if (snap.exists()) family = { id: snap.id, ...snap.data() } as typeof family;
+      }
 
       const newAgreement: Partial<Agreement> = {
         quotationId,

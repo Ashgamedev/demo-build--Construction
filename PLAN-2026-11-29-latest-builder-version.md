@@ -147,10 +147,15 @@ Other figure exactly as in Alpha (Alpha's open question T10 is Alpha's to answer
 - [x] 4. Seed in Alpha's model (attendance ids `<man>_<date>`, no site on wage payments) + team,
        helpers, pay-backs, split days, no-site days, job-price men, products/counts/moves/return,
        one-amount bill, edited + deleted income, loose payment. seed.test.ts 55/55.
-- [ ] 5. Checks into verify (esbuild scripts + vitest); `npm run verify` green.
-- [ ] 6. Page-by-page walk at 375 and 1280 (table below), fix what is broken; inventory compare.
-- [ ] 7. Write back: upgrades.json, CLAUDE.md Capabilities, WORKLOG, Client projects/CLAUDE.md row,
-       DECISIONS.md, UPGRADES status lines; commit.
+- [x] 5. Checks into verify: Alpha's nine pure-function checks (labour sheet, shop ledger, site cost,
+       site labour, split day, wage split, materials, paying what is owed, receipt) as `npm run
+       test:checks`; `rebrand.cjs --check` now also refuses Alpha's / Green Valley's / JB's identity.
+       `npm run verify` exit 0 (29 Nov): tsc, lint, build, scan clean, brand clean, 72 vitest
+       (17 schedule + 55 seed), 9 checks ALL PASSED (386 PASS lines, 0 FAIL).
+- [x] 6. Page-by-page walk at 375 and 1280 (table below) + `scripts/demo-walk.cjs` (clicks the new
+       features on the real screens) ALL PASSED at both widths; inventory compared (below).
+- [x] 7. Write back: upgrades.json (nothing owed), CLAUDE.md, WORKLOG, Client projects/CLAUDE.md row,
+       DECISIONS.md, UPGRADES / CHECKLIST lines; Deepthi's sync:demo refuses to run; commit.
 
 ### Sample data the seed must show (invented)
 
@@ -170,7 +175,62 @@ Other figure exactly as in Alpha (Alpha's open question T10 is Alpha's to answer
 - Everything already in the demo: 7 projects incl. delayed + handed over, leads, 11 quotations,
   4 agreements, schedule, case studies, supervisor cash, shops with overdue bills.
 
-## Page-by-page check (filled in at step 6)
+## Page-by-page check (filled in at step 6, 29 Nov 2026 - a Sunday, so nobody is marked "today")
+
+Method: `scripts/redesign-shots.cjs` on every route at 375 and 1280 px (screenshot, anything past the
+right edge, text under 13 px on a phone, console errors), then `scripts/demo-walk.cjs` clicking the
+new features. "OK" = no sideways scroll, no small text, no console error.
 
 | Page | 375 px | 1280 px | Numbers seen | Fixed / open |
 |---|---|---|---|---|
+| Home `/` | OK | OK | Sites 3 running · 16 not marked today · Saturday ₹9,04,245 to pay; Sales group icons | - |
+| Overview `/overview` | OK | OK | New Leads tile, Add New Lead / Create Quotation | Money In and Overall Contract Value now open their breakdowns (Contract Value opened Purchases - same in Alpha) |
+| Sites `/projects` | OK | OK | each card "N% done" bar | - |
+| Site Overview | OK | OK | Cash in hand ₹11,45,646 = received ₹25,75,000 − paid out ₹14,29,354; still to pay ₹3,24,095 (wages ₹625, shop bills ₹2,42,870, contractors ₹80,000, pay back ₹600); was ₹37,50,000 | 6th tab read "Contra…" on a phone - tab bar now edge to edge, all six fit |
+| Site Schedule tab (Schedule / Stages / Plans) | OK | OK | forecast handover 10 Feb 2027, 21 critical activities, 66% complete | Gantt "Today" label was 9 px - raised |
+| Site Money / Labour / Materials / Contractors tabs | OK | OK | Labour: 5 people, 30⅔ days, wages ₹34,559, ₹625 unpaid | - |
+| Man at a site, Other page, money in/out/bills lists, materials history | OK | OK | - | - |
+| Handed-over villa, Materials | OK | OK | "Not used at the end of this job ₹5,440" (80 sq ft × ₹68) | - |
+| Contractor's job page | OK | OK | - | - |
+| Attendance | OK | OK | Not marked 16 / Marked 0 → mark one Present → 15 / 1 → Undo → 16 | - |
+| Wages Owed | OK | OK | total ₹15,525 = wages ₹9,125 + to pay back ₹6,400; "3 days of wages have no site" | - |
+| Pay sheet, Kannan's team (pay-backs only) | OK | OK | opens; Dr. Jose ₹3,900 + Sunrise ₹650 = ₹4,550 | - |
+| Days with no site | OK | OK | Hindi Babu 3 days → Put all on Dr. Jose → 0 left | - |
+| Saturday + full lists | OK | OK | - | - |
+| Workforce, a person | OK | OK | - | - |
+| Purchases, Shops, a shop | OK | OK | - | - |
+| To Pay Back | OK | OK | printer ink ₹1,250 → Move to Payments → "1 entry (₹1,250) moved", now in Payments | - |
+| Products, company store | OK | OK | 40 sq ft vitrified tiles in the store | - |
+| Payments, income, expense pages, breakdowns | OK | OK | Raja's ₹5,700 = Ramesh ₹1,150 + Dr. Jose ₹2,500 + Beena ₹2,050; edited income "was ₹6,50,000"; deleted income with reason; loose ₹10,000 offers "Count it against what is owed" | - |
+| Customers, a customer | OK | OK | sites, payments, quotations, agreements - 5 each + View all | merged page |
+| Leads | OK | OK | five columns | title moved into the top bar |
+| Quotations (4 levels), builder | OK | OK | TB/Q/2026/0001 · version 2 of 2, live preview builds | opened from a link it showed "Not linked to a customer" and Save would have unlinked it - fixed (also in agreements) |
+| Agreements, agreement builder | OK | OK | - | titles into the top bar |
+| Case studies | OK | OK | 2 published | - |
+| Reports: money, progress, labour sheet, saved | OK | OK | labour sheet: Joseph's Wednesday "RR3 ⅓ DJCB ⅓ SG ⅓", adv 2,000 | - |
+| Settings | OK | OK | signature + "when to print it" kept | - |
+| Supervisor view, shared progress link | OK | OK | - | - |
+
+Not checked on a real phone (only emulated 375 px): the WhatsApp share sheet attaching the PDF.
+Not done: PDFs read back by eye this time (the receipt PDF is read by `npm run test:receipt`).
+
+## Inventory compared with before (`node scripts/redesign-inventory.cjs`, 29 Nov)
+
+Before 1 test id / 37 links / 1,071 texts; now 232 / 40 / 5,357. 138 old items no longer appear word
+for word (`artifacts/redesign/inventory-compare.txt`). All are deliberate, by group:
+- **Replaced by the upgrade that changed them:** the old receipt template (17: no contract value or
+  balance on a receipt); "Only the people put on this site", "nobody put him on this site" and the
+  site's "People working at this site" list (21: attendance is the record); "Against project" /
+  "-- Not specific --" (26); "Remaining Balance" (17); the offline-error box (22, now "could not be
+  loaded" + Try again); Correct / Delete buttons on expense rows (15/17: the row opens the expense,
+  which has Edit / Delete); From Date / To Date / Clear Filters (the period and money filters).
+- **Same thing, Alpha's words:** Projects → Sites, Finances → Money, Settlements → Saturday,
+  Profitability → Profit (budget, paid + still to pay, budget left), Pending Amount → Still to
+  collect, Total Amount Collected → Money In (Income), Trade / Skill → line of work, Leads Pipeline
+  → Leads · Pipeline, Share Case Study → Share case study, Daily Entry / History → Mark the day /
+  History.
+- **Still there, checked:** CSV export (money report), the summary by line of work and the PDF on the
+  labour sheet, search on customers / sites / workforce, shop links from Saturday.
+- **Dropped on purpose:** the old Money screen's Contracted Value / Cash Position tiles (Alpha's
+  Money screen is one list where every entry opens); their breakdown pages stay and the Overview's
+  figures now open them. Typed "Progress (%)" on a new site: progress comes from its stages.

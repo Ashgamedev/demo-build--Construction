@@ -4,6 +4,7 @@ import { useAgreementStore } from '../../store/agreementStore';
 import { useCompanySettingsStore } from '../../store/companySettingsStore';
 import { useEffect } from 'react';
 import { Plus, Trash2, FileText } from 'lucide-react';
+import { PageTitle } from '../../ui';
 import { format } from 'date-fns';
 
 function AgreementList() {
@@ -50,8 +51,8 @@ function AgreementList() {
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center">
-        <h1 className="text-2xl font-semibold text-gray-900">Agreements</h1>
+      <PageTitle title="Agreements" />
+      <div className="flex justify-end items-center">
         <div className="flex flex-wrap gap-2">
           <button
             onClick={handleNewLetterpad}

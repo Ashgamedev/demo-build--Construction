@@ -1,6 +1,7 @@
 import { DEFAULT_COMPANY_NAME } from '../../lib/companyDefaults';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { PageTitle } from '../../ui';
 import {
   Globe, Share2, Copy, CheckCircle, ExternalLink, Search,
   ImageOff, Loader2, ArrowRight
@@ -51,11 +52,11 @@ export function CaseStudies() {
   );
 
   return (
-    <div className="p-4 sm:p-6 max-w-7xl mx-auto">
+    <div className="max-w-7xl mx-auto">
+      <PageTitle title="Case Studies" />
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Case Studies</h1>
-          <p className="text-sm text-gray-500 mt-1">
+          <p className="text-sm text-gray-500">
             Your best work, published to the website and ready to share with prospects.
           </p>
         </div>

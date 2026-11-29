@@ -55,6 +55,22 @@ export default {
         },
         // The logo's amber - highlights only (open menu item, badges, the Work done bar is accent).
         highlight: '#f2a33a',
+        // Tailwind's `blue` re-pointed at the demo's navy-blue. Only the demo's OWN pages
+        // (quotations, agreements, leads, case studies, plans) use blue-*; Alpha's screens use
+        // the roles below. So their bg-blue-600 buttons come out in the demo's button colour
+        // with no edit to those pages (checked 29 Nov 2026: no other file uses blue-*).
+        blue: {
+          50: '#edf4fa',
+          100: '#d6e6f3',
+          200: '#b3cfe6',
+          300: '#86b0d4',
+          400: '#4a86b8',
+          500: '#2a6ca3',
+          600: '#1d5d93',
+          700: '#184d7a',
+          800: '#133d61',
+          900: '#0d2a44',
+        },
         // The redesign's roles (Green Valley REDESIGN-PLAN.md section 2), in the demo's colours.
         bar: '#12324f', //            top bar, side menu, chosen chip / segment
         accent: {

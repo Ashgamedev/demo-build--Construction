@@ -1,5 +1,5 @@
 {
-  "name": "deepthi-construction-crm",
+  "name": "thiran-builders-demo",
   "private": true,
   "version": "0.0.0",
   "type": "module",
@@ -9,11 +9,23 @@
     "lint": "eslint . --ext ts,tsx --report-unused-disable-directives --max-warnings 0",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "verify": "npm run typecheck && npm run lint && npm run build && npm run verify:scan && npm run verify:brand && npm run test",
+    "verify": "npm run typecheck && npm run lint && npm run build && npm run verify:scan && npm run verify:brand && npm run test && npm run test:checks",
     "verify:scan": "node \"../_core/scan.cjs\"",
     "verify:brand": "node rebrand.cjs --check",
     "test": "vitest run src/lib/cpm.test.ts src/demo/seed.test.ts",
-    "rebrand": "node rebrand.cjs"
+    "rebrand": "node rebrand.cjs",
+    "test:checks": "npm run test:labour && npm run test:vendor && npm run test:sitecost && npm run test:sitelabour && npm run test:splitday && npm run test:wagesplit && npm run test:materials && npm run test:owed && npm run test:receipt",
+    "test:labour": "node scripts/check-labour-sheet.cjs",
+    "test:vendor": "node scripts/check-vendor-ledger.cjs",
+    "test:sitecost": "node scripts/check-site-cost.cjs",
+    "test:sitelabour": "node scripts/check-site-labour.cjs",
+    "test:splitday": "node scripts/check-split-day.cjs",
+    "test:wagesplit": "node scripts/check-wage-split.cjs",
+    "test:materials": "node scripts/check-site-materials.cjs",
+    "test:owed": "node scripts/check-paying-owed.cjs",
+    "test:receipt": "node scripts/check-receipt.cjs",
+    "shots": "node scripts/redesign-shots.cjs .",
+    "inventory": "node scripts/redesign-inventory.cjs"
   },
   "dependencies": {
     "@hello-pangea/dnd": "^18.0.1",

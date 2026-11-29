@@ -38,8 +38,15 @@ const REPLACE = [
   ["prefix: 'DC/Q'", "prefix: 'TB/Q'"],
 ];
 
-/** Real client details that must never reach the demo's screens or paper. */
-const FORBIDDEN = [/Vetturnimadam/, /9003676384/, /9543676384/, /DEEPTHI/, /'Deepthi Construction'/];
+/** Real client details that must never reach the demo's screens or paper.
+ *  Since 29 Nov 2026 the demo's shared screens come from Alpha Engineering (a real,
+ *  live client), so its name, logo, colours and dev login are refused too. Comments
+ *  naming Alpha as the reference copy are fine - only these exact forms are refused. */
+const FORBIDDEN = [
+  /Vetturnimadam/, /9003676384/, /9543676384/, /DEEPTHI/, /'Deepthi Construction'/,
+  /'Alpha Engineering'/, /ALPHA ENGINEERING'/, /alpha-logo/, /owner@alpha/, /#07234[bB]/, /#0[eE]70[cC]7/,
+  /'Green Valley Interiors'/, /'JB Builders'/, /theodarvijay/,
+];
 
 const walk = (dir) =>
   fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {

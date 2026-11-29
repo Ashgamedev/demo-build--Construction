@@ -1,12 +1,16 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQuotationStore } from '../../store/quotationStore';
+import { doc, getDoc } from 'firebase/firestore';
+import { db } from '../../lib/firebase';
+import type { Quotation } from '../../types';
 import { useCustomerStore } from '../../store/customerStore';
 import { useProjectStore } from '../../store/projectStore';
 import { NONE, quotationPath, toDateValue } from '../../lib/quotationTree';
 import { useCompanySettingsStore } from '../../store/companySettingsStore';
 import { QuotationType, QuotationVersion, LabourQuotationItem, LabourScopeItem, FullSpecItem, MeasurementGroup, MeasurementItem, MeasurementDimension, MeasurementColumn, FreeformColumn, FreeformRow, PaymentScheduleLine } from '../../types';
-import { Save, ArrowLeft, Download, Languages, Loader2, CopyPlus, History } from 'lucide-react';
+import { Save, Download, Languages, Loader2, CopyPlus, History } from 'lucide-react';
+import { PageTitle } from '../../ui';
 import { translateTexts } from '../../utils/translateService';
 import { QuotationPDF } from '../../components/pdf/QuotationPDF';
 import { LivePdfPreview } from '../../components/pdf/LivePdfPreview';
@@ -281,7 +285,16 @@ export function QuotationBuilder() {
       await fetchVersions(id);
       if (cancelled) return;
 
-      const family = useQuotationStore.getState().quotations.find(q => q.id === id);
+      // The family (customer, project, number) from the list if it has arrived, else read
+      // it directly. Opened from a link or after a reload, the list had not arrived yet: the
+      // form showed "Not linked to a customer" and Save would have unlinked the quotation
+      // from its customer and project (found in the demo 29 Nov 2026; same code in Deepthi).
+      let family: Quotation | undefined = useQuotationStore.getState().quotations.find(q => q.id === id);
+      if (!family) {
+        const snap = await getDoc(doc(db, 'quotations', id));
+        if (cancelled) return;
+        if (snap.exists()) family = { id: snap.id, ...snap.data() } as Quotation;
+      }
       const versions = useQuotationStore.getState().versions[id] || [];
       const latest = versions.find(x => x.id === family?.currentVersionId) || versions[0];
       const v = (versionParam && versions.find(x => x.id === versionParam)) || latest;
@@ -606,17 +619,14 @@ export function QuotationBuilder() {
       {/* Title on its own row so the buttons below have room to wrap on a phone.
           On a phone the row that follows collapses everything to icons + a wide
           Save, which stays reachable without horizontal scrolling. */}
-      <div className="flex items-center gap-3">
-        <button onClick={() => navigate(listPath)} className="text-gray-500 hover:text-gray-700 shrink-0" title="Back to this quotation's list">
-          <ArrowLeft className="w-6 h-6" />
-        </button>
-        <h1 className="text-xl sm:text-2xl font-semibold text-gray-900 truncate">
-          {id ? (viewingOld ? 'Earlier version' : 'Edit Quotation') : 'New Quotation'}
-          {id && quotationNumber && (
-            <span className="ml-2 text-base font-normal text-gray-500">{quotationNumber} · version {versionNumber}{versionCount > 1 ? ` of ${versionCount}` : ''}</span>
-          )}
-        </h1>
-      </div>
+      {/* The title, the number and Back sit in the top bar (UPGRADES 23); wide, so the
+          form and the live preview keep their room (UPGRADES 9). */}
+      <PageTitle
+        wide
+        title={id ? (viewingOld ? 'Earlier version' : 'Edit Quotation') : 'New Quotation'}
+        subtitle={id && quotationNumber ? `${quotationNumber} · version ${versionNumber}${versionCount > 1 ? ` of ${versionCount}` : ''}` : undefined}
+        backTo={listPath}
+      />
 
       {viewingOld && (
         <div className="flex flex-col sm:flex-row sm:items-center gap-2 bg-amber-50 border border-amber-200 text-amber-900 rounded-md p-3 text-sm">

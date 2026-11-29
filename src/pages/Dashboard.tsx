@@ -44,7 +44,8 @@ export function Dashboard() {
       <PageTitle title="Overview" subtitle="Dashboard" backTo="/" />
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        <Link to="/finance" className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 flex items-center hover:shadow-md transition-shadow">
+        {/* DEMO: each figure opens the records it is made of ("where did that come from"). */}
+        <Link to="/finance/breakdown/collected" className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 flex items-center hover:shadow-md transition-shadow" data-testid="overview-money-in">
           <div className="p-4 bg-green-50 text-green-600 rounded-full mr-4"><IndianRupee className="w-6 h-6" /></div>
           <div>
             <p className="text-sm font-medium text-gray-500">Money In (Income)</p>
@@ -86,7 +87,7 @@ export function Dashboard() {
           </div>
         </Link>
 
-        <Link to="/purchases" className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 flex items-center hover:shadow-md transition-shadow">
+        <Link to="/finance/breakdown/contracted" className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 flex items-center hover:shadow-md transition-shadow" data-testid="overview-contract-value">
           <div className="p-4 bg-navy-50 text-navy-600 rounded-full mr-4"><Briefcase className="w-6 h-6" /></div>
           <div>
             <p className="text-sm font-medium text-gray-500">Overall Contract Value</p>

@@ -222,7 +222,7 @@ export function ProjectDetails() {
       <Tabs
         fit
         label="Site sections"
-        className="-mt-1 mb-4 bg-white sm:mb-6 sm:rounded-t-xl"
+        className="-mx-4 -mt-1 mb-4 bg-white sm:mx-0 sm:mb-6 sm:rounded-t-xl"
         value={activeTab}
         onChange={setActiveTab}
         options={[

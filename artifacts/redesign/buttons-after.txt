@@ -1,0 +1,57 @@
+pages/Agreements/Builder.tsx: { if (confirmedContractValue Next → | Add Stage | …); }} className="text-red-400 hover:text-red-600" >
+pages/Agreements/index.tsx: New Letter-pad Agreement | navigate(`/agreements/$…/edit`)}>Edit / View | handleDelete(agreement.id)} title="Delete Agreement">
+pages/Attendance/AttendanceDashboard.tsx: Labour records | Undo | … Record Advance
+pages/Attendance/PersonBreakdown.tsx: Open this payment
+pages/Attendance/WageCalculator.tsx: some days have no amount | setView('all')} className=…`} > All time | setView('week')} className=…`} > By week | … Record Payment
+pages/CaseStudies/index.tsx: setFilter(c)} className=…`} > …
+pages/Customers/CustomerDetails.tsx: … … · ₹… · …% done | View all … sites | … Deleted…` : ''} ) : ( ₹… ……` : ''}…` : ''} )} | View all … payments | … … | View all … by site | … … …` : ''} … )} … : null} … | View all … agreements
+pages/Customers/CustomerList.tsx: … … … } | View Profile
+pages/Customers/CustomerModal.tsx: Cancel
+pages/Dashboard.tsx: Money In (Income) ₹… | Saturday — what we owe Open the settle-up | New Leads … | Active Sites … | Overall Contract Value ₹… | Add New Lead | Create Quotation | Record Expense | Add Purchase | Record Income | Saturday Screen
+pages/Finance/AddPaymentModal.tsx: Done | Split into parts | Add another part | Cancel
+pages/Finance/Breakdown.tsx: … … outstanding ₹… | Money collected … payments from customers +₹… | Money spent … expenses recorded −₹… | Pending to Pay
+pages/Finance/EditIncomeModal.tsx: setMode(m)} className=…`}> … | Cancel
+pages/Finance/ExpenseModal.tsx: setPayeeType(value)} disabled=… className=…`} > … | …} className=…`} > … … … owed } | Cancel
+pages/Finance/FinanceDashboard.tsx: What we owe Open Saturday | setType(t)} className=…`}>…
+pages/Finance/PaymentDetails.tsx: Download
+pages/Home.tsx: … … …
+pages/Login.tsx: Try again
+pages/PayBacks/index.tsx: See them in Payments | open the expense | … Move … to Payments | … …
+pages/Products/ProductModal.tsx: Cancel
+pages/Projects/ContractorDashboard.tsx: Save Activity | Save Payment
+pages/Projects/PlansIdeasTab.tsx: …} className="text-gray-400 hover:text-red-500">
+pages/Projects/ProjectContractorsTab.tsx: Confirm Assignment
+pages/Projects/ProjectDetails.tsx: Mark attendance | View full list (…)
+pages/Projects/ProjectList.tsx: openEditModal(project)} aria-label=… title="Edit Site" >
+pages/Projects/ProjectModal.tsx: Cancel
+pages/Projects/ProjectStagesTab.tsx: Share progress | Save
+pages/Projects/schedule/ActivityEditor.tsx: Cancel
+pages/Projects/schedule/ScheduleTab.tsx: Add the first activity
+pages/Projects/SiteLabourPerson.tsx: … … of … | All sites | View full list (…)
+pages/Projects/SiteLabourTab.tsx: Mark attendance for … | setSort((s) => (…))} className=…`} > … … | setView(k)} data-testid=… className=…`} > … | … … · …… 0 ? 'text-orange-700' : 'text-green-700'}`}>… … | … … 0 ? 'text-orange-700' : 'text-green-700'}`}>… … | … …… … …
+pages/Projects/SiteOtherCosts.tsx: setKind(p.kind)} className=…`}> … …
+pages/Projects/SiteShopSpend.tsx: … more shops · ` : ''}View full list (… …)
+pages/Purchases/PaymentModal.tsx: Cancel | … Record Payment
+pages/Purchases/PayShopModal.tsx: Cancel | … Pay …
+pages/Purchases/PurchaseModal.tsx: Close | setSettlement(value)} className=…`} > … … | Cancel | … …
+pages/Purchases/ReturnModal.tsx: Cancel | … Record the return
+pages/Quotations/Builder.tsx: setLanguage('en')} className=…`} > EN | setLanguage('ta')} className=…`} > TA … | setMobileView('editor')} > Editor | setMobileView('preview')} > Live Preview
+pages/Quotations/QuotationTree.tsx: … … … } … } | … … | customer page | project page | Back to … | Version … … … … …
+pages/Reports/FinanceReport.tsx: Export sheet
+pages/Reports/LabourWeek.tsx: … PDF for the owner
+pages/Reports/SavedReports.tsx: Print / Save as PDF
+pages/Settlements/index.tsx: Pay wages | View full list — all … people | Pay a shop | View full list — all … bills | View full list — all … contracts
+pages/UiGallery.tsx: Save | Cancel | Text | Delete | Saving | setSheet(true)}>Open a sheet | setSheet(false)}>Cancel | setSheet(false)}>Save
+pages/Vendors/VendorDetail.tsx: Back to Shops &amp; Suppliers | setPaying(true)} disabled={live.outstanding Pay this shop | Print statement | setTab(key)} className=…`} > … (…)
+pages/Vendors/VendorModal.tsx: Cancel
+pages/Workforce/SupervisorAccessPanel.tsx: toggleSite(p)} aria-pressed=… className=…`} > ……
+pages/Workforce/WorkforceModal.tsx: setPayBasis('daily')} className=…`} > Per day worked | Cancel | … …
+components/FreeformTableEditor.tsx: Auto-fit widths | Reset
+components/MoneyFilters.tsx: setType('all')}>All money | setType('income')}>Income only | setType('expense')}>Expense only | applyPreset(p)}> …
+components/PeriodFilter.tsx: onChange(…)} aria-pressed=… data-testid=… className=…`} > …
+components/PublishToWebsiteModal.tsx: Share on WhatsApp | … … | Unpublish | Cancel
+components/SiteFilter.tsx: pick('all')}>All sites | pick(id)}> … | …} className="text-gray-400 hover:text-gray-600 ml-1">
+components/SiteMaterials.tsx: Add them to Products | View full list (…) | Cancel | … Save the count | … Move it
+components/VoidButton.tsx: … Delete
+app/BarButtons.tsx: Mark all read | Sign out
+app/Frame.tsx: Mark attendance | Sign out

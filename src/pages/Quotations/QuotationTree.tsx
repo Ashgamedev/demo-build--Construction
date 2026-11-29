@@ -11,6 +11,7 @@
  */
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import { PageTitle } from '../../ui';
 import { format } from 'date-fns';
 import {
   AlertTriangle, ChevronRight, FileText, FolderOpen, Layers, Plus, Search, Trash2, User,
@@ -171,7 +172,7 @@ export function QuotationHome() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
         <div>
-          <h1 className="text-2xl font-semibold text-gray-900">Quotations</h1>
+          <PageTitle title="Quotations" />
           <p className="text-sm text-gray-500">Pick a customer to see his projects and every quotation made for him.</p>
         </div>
         <NewButton to="/quotations/new" />
@@ -278,7 +279,7 @@ export function CustomerQuotations() {
       <Breadcrumb items={[{ label: 'Quotations', to: '/quotations' }, { label: name }]} />
       <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
         <div>
-          <h1 className="text-2xl font-semibold text-gray-900">{name}</h1>
+          <PageTitle title={name} subtitle="Quotations" backTo="/quotations" />
           <p className="text-sm text-gray-500">
             {plural(mine.length, 'quotation')} in all
             {customer && <> · <Link to={`/customers/${customer.id}`} className="text-blue-600 hover:underline">customer page</Link></>}
@@ -354,7 +355,7 @@ export function ProjectQuotations() {
       ]} />
       <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
         <div>
-          <h1 className="text-2xl font-semibold text-gray-900">{projectName}</h1>
+          <PageTitle title={projectName} subtitle={customerName} backTo={quotationPath(customerId)} />
           <p className="text-sm text-gray-500">
             {customerName} · {plural(here.length, 'quotation')}
             {project && <> · <Link to={`/projects/${project.id}`} className="text-blue-600 hover:underline">project page</Link></>}
@@ -463,7 +464,7 @@ export function TypeQuotations() {
       ]} />
       <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
         <div>
-          <h1 className="text-2xl font-semibold text-gray-900">{TYPE_LABEL[qType] || type}</h1>
+          <PageTitle title={TYPE_LABEL[qType] || type} subtitle={customerName + ' · ' + projectName} backTo={quotationPath(customerId, projectId)} />
           <p className="text-sm text-gray-500">{customerName} · {projectName}</p>
         </div>
         <NewButton to={newQuotationPath(customerId, projectId, qType)} label={`New ${(TYPE_LABEL[qType] || 'quotation').toLowerCase()}`} />

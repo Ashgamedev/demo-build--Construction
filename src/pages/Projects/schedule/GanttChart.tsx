@@ -155,7 +155,7 @@ export function GanttChart({
             className="absolute top-0 z-10 border-l-2 border-amber-500/70"
             style={{ left: todayX, height: bodyHeight }}
           >
-            <span className="absolute -top-[18px] -translate-x-1/2 rounded bg-amber-500 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-white">
+            <span className="absolute -top-[18px] -translate-x-1/2 rounded bg-amber-500 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
               Today
             </span>
           </div>
