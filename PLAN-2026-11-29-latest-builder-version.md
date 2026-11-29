@@ -175,6 +175,14 @@ Other figure exactly as in Alpha (Alpha's open question T10 is Alpha's to answer
 - Everything already in the demo: 7 projects incl. delayed + handed over, leads, 11 quotations,
   4 agreements, schedule, case studies, supervisor cash, shops with overdue bills.
 
+## Published (29 Nov 2026, on Ashwath's "Publish after finishing it.")
+
+`npm run verify` exit 0 (377 PASS lines, 0 FAIL) → `main` fast-forwarded to `34588f5` and pushed →
+Vercel rebuilt https://demo-build-construction.vercel.app by itself: all six live files (index.html, the
+css and four js files) byte-identical to the verified local build; `scripts/demo-walk.cjs` against the
+live address ALL PASSED at 375 px (deep links opened straight from the address bar work). The built site
+carries no real client's name (checked: "Alpha Engineering", Deepthi, Green Valley, JB, Real View - 0).
+
 ## Page-by-page check (filled in at step 6, 29 Nov 2026 - a Sunday, so nobody is marked "today")
 
 Method: `scripts/redesign-shots.cjs` on every route at 375 and 1280 px (screenshot, anything past the

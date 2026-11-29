@@ -3,8 +3,10 @@
 ## STATUS
 READY
 Last run: 2026-11-29 · Session: side session from Alpha Engineering. The demo is on the latest
-builder version (every shared upgrade, nothing owed), branch `claude/latest-builder-version`,
-committed, NOT pushed, NOT merged to main, NOT deployed - each needs Ashwath's yes on the content.
+builder version (every shared upgrade, nothing owed). **PUBLISHED 29 Nov 2026 on Ashwath's "Publish
+after finishing it."**: `claude/latest-builder-version` fast-forwarded into `main` and pushed to
+GitHub (`main` = `34588f5`, the branch pushed too); `npm run verify` exit 0 just before. The public
+copy is https://demo-build-construction.vercel.app (Vercel, built from this repo).
 Plan, page-by-page check and inventory: `PLAN-2026-11-29-latest-builder-version.md`.
 
 ## THE GOAL
@@ -13,10 +15,9 @@ screen, so Ashwath can demo it at a door, record tutorial videos and make screen
 without typing anything first. Invented brand and data only; nothing from a real client.
 
 ## NEXT
-1. Wait for Ashwath to open it and test (`npm run dev`, see CLAUDE.md). Then, on his yes: merge the
-   branch into `main` and push to `Ashgamedev/demo-build--Construction`.
-2. On his say-so only: put the demo on a public address (the old notes mention Vercel; nothing is
-   deployed today).
+1. Wait for Ashwath's feedback after he tests it (locally `npm run dev`, or the public address above).
+2. The next builder upgrade arrives through the session-start "still owes" list - merge it in, verify,
+   and publish only on his yes on the content (push to `main`).
 
 ## IN PROGRESS
 <none>
@@ -50,6 +51,7 @@ without typing anything first. Invented brand and data only; nothing from a real
   nobody worked broke apart in the labour PDF's narrow column; a man's row was cut across a page;
   quotation / agreement letterhead still in Deepthi's blues. The two labour-PDF fixes and the Overview
   link are registered as **UPGRADES 27** for every builder (reference copy: this folder).
+- [2026-11-29] **Published** on Ashwath's "Publish after finishing it.": main = `34588f5` on GitHub; the public copy https://demo-build-construction.vercel.app rebuilt by itself, 6 live files byte-identical, walk-through ALL PASSED on the live address.
 - [2026-11-29] Deepthi's `scripts/sync-demo.cjs` refuses to run (edited in Deepthi's folder, NOT
   committed there - that repo had other people's uncommitted changes).
 - [2026-10-31] Synced every Deepthi change since 8 Oct (labour grid Sun-Sat, pay a shop oldest

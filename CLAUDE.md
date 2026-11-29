@@ -2,6 +2,10 @@
 
 **Not a client project. Not deployed to any client. No backend.**
 
+**Public copy:** https://demo-build-construction.vercel.app — Vercel rebuilds it from GitHub `main`
+by itself (seen 29 Nov 2026: the push of `34588f5` was live, byte-identical to the local build, about
+two minutes later). So **pushing to `main` publishes the demo** — only on Ashwath's yes on the content.
+
 **Repo:** https://github.com/Ashgamedev/demo-build--Construction (branch `main`).
 This folder is a git repo in its own right - it is deliberately NOT a branch of the client
 project, so a demo can never be deployed to a client or reach client data.
