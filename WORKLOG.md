@@ -45,6 +45,11 @@ without typing anything first. Invented brand and data only; nothing from a real
   **the quotation builder opened from a link showed "Not linked to a customer" and Save would have
   unlinked it** (same read in `agreementStore`) - fixed, and the same code is in Deepthi (LIVE),
   M P and Jimmy (checklist P18).
+- [2026-11-29] PDFs downloaded from the running demo and read by eye (receipt, corrected receipt,
+  labour sheet, shop statement, quotation, agreement) - figures in the plan. Fixed: an advance on a day
+  nobody worked broke apart in the labour PDF's narrow column; a man's row was cut across a page;
+  quotation / agreement letterhead still in Deepthi's blues. The two labour-PDF fixes and the Overview
+  link are registered as **UPGRADES 27** for every builder (reference copy: this folder).
 - [2026-11-29] Deepthi's `scripts/sync-demo.cjs` refuses to run (edited in Deepthi's folder, NOT
   committed there - that repo had other people's uncommitted changes).
 - [2026-10-31] Synced every Deepthi change since 8 Oct (labour grid Sun-Sat, pay a shop oldest

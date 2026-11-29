@@ -1,7 +1,7 @@
 {
   "_comment": "Shared upgrades this folder has. Read by ../_core/upgrades-owed.cjs, which prints what is still owed at the start of every session. When you port an upgrade, add its number to \"done\" in the same turn. Registry: ../_core/upgrades-registry.json; recipes: ../_core/UPGRADES.md.",
   "kind": "builder",
-  "done": [1, 2, 3, 4, 5, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26],
+  "done": [1, 2, 3, 4, 5, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27],
   "notApplicable": {
     "6": "Stickers are for shop systems (tile counters); the builder demo has no sticker module. Agreed by Ashwath 29 Nov 2026.",
     "7": "Keeping several trading names apart on paperwork is for a client with more than one brand; the demo has one invented brand. Agreed by Ashwath 29 Nov 2026."

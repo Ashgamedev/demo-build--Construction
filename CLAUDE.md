@@ -146,7 +146,7 @@ app saves it, so Undo / Remove work on seeded days; wage payments carry no site)
 - **A day split three ways**: Joseph's Wednesdays, ⅓ each at three sites.
 - **Days with no site**: Hindi Babu's first three days (the "Days with no site" page and the
   warning on Wages Owed); Priya (office, monthly) marked with no site - allowed, not listed.
-- **A head with only pay-backs**: Kannan Transports and his driver Velu (₹2,400 + ₹1,500 + ₹650).
+- **A head with only pay-backs**: Kannan K (lorry and material agent) and his driver Velu (₹2,400 + ₹1,500 + ₹650).
 - **A company expense typed in as a pay-back**: Priya's printer ink ₹1,250 (Move to Payments).
 - **Job-price contractors marked present with their men**: Kumar (electrical) at the godown,
   Stephen (plumbing) at the clinic - never a wage.

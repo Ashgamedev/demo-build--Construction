@@ -212,7 +212,18 @@ new features. "OK" = no sideways scroll, no small text, no console error.
 | Supervisor view, shared progress link | OK | OK | - | - |
 
 Not checked on a real phone (only emulated 375 px): the WhatsApp share sheet attaching the PDF.
-Not done: PDFs read back by eye this time (the receipt PDF is read by `npm run test:receipt`).
+
+**PDFs, downloaded from the running demo and read by eye (29 Nov, later the same day):**
+- Receipt TB/R/2026/0026: Thiran logo, navy, amber rule; no contract value, no balance; earlier payments
+  ₹1,50,000 + ₹7,50,000 + "3 earlier payments ₹13,25,000" + this ₹3,50,000 = total received ₹25,75,000.
+- Corrected income's receipt TB/R/2026/0024 prints the corrected ₹6,00,000; total ₹24,60,000.
+- Labour sheet (6 pages, landscape): labour ₹39,600 + other costs ₹7,550 = ₹47,150; Joseph's ⅓ + ⅓ + ⅓;
+  Saravanan's team ₹22,025 vs ₹22,250 paid = ₹225 paid ahead. **Fixed:** an advance on a day nobody
+  worked printed "ad / v 1 / ,00 / 0" in a 7mm column; a man's row was cut across a page (UPGRADES 27).
+- Shop statement, Ganapathy Steels: ₹1,22,400 + ₹1,63,300 + ₹45,700 + ₹81,000 = ₹4,12,400, running balance right.
+- Quotation TB/Q/2026/0004 (Rev 3) and the agreement (₹37,50,000; schedule adds up to it): **fixed** the
+  letterhead's leftover Deepthi blues (name now navy, rule amber, like the receipt).
+- "Kannan Transports's team" read badly - the invented name is now "Kannan K".
 
 ## Inventory compared with before (`node scripts/redesign-inventory.cjs`, 29 Nov)
 

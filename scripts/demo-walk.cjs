@@ -69,9 +69,9 @@ const STEPS = {
     const before = await text(page);
     check('Wages Owed total = wages + to pay back', /wages ₹[\d,]+ \+ to pay back ₹[\d,]+/.test(before), find(before, /(wages ₹[\d,]+ \+ to pay back ₹[\d,]+)/));
     check('the "days with no site" warning shows', /days? of wages have no site/.test(before));
-    await click(page, /Pay Kannan Transports ₹/);
+    await click(page, /Pay Kannan K ₹/);
     const t = await text(page);
-    check('Kannan\'s Pay sheet opened (no crash)', /Pay Kannan Transports/.test(t) && /To pay back/.test(t) && !/could not be shown/i.test(t));
+    check('Kannan\'s Pay sheet opened (no crash)', /Pay Kannan K/.test(t) && /To pay back/.test(t) && !/could not be shown/i.test(t));
     check('"Where this money goes" lists the sites it was spent at', /Where this money goes/.test(t), find(t, /Where this money goes\n([\s\S]{0,120})/));
     check('nothing past the right edge', (await pastEdge(page)).length === 0, await pastEdge(page));
     await shot(page, 'kannan-pay-sheet');

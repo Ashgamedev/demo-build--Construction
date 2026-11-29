@@ -134,7 +134,7 @@ const workforce: Rec[] = [
   { id: W.mani, name: 'Mani T', phone: '95008 73341', type: 'Subcontractor', trade: 'Painting', categoryId: CAT.painting, payBasis: 'contract', joined: -640 },
   // A material agent who sends lorries: no days of his own, only money he and his
   // driver spent for us (To Pay Back). His Pay sheet must still open (UPGRADES 24).
-  { id: W.kannan, name: 'Kannan Transports', phone: '94422 61873', type: 'Contractor', trade: 'Lorry & material agent', categoryId: CAT.transport, joined: -200 },
+  { id: W.kannan, name: 'Kannan K', phone: '94422 61873', type: 'Contractor', trade: 'Lorry & material agent', categoryId: CAT.transport, joined: -200 },
   { id: W.velu, name: 'Velu (driver)', phone: '90437 15528', type: 'Contractor', trade: 'Lorry driver', categoryId: CAT.transport, worksUnderId: W.kannan, joined: -200 },
 ];
 const wfName = (id: string) => workforce.find((w) => w.id === id)!.name as string;

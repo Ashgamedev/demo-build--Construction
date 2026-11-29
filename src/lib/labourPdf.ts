@@ -131,13 +131,17 @@ export function buildLabourPdf(params: {
   }
 
   let y = 39;
+  // A day nobody worked gets a thin column - UNLESS cash was handed over that day: an
+  // advance on a Sunday printed "ad / v 1 / ,00 / 0" in the 7mm column (found in the
+  // demo, 29 Nov 2026). Such a day is as wide as a worked one.
+  const wideDay = (i: number) => sheet.days[i].worked || sheet.rows.some((r) => (r.cells[i]?.advance || 0) > 0);
   chunks.forEach((idxs, ci) => {
     const head = [[
       'SL', 'NAME', 'CATEGORY',
       // A day nobody worked gets a 7mm column (below), too narrow for "11/10 SUN"
       // - it wrapped into "11/ 10 SU N". It gets "11" over "SU" instead.
       // (Found in Deepthi, 19 Oct 2026.)
-      ...idxs.map((i) => sheet.days[i].worked
+      ...idxs.map((i) => wideDay(i)
         ? sheet.days[i].dateLabel + '\n' + sheet.days[i].dayName
         : sheet.days[i].dateLabel.split('/')[0] + '\n' + sheet.days[i].dayName.slice(0, 2)),
       'Calculation', 'Amount',
@@ -185,6 +189,9 @@ export function buildLabourPdf(params: {
       // foot on each of them - so every page showed the WHOLE period's total as
       // if it were that page's. It belongs on the last page only.
       showFoot: 'lastPage',
+      // A man's row is never cut in half at the bottom of a page: his X marks landed on
+      // one page and the site and wage under them on the next (found in the demo, 29 Nov 2026).
+      rowPageBreak: 'avoid',
       headStyles: { fillColor: NAVY, fontSize: 8, halign: 'center', valign: 'middle' },
       footStyles: { fillColor: [225, 225, 235], textColor: 20, fontStyle: 'bold', fontSize: 8, halign: 'center' },
       styles: { fontSize: 8, cellPadding: 1.5, valign: 'top', lineColor: [215, 215, 220] },
@@ -194,7 +201,7 @@ export function buildLabourPdf(params: {
       columnStyles: (() => {
         const FIXED = 8 + 30 + 22 + 32 + 22;
         const usable = PAGE_W - 28 - FIXED;
-        const idle = idxs.filter((i) => !sheet.days[i].worked).length;
+        const idle = idxs.filter((i) => !wideDay(i)).length;
         const busy = idxs.length - idle;
         const IDLE_W = 7;
         const busyW = busy > 0 ? Math.max(12, (usable - idle * IDLE_W) / busy) : IDLE_W;
@@ -206,7 +213,7 @@ export function buildLabourPdf(params: {
           [4 + idxs.length]: { cellWidth: 22, halign: 'right', fontStyle: 'bold' },
         };
         idxs.forEach((dayIdx, n) => {
-          cols[3 + n] = { cellWidth: sheet.days[dayIdx].worked ? busyW : IDLE_W };
+          cols[3 + n] = { cellWidth: wideDay(dayIdx) ? busyW : IDLE_W };
         });
         return cols;
       })(),
@@ -216,7 +223,7 @@ export function buildLabourPdf(params: {
         // The compact heading of an idle day, in type small enough for 7mm.
         if (data.section === 'head') {
           const col = data.column.index;
-          if (col >= 3 && col < 3 + idxs.length && !sheet.days[idxs[col - 3]].worked) {
+          if (col >= 3 && col < 3 + idxs.length && !wideDay(idxs[col - 3])) {
             data.cell.styles.fontSize = 6.5;
             data.cell.styles.cellPadding = 0.6;
           }

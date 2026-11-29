@@ -10,7 +10,7 @@ export const commonStyles = StyleSheet.create({
   letterheadContainer: {
     marginBottom: 18,
     borderBottomWidth: 1,
-    borderBottomColor: '#2563eb',
+    borderBottomColor: '#f2a33a', // the demo logo's amber - the same rule as the receipt (29 Nov 2026)
     borderBottomStyle: 'solid',
     paddingBottom: 8,
   },
@@ -39,7 +39,7 @@ export const commonStyles = StyleSheet.create({
   companyName: {
     fontSize: 18,
     fontWeight: 'bold',
-    color: '#0369a1',
+    color: '#12324f', // the demo logo's navy, as on the receipt and statements (29 Nov 2026)
     textAlign: 'center',
     marginBottom: 3,
   },
