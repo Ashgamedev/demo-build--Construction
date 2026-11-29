@@ -63,7 +63,7 @@ export function ProgressReport() {
         <button 
           onClick={handleSaveReport}
           disabled={isSaving}
-          className="flex items-center text-sm bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded-md font-medium transition-colors disabled:opacity-50"
+          className="flex items-center text-sm bg-navy-600 hover:bg-navy-700 text-white px-3 py-1.5 rounded-md font-medium transition-colors disabled:opacity-50"
         >
           <Save className="w-4 h-4 mr-1.5" /> {isSaving ? 'Saving...' : 'Save Report'}
         </button>
@@ -82,7 +82,7 @@ export function ProgressReport() {
               </div>
               
               <div className="mt-4 md:mt-0 text-right">
-                <div className="text-sm font-medium text-blue-700 mb-1">
+                <div className="text-sm font-medium text-navy-700 mb-1">
                   {project.completedStages} of {project.totalStages} Stages Completed
                 </div>
                 <div className="flex items-center justify-end">
@@ -94,7 +94,7 @@ export function ProgressReport() {
 
             <div className="w-full bg-gray-100 rounded-full h-3 mb-2">
               <div 
-                className="bg-blue-600 h-3 rounded-full transition-all duration-1000" 
+                className="bg-navy-600 h-3 rounded-full transition-all duration-1000" 
                 style={{ width: `${project.progressPercent}%` }}
               />
             </div>

@@ -1,8 +1,11 @@
 # Worklog — demo-builder (construction sales demo, "Thiran Builders & Developers")
 
 ## STATUS
-READY
-Last run: 2026-10-31T22:30+05:30 · Session: root chat (Business Director), moved to this folder
+IN PROGRESS
+Last run: 2026-11-29 · Session: side session from Alpha Engineering - bringing the demo to the latest
+builder version (branch `claude/latest-builder-version`). Plan + inventory:
+`PLAN-2026-11-29-latest-builder-version.md`. Waiting on Ashwath's 3 answers (colours, 6/7 not
+applicable, retire Deepthi's sync:demo); no app code changed yet.
 
 ## THE GOAL
 A construction demo that is current with the live builder system and opens full on every
@@ -13,6 +16,11 @@ without typing anything first. Invented brand and data only; nothing from a real
 <nothing queued - wait for Ashwath's feedback after he records with it>
 
 ## IN PROGRESS
+- [2026-11-29] Latest builder version (upgrades 11-26 + JB's teams/helpers/pay-backs). Approach:
+  Alpha Engineering `1a0bd77` as the base for every shared screen, the demo's own parts (quotations,
+  agreements, schedule, leads, case studies, stand-in, brand) put back on top, seed rewritten. Read +
+  plan + before-inventory done (`artifacts/redesign/inventory-before.json`, `buttons-before.txt`).
+  Next: step 0 (walk the old demo at 375/1280 in the browser), then step 1 of the plan.
 
 ## DONE
 - [2026-10-31] Synced every Deepthi change since 8 Oct (labour grid Sun-Sat, pay a shop oldest

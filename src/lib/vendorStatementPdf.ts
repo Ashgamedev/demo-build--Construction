@@ -9,24 +9,23 @@
  * Portrait, not landscape: six columns fit comfortably, and a statement is
  * something that gets filed.
  */
-// Named export: correct in the browser AND in Node, where a script that renders
-// the PDF to look at it would otherwise die (UPGRADES.md, jsPDF v4 note).
-import { jsPDF } from 'jspdf';
+import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { format } from 'date-fns';
+import { BRAND_LOGO_DATA_URI, BRAND_LOGO_W, BRAND_LOGO_H } from './brandLogo';
 import { StatementRow, VendorTotals } from './vendorLedger';
 
 const inr = (n: number) => 'Rs. ' + n.toLocaleString('en-IN');
 
-// M P Industries' own blues (tailwind.config.js brand-900 / brand-500). Ported
-// from JB Builders 13 Oct 2026 - its logo and red were JB's, not this company's.
-const NAVY: [number, number, number] = [26, 60, 84];
-const RED: [number, number, number] = [36, 108, 164];
+// The demo brand's colours (tailwind.config.js navy-600 / brand-500). Hard-coded RGB, so
+// they must be changed here by hand whenever the palette changes (checklist I12).
+const NAVY: [number, number, number] = [18, 50, 79]; // #12324F, the demo logo's navy (Thiran - invented brand)
+// The logo's amber (#F2A33A) - only for the rule under the letterhead; too pale for text or fills.
+const AMBER: [number, number, number] = [242, 163, 58];
 
 export function buildVendorStatementPdf(params: {
   companyName: string;
   companyAddress?: string;
-  companyPhone?: string;
   vendorName: string;
   vendorPhone?: string;
   rangeLabel: string;
@@ -37,7 +36,7 @@ export function buildVendorStatementPdf(params: {
   totals: VendorTotals;
 }): jsPDF {
   const {
-    companyName, companyAddress, companyPhone, vendorName, vendorPhone,
+    companyName, companyAddress, vendorName, vendorPhone,
     rangeLabel, siteLabel, rows, openingBalance, closingBalance, totals,
   } = params;
 
@@ -47,21 +46,22 @@ export function buildVendorStatementPdf(params: {
   const lastY = () => (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY;
 
   // ---- Letterhead --------------------------------------------------------
-  // No logo yet (checklist I8 - the client's logo is still to be supplied), so
-  // the name carries the letterhead on its own.
-  const X = 14;
+  const LOGO_H = 17;
+  const LOGO_W = (BRAND_LOGO_W / BRAND_LOGO_H) * LOGO_H;
+  const X = 14 + LOGO_W + 5;
+  doc.addImage(BRAND_LOGO_DATA_URI, 'PNG', 14, 10, LOGO_W, LOGO_H);
+
+  // A long name shrinks to fit the page rather than running off it (27 Nov 2026).
   doc.setFontSize(15);
-  doc.setTextColor(...NAVY);
-  doc.text(companyName.toUpperCase(), X, 17);
+  doc.setTextColor(33, 37, 41);
+  const heading = companyName.trim().toUpperCase();
+  for (let size = 15; size > 10 && doc.getTextWidth(heading) > PAGE_W - 14 - X; size -= 0.5) doc.setFontSize(size - 0.5);
+  doc.text(heading, X, 17);
   doc.setFontSize(9);
   doc.setTextColor(110, 110, 110);
-  const contactLine = [
-    (companyAddress || '').split('\n').map(l => l.trim()).filter(Boolean).join(', '),
-    companyPhone?.trim() ? 'Ph: ' + companyPhone.trim() : '',
-  ].filter(Boolean).join('   ');
-  if (contactLine) doc.text(doc.splitTextToSize(contactLine, PAGE_W - 28)[0], X, 22.5);
+  if (companyAddress) doc.text(companyAddress.split('\n')[0], X, 22.5);
 
-  doc.setDrawColor(...RED);
+  doc.setDrawColor(...AMBER);
   doc.setLineWidth(0.8);
   doc.line(14, 31, PAGE_W - 14, 31);
 
@@ -152,6 +152,13 @@ export function buildVendorStatementPdf(params: {
     'Balance owed to ' + vendorName + ': ' + inr(closingBalance),
     14, y,
   );
+  if (totals.creditWithThem > 0) {
+    doc.setTextColor(20, 100, 60);
+    doc.text(
+      'They are also holding ' + inr(totals.creditWithThem) + ' of ours as credit from returns.',
+      14, y + 5,
+    );
+  }
 
   const pages = doc.getNumberOfPages();
   for (let p = 1; p <= pages; p++) {

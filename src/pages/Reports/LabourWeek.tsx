@@ -1,267 +1,516 @@
 /**
- * THE WEEK'S LABOUR, AS A GRID — the client's own sheet, on screen.
+ * THE WEEK'S LABOUR SHEET — what the staff hands the owner.
  *
- * A column per day, the site inside each box, the arithmetic written out, and a
- * per-site split under each name. Every figure comes from ONE `buildLabourSheet`
- * call, so no two panels on this page can disagree.
+ * Rebuilt 28 Sep 2026 against the client's own Excel (Ashwath sent two photos of
+ * it). The old version answered "how many days and how much" in one line per
+ * man. The owner's actual question is narrower and harder: **which day, at which
+ * site, at what rate** — and he checks the arithmetic himself, so the sum has to
+ * be printed the way he writes it: `1300 × 6 = 7800`.
  *
- * Ported from JB Builders (_core/UPGRADES.md entries 2 and 3). M P Industries has
- * no team heads and no unnamed helpers (taken from Jimmy Builders' adaptation,
- * 13 Oct 2026), so the helper rows and the team blocks
- * are left out and the grid, the calculation column, the per-site split and the
- * readability work are what is here.
+ * So the sheet is now a grid: a column per day, the site inside the day's box,
+ * and every unnamed helper a mason brought on a row of his own with his own
+ * amount. The maths lives in `lib/labourSheet.ts` so the screen, the PDF and the
+ * settle-up screen can never disagree about a number.
  */
 import { useEffect, useMemo, useState } from 'react';
-import { format, startOfWeek, endOfWeek, addDays } from 'date-fns';
-import { ChevronLeft, ChevronRight, Download, Loader2, Printer, Users } from 'lucide-react';
-import { useAttendanceStore } from '../../store/attendanceStore';
+import { format, startOfWeek, endOfWeek, startOfDay, endOfDay, parseISO } from 'date-fns';
+import { Printer, Loader2 } from 'lucide-react';
 import { useWorkforceStore } from '../../store/workforceStore';
+import { useWorkforceCategoryStore, categoryLabel } from '../../store/workforceCategoryStore';
+import { useAttendanceStore } from '../../store/attendanceStore';
+import { usePayBackStore } from '../../store/payBackStore';
 import { useProjectStore } from '../../store/projectStore';
-import { buildLabourSheet, weekBalanceText, type LabourSheetRow } from '../../lib/labourSheet';
-import { buildLabourPdf, labourPdfName } from '../../lib/labourPdf';
 import { useCompanySettingsStore } from '../../store/companySettingsStore';
+import { buildLabourPdf, labourPdfName } from '../../lib/labourPdf';
+import { buildLabourSheet, LabourSheetCell, LabourSheetRow, weekBalanceText } from '../../lib/labourSheet';
 import { DEFAULT_COMPANY_NAME } from '../../lib/companyDefaults';
+import { daysText, fmtDays } from '../../lib/labourFormat';
+import { useWageSplit } from '../../hooks/useWageSplit';
 
-const inr = (n: number) => '₹' + Math.round(n).toLocaleString('en-IN');
+const inr = (n: number) => '₹' + n.toLocaleString('en-IN');
 
 export function LabourWeek() {
-  const { records, wagePayments, loading, subscribeByDateRange, subscribeWagePayments } = useAttendanceStore();
   const { workforce, subscribeWorkforce } = useWorkforceStore();
+  const { categories, subscribe: subscribeCategories } = useWorkforceCategoryStore();
+  const { records, wagePayments, subscribeByDateRange, subscribeWagePayments } = useAttendanceStore();
+  const { payBacks, subscribe: subscribePayBacks } = usePayBackStore();
   const { projects, subscribeProjects } = useProjectStore();
-  const { settings, fetchSettings } = useCompanySettingsStore();
+  const { settings } = useCompanySettingsStore();
 
-  // Sunday to Saturday - Deepthi settles up on Saturday (Ashwath, 19 Oct 2026).
-  // The Wages screen uses the same week, so the two never show different weeks.
-  const [weekStart, setWeekStart] = useState(() => startOfWeek(new Date(), { weekStartsOn: 0 }).getTime());
+  const [from, setFrom] = useState(format(startOfWeek(new Date(), { weekStartsOn: 1 }), 'yyyy-MM-dd'));
+  const [to, setTo] = useState(format(endOfWeek(new Date(), { weekStartsOn: 1 }), 'yyyy-MM-dd'));
   const [siteId, setSiteId] = useState('');
-  const from = weekStart;
-  const to = endOfWeek(weekStart, { weekStartsOn: 0 }).getTime();
+  const [personId, setPersonId] = useState('');
+  const [categoryId, setCategoryId] = useState('');
+  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    const unsubs = [subscribeWorkforce(), subscribeProjects(), subscribeWagePayments()];
+    const unsubs = [
+      subscribeWorkforce(),
+      subscribeCategories(),
+      subscribeProjects(),
+      subscribePayBacks(),
+      subscribeWagePayments(),
+      subscribeByDateRange(0, Date.now() + 86400000),
+    ];
     return () => unsubs.forEach(u => typeof u === 'function' && u());
-  }, [subscribeWorkforce, subscribeProjects, subscribeWagePayments]);
+  }, [subscribeWorkforce, subscribeCategories, subscribeProjects, subscribePayBacks, subscribeWagePayments, subscribeByDateRange]);
 
-  // The letterhead on the printout comes from Company Settings.
-  useEffect(() => { void fetchSettings(); }, [fetchSettings]);
+  // `new Date('2026-10-04')` is parsed as UTC MIDNIGHT, which in India is half
+  // past five the following morning — so the range quietly ran a day long and
+  // the grid grew an empty eighth column. parseISO reads it as a local date.
+  const fromTs = startOfDay(parseISO(from)).getTime();
+  // The whole of the last day counts, not up to midnight at its start.
+  const toTs = endOfDay(parseISO(to)).getTime();
 
-  useEffect(() => subscribeByDateRange(from, to), [from, to, subscribeByDateRange]);
+  // Which sites each payment paid, from the days (29 Nov 2026): a site's sheet counts
+  // only what reached the days at that site.
+  const { split: wageSplit } = useWageSplit();
+  const sheet = useMemo(() => buildLabourSheet({
+    from: fromTs,
+    to: toTs,
+    workforce,
+    records,
+    wagePayments,
+    payBacks,
+    projects,
+    categoryOf: p => categoryLabel(categories, p.categoryId, p.trade),
+    siteId: siteId || undefined,
+    personId: personId || undefined,
+    categoryId: categoryId || undefined,
+    wageSplit,
+  }), [fromTs, toTs, workforce, records, wagePayments, payBacks, projects, categories, siteId, personId, categoryId, wageSplit]);
 
-  const sheet = useMemo(
-    () => buildLabourSheet({
-      from, to, workforce, records, wagePayments, projects,
-      siteId: siteId || undefined,
-    }),
-    [from, to, workforce, records, wagePayments, projects, siteId],
-  );
+  /** Print the site inside each box only when there is more than one to tell apart. */
+  const showSiteInCell = !siteId && sheet.multiSite;
 
-  const sitesUsed = useMemo(() => {
-    const ids = new Set(records.filter(r => r.date >= from && r.date <= to).map(r => r.projectId).filter(Boolean) as string[]);
-    return projects.filter(p => ids.has(p.id));
-  }, [records, projects, from, to]);
+  /**
+   * The owner's second sheet: one block per team, labour kept apart from the
+   * other costs, each with its own subtotal (his own way of doing it, 25 Sep).
+   * Built from the same rows as the grid, so the two can never disagree.
+   */
+  const groups = useMemo(() => {
+    const keys = [...new Set(sheet.rows.map(r => r.groupKey))];
+    return keys.map(key => {
+      const mine = sheet.rows.filter(r => r.groupKey === key);
+      const isTeam = mine.some(r => r.kind === 'helper') || mine.filter(r => r.kind === 'person').length > 1;
+      const labour = mine.map(r => ({
+        label: r.kind === 'helper' ? r.name + ' with ' + r.headName : r.name,
+        detail: r.kind === 'helper'
+          ? r.calculation + ' · no name recorded'
+          : daysText(r.days) + ' · ' + r.category + ' · ' + r.calculation,
+        amount: r.amount,
+      }));
+      const other = sheet.extras.filter(e => e.groupKey === key).map(e => ({
+        label: e.reason,
+        detail: e.who + ' · ' + format(e.date, 'dd MMM') + (e.status === 'paid' ? '' : ' · still owed'),
+        amount: e.amount,
+      }));
+      const labourTotal = labour.reduce((s, l) => s + l.amount, 0);
+      const otherTotal = other.reduce((s, l) => s + l.amount, 0);
+      return {
+        key,
+        title: isTeam ? key + "'s team" : key,
+        labour,
+        other,
+        labourTotal,
+        otherTotal,
+        total: labourTotal + otherTotal,
+        paid: mine.reduce((s, r) => s + r.paid, 0),
+        owed: mine.reduce((s, r) => s + r.balance, 0),
+      };
+    }).filter(b => b.total > 0 || b.paid > 0).sort((a, b) => b.total - a.total);
+  }, [sheet]);
 
-  if (loading && sheet.rows.length === 0) {
-    return <div className="flex justify-center items-center h-64"><Loader2 className="w-8 h-8 animate-spin text-blue-600" /></div>;
-  }
+  const siteName = projects.find(p => p.id === siteId)?.title || 'All sites';
 
-  /** The printout — landscape, because seven days plus the money does not fit portrait. */
-  const downloadPdf = () => {
-    const company = settings?.name || DEFAULT_COMPANY_NAME;
-    const doc = buildLabourPdf({
-      companyName: company,
-      companyAddress: settings?.address,
-      companyPhone: settings?.mobileNumbers,
-      siteName: siteId ? (projects.find(p => p.id === siteId)?.title || 'Site') : 'All sites',
-      // With one site chosen the tag in every box is noise; the heading says it.
-      showSiteInCell: !siteId,
-      sheet,
-    });
-    doc.save(labourPdfName(company, from, to));
+  const makePdf = () => {
+    setBusy(true);
+    try {
+      const companyName = settings?.name || DEFAULT_COMPANY_NAME;
+      const doc = buildLabourPdf({
+        companyName,
+        companyAddress: settings?.address,
+        from: fromTs,
+        to: toTs,
+        siteName,
+        showSiteInCell,
+        sheet,
+        groups,
+      });
+      doc.save(labourPdfName(companyName, fromTs, toTs));
+    } finally {
+      setBusy(false);
+    }
   };
 
-  /** An idle day gets a narrow column; the busy ones share what is left. */
-  const dayWidth = (worked: boolean) => (worked ? undefined : '34px');
+  const field = 'mt-1 border border-gray-300 rounded p-2 text-sm';
+  const dayCols = sheet.days.length;
 
-  const cellBox = (row: LabourSheetRow, i: number) => {
-    const c = row.cells[i];
-    if (!c.worked) return <span className="text-gray-300">—</span>;
+  /** One box of the grid — the client's `X` with the site under it. */
+  const Box = ({ cell, mode }: { cell: LabourSheetCell; mode: 'person' | 'category' }) => {
+    if (!cell.worked && !cell.advance) return <span className="text-gray-300">–</span>;
     return (
       <div className="leading-tight">
-        <div className="font-semibold text-gray-900">
-          {c.units === 0.5 ? 'X ½' : 'X'}
-          {c.siteTag && <span className="ml-1 text-[10px] font-medium text-gray-500">{c.siteTag}</span>}
-        </div>
-        {c.amount > 0 && <div className="text-[11px] text-gray-600 tabular-nums">{c.amount.toLocaleString('en-IN')}</div>}
-        {c.overtime > 0 && <div className="text-[10px] text-amber-700 tabular-nums">+{c.overtime.toLocaleString('en-IN')} OT</div>}
-        {c.advance > 0 && <div className="text-[10px] text-blue-700 tabular-nums">adv {c.advance.toLocaleString('en-IN')}</div>}
+        {cell.worked && (
+          <div className="font-bold text-gray-900">
+            {mode === 'category'
+              ? cell.units
+              : (cell.units === 1 ? 'X' : 'X ' + fmtDays(cell.units))}
+          </div>
+        )}
+        {cell.worked && showSiteInCell && cell.siteTag && (
+          <div className="text-[10px] font-semibold text-navy-700" title={cell.siteName}>{cell.siteTag}</div>
+        )}
+        {cell.worked && cell.amount > 0 && (
+          <div className="text-[10px] text-gray-500">{cell.amount.toLocaleString('en-IN')}</div>
+        )}
+        {cell.advance > 0 && (
+          <div className="text-[10px] text-red-600 font-medium" title="Cash handed over on this day">
+            adv {cell.advance.toLocaleString('en-IN')}
+          </div>
+        )}
       </div>
     );
   };
 
-  return (
-    <div className="space-y-4 pb-20">
-      <div className="bg-white p-4 rounded-lg shadow-sm border border-gray-200 flex flex-wrap items-center gap-3 justify-between print:hidden">
-        <div>
-          <h2 className="text-2xl font-bold text-gray-900">Labour — the week</h2>
-          <p className="text-sm text-gray-500">Every man, every day, with the site and the sum written out</p>
-        </div>
-        <div className="flex items-center gap-2">
-          <button onClick={() => setWeekStart(addDays(weekStart, -7).getTime())} className="p-2 border border-gray-300 rounded-md hover:bg-gray-50" title="Previous week">
-            <ChevronLeft className="w-4 h-4" />
-          </button>
-          <span className="text-sm font-medium text-gray-700 whitespace-nowrap">
-            {format(from, 'dd MMM')} – {format(to, 'dd MMM yyyy')}
-          </span>
-          <button onClick={() => setWeekStart(addDays(weekStart, 7).getTime())} className="p-2 border border-gray-300 rounded-md hover:bg-gray-50" title="Next week">
-            <ChevronRight className="w-4 h-4" />
-          </button>
-          <select value={siteId} onChange={e => setSiteId(e.target.value)} className="border border-gray-300 rounded-md p-2 text-sm">
-            <option value="">All sites</option>
-            {sitesUsed.map(p => <option key={p.id} value={p.id}>{p.title}</option>)}
-          </select>
-          <button onClick={() => window.print()} className="inline-flex items-center gap-1.5 px-3 py-2 border border-gray-300 rounded-md text-sm hover:bg-gray-50">
-            <Printer className="w-4 h-4" /> Print
-          </button>
-          <button
-            onClick={downloadPdf}
-            disabled={sheet.rows.length === 0}
-            className="inline-flex items-center gap-1.5 px-3 py-2 bg-brand-600 text-white rounded-md text-sm font-medium hover:bg-brand-900 disabled:opacity-50"
-          >
-            <Download className="w-4 h-4" /> PDF
-          </button>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <Stat label="Men on site" value={String(sheet.totals.men)} />
-        <Stat label="Days worked" value={String(sheet.totals.days)} />
-        <Stat label="Labour this week" value={inr(sheet.totals.labour + sheet.totals.overtime)} tone="text-gray-900" />
-        <Stat label="Balance this week" value={weekBalanceText(sheet.totals.balance, inr)} tone={sheet.totals.balance > 0 ? 'text-orange-600' : 'text-green-600'} />
-      </div>
-
-      {sheet.rows.length === 0 ? (
-        <div className="bg-white p-10 rounded-lg shadow-sm border border-gray-200 text-center text-gray-500">
-          Nobody was marked present in this week{siteId ? ' at this site' : ''}.
-        </div>
-      ) : (
-        <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="bg-slate-50 border-b border-gray-200 text-[11px] uppercase tracking-wide text-gray-500">
-                <th className="px-2 py-2 text-left w-8">#</th>
-                <th className="px-2 py-2 text-left">Name</th>
-                <th className="px-2 py-2 text-left">Category</th>
-                {sheet.days.map(d => (
-                  <th key={d.key} style={{ width: dayWidth(d.worked) }}
-                    className={`px-1.5 py-2 text-center ${d.isSunday ? 'bg-amber-50/70' : ''}`}>
-                    <div className="text-gray-700">{d.dateLabel}</div>
-                    <div className="text-[10px]">{d.dayName}</div>
-                  </th>
-                ))}
-                <th className="px-2 py-2 text-left">Calculation</th>
-                <th className="px-2 py-2 text-right">Amount</th>
-                <th className="px-2 py-2 text-right">Paid</th>
-                <th className="px-2 py-2 text-right" title="For this week only - what each man is owed in total is on the Wages screen">Balance this week</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100">
-              {sheet.rows.map((r, n) => (
-                <tr key={r.key} className="align-top">
-                  <td className="px-2 py-2 text-gray-400 tabular-nums">{n + 1}</td>
-                  <td className="px-2 py-2">
-                    <div className="font-semibold text-gray-900">{r.name}</div>
-                    {r.bySite.length > 1 && (
-                      <div className="text-[11px] text-gray-500 leading-tight mt-0.5">
-                        {r.bySite.map(s => (
-                          <div key={s.name}>{s.tag} {s.days} {s.days === 1 ? 'day' : 'days'} · {inr(s.amount)}</div>
-                        ))}
-                      </div>
-                    )}
-                  </td>
-                  <td className="px-2 py-2 text-gray-600">{r.category}</td>
-                  {sheet.days.map((d, i) => (
-                    <td key={d.key} className={`px-1.5 py-2 text-center ${d.isSunday ? 'bg-amber-50/40' : ''}`}>
-                      {cellBox(r, i)}
-                    </td>
-                  ))}
-                  <td className="px-2 py-2 text-gray-700 whitespace-nowrap tabular-nums">{r.calculation}</td>
-                  <td className="px-2 py-2 text-right font-semibold text-gray-900 tabular-nums">
-                    {inr(r.amount + r.overtime)}
-                    {r.unrated && <div className="text-[10px] text-amber-700 font-normal">a day has no amount</div>}
-                  </td>
-                  <td className="px-2 py-2 text-right text-gray-500 tabular-nums">{r.paid ? inr(r.paid) : '—'}</td>
-                  <td className={`px-2 py-2 text-right font-semibold tabular-nums ${r.balance > 0 ? 'text-orange-600' : 'text-green-700'}`}>
-                    {weekBalanceText(r.balance, inr)}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-            <tfoot className="bg-slate-50 font-semibold text-gray-900">
-              <tr>
-                <td className="px-2 py-3" colSpan={3 + sheet.days.length}>
-                  TOTAL — {sheet.totals.men} {sheet.totals.men === 1 ? 'man' : 'men'}, {sheet.totals.days} days
-                </td>
-                <td className="px-2 py-3 text-right tabular-nums">{inr(sheet.totals.labour + sheet.totals.overtime)}</td>
-                <td className="px-2 py-3 text-right tabular-nums">{inr(sheet.totals.paid)}</td>
-                <td className="px-2 py-3 text-right tabular-nums text-orange-700">{weekBalanceText(sheet.totals.balance, inr)}</td>
-              </tr>
-            </tfoot>
-          </table>
-
-          {sheet.siteLegend.length > 0 && (
-            <div className="px-3 py-2 border-t border-gray-200 text-[11px] text-gray-500 flex flex-wrap gap-x-4 gap-y-1">
-              <span className="font-medium text-gray-600">Sites:</span>
-              {sheet.siteLegend.map(s => <span key={s.tag}><strong className="text-gray-700">{s.tag}</strong> = {s.name}</span>)}
-              <span className="ml-auto">X = a full day · X ½ = a half day · adv = cash given that day</span>
+  const GridRow = ({ row, n, mode }: { row: LabourSheetRow; n: number; mode: 'person' | 'category' }) => (
+    <tr className={row.kind === 'helper' ? 'bg-amber-50/40' : 'hover:bg-slate-50'}>
+      <td className="px-2 py-2 text-center text-xs text-gray-400 border-r border-gray-100">{n}</td>
+      <td className="px-3 py-2 border-r border-gray-100 min-w-[130px]">
+        {mode === 'category' ? (
+          <span className="text-gray-400">—</span>
+        ) : (
+          <>
+            <div className={`font-medium ${row.kind === 'helper' ? 'text-amber-900 pl-3 text-xs' : 'text-gray-900'}`}>
+              {row.kind === 'helper' ? '↳ ' + row.name : row.name}
             </div>
-          )}
-        </div>
-      )}
-
-      {sheet.trades.length > 0 && (
-        <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-x-auto">
-          <div className="px-3 py-2 border-b border-gray-200 flex items-center gap-2">
-            <Users className="w-4 h-4 text-gray-500" />
-            <h3 className="font-semibold text-gray-900">By line of work</h3>
-            <span className="text-xs text-gray-500">each box is how many men of that trade were on site that day</span>
-          </div>
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="bg-slate-50 border-b border-gray-200 text-[11px] uppercase tracking-wide text-gray-500">
-                <th className="px-2 py-2 text-left">Category</th>
-                {sheet.days.map(d => (
-                  <th key={d.key} style={{ width: dayWidth(d.worked) }} className={`px-1.5 py-2 text-center ${d.isSunday ? 'bg-amber-50/70' : ''}`}>
-                    {d.dateLabel}
-                  </th>
+            {row.kind === 'helper'
+              ? <div className="text-[10px] text-amber-700 pl-3">paid with {row.payWith}</div>
+              : row.headName && <div className="text-[10px] text-gray-500">under {row.headName}</div>}
+            {/* Which site, for how many days, for how much — a list of site names
+                never said which money belonged to which job. */}
+            {row.bySite.length > 1 && (
+              <div className="text-[10px] text-navy-700 mt-0.5 leading-tight">
+                {row.bySite.map(b => (
+                  <div key={b.name}>{b.name} — {fmtDays(b.days)}d, {inr(b.amount)}</div>
                 ))}
-                <th className="px-2 py-2 text-right">Amount</th>
+              </div>
+            )}
+          </>
+        )}
+      </td>
+      <td className="px-3 py-2 text-gray-700 text-xs border-r border-gray-100 min-w-[90px]">{row.category}</td>
+      {row.cells.map((c, i) => (
+        <td
+          key={i}
+          className={`py-2 text-center border-r border-gray-100 align-top ${sheet.days[i].isSunday ? 'bg-slate-50' : ''} ${sheet.days[i].worked ? 'px-2' : 'px-1 w-8'}`}
+        >
+          <Box cell={c} mode={mode} />
+        </td>
+      ))}
+      <td className="px-3 py-2 text-xs text-gray-700 whitespace-nowrap border-r border-gray-100">
+        {row.calculation}
+        {row.unrated && <div className="text-[10px] text-amber-700">some days have no amount</div>}
+      </td>
+      <td className="px-3 py-2 text-right font-semibold text-gray-900 whitespace-nowrap">{inr(row.amount)}</td>
+      {mode === 'person' && (
+        <>
+          <td className="px-3 py-2 text-right text-gray-600 whitespace-nowrap">
+            {row.kind === 'helper' ? <span className="text-[10px] text-amber-700">with {row.payWith}</span> : inr(row.paid)}
+          </td>
+          <td className={`px-3 py-2 text-right font-semibold whitespace-nowrap ${row.balance > 0 ? 'text-orange-600' : 'text-green-700'}`}>
+            {row.kind === 'helper' ? <span className="text-gray-300">–</span> : weekBalanceText(row.balance, inr)}
+            {row.kind === 'person' && row.spent > 0 && (
+              <div className="text-[10px] font-normal text-gray-500">incl. {inr(row.spent)} spent for us</div>
+            )}
+          </td>
+        </>
+      )}
+    </tr>
+  );
+
+  const headCell = 'px-2 py-2 text-center text-[11px] font-semibold border-r border-navy-500/40 whitespace-nowrap';
+
+  const DayHeaders = () => (
+    <>
+      {sheet.days.map(d => (
+        <th key={d.key} className={headCell + (d.worked ? '' : ' opacity-60 w-8')}>
+          <div>{d.dateLabel}</div>
+          <div className="font-normal opacity-70">{d.dayName}</div>
+        </th>
+      ))}
+    </>
+  );
+
+  return (
+    <div className="p-4 sm:p-6 space-y-5">
+      <div className="flex flex-wrap gap-3 items-end">
+        <div>
+          <label className="block text-xs font-medium text-gray-500">From</label>
+          <input type="date" value={from} onChange={e => setFrom(e.target.value)} className={field} />
+        </div>
+        <div>
+          <label className="block text-xs font-medium text-gray-500">To</label>
+          <input type="date" value={to} onChange={e => setTo(e.target.value)} className={field} />
+        </div>
+        <div>
+          <label className="block text-xs font-medium text-gray-500">Site</label>
+          <select value={siteId} onChange={e => setSiteId(e.target.value)} className={field}>
+            <option value="">All sites</option>
+            {projects.map(p => <option key={p.id} value={p.id}>{p.title}</option>)}
+          </select>
+        </div>
+        <div>
+          <label className="block text-xs font-medium text-gray-500">Line of work</label>
+          <select value={categoryId} onChange={e => setCategoryId(e.target.value)} className={field}>
+            <option value="">All</option>
+            {categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </select>
+        </div>
+        <div>
+          <label className="block text-xs font-medium text-gray-500">Person</label>
+          <select value={personId} onChange={e => setPersonId(e.target.value)} className={field}>
+            <option value="">Everyone</option>
+            {workforce.map(w => <option key={w.id} value={w.id}>{w.name}</option>)}
+          </select>
+        </div>
+        <button
+          onClick={makePdf}
+          disabled={busy || sheet.rows.length === 0}
+          className="ml-auto inline-flex items-center gap-2 bg-navy-600 text-white px-4 py-2 rounded-md hover:bg-navy-700 disabled:opacity-50"
+        >
+          {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Printer className="w-4 h-4" />}
+          PDF for the owner
+        </button>
+      </div>
+
+      {/* ── THE SHEET ─────────────────────────────────────────────────────
+          A column per day, the site inside the box, the sum spelled out. */}
+      <div className="border border-gray-200 rounded-lg bg-white">
+        <div className="px-4 py-2.5 border-b border-gray-200 flex flex-wrap items-baseline justify-between gap-2">
+          <h3 className="font-bold text-gray-900">
+            {siteName}
+            <span className="ml-2 text-sm font-normal text-gray-500">
+              {format(fromTs, 'dd MMM')} – {format(toTs, 'dd MMM yyyy')}
+            </span>
+          </h3>
+          <span className="text-xs text-gray-500">
+            X = worked that day · X ½ = half day
+            {showSiteInCell && ' · the letters in each box are the site'}
+          </span>
+        </div>
+
+        {/* The legend. The short tag in a box is only readable because of this. */}
+        {showSiteInCell && sheet.siteLegend.length > 0 && (
+          <div className="px-4 py-2 border-b border-gray-200 bg-slate-50 flex flex-wrap gap-x-5 gap-y-1 text-xs">
+            {sheet.siteLegend.map(l => (
+              <span key={l.tag} className="text-gray-600">
+                <strong className="text-navy-700">{l.tag}</strong> = {l.name}
+              </span>
+            ))}
+          </div>
+        )}
+
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm border-collapse">
+            <thead className="bg-navy-700 text-white">
+              <tr>
+                <th className={headCell}>SL</th>
+                <th className={headCell + ' text-left'}>NAME</th>
+                <th className={headCell + ' text-left'}>CATEGORY</th>
+                <DayHeaders />
+                <th className={headCell}>Calculation</th>
+                <th className={headCell + ' text-right'}>Amount</th>
+                <th className={headCell + ' text-right'}>Paid</th>
+                <th className={headCell + ' text-right'} title="For this week only - what each man is owed in total is on the Wages screen">Balance this week</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
-              {sheet.trades.map(t => (
-                <tr key={t.key}>
-                  <td className="px-2 py-2 font-medium text-gray-900">{t.name}</td>
-                  {t.cells.map((c, i) => (
-                    <td key={i} className={`px-1.5 py-2 text-center tabular-nums ${sheet.days[i].isSunday ? 'bg-amber-50/40' : ''}`}>
-                      {c.worked ? c.units : <span className="text-gray-300">—</span>}
-                    </td>
-                  ))}
-                  <td className="px-2 py-2 text-right font-semibold tabular-nums">{inr(t.amount + t.overtime)}</td>
+              {sheet.rows.length === 0 ? (
+                <tr>
+                  <td colSpan={dayCols + 7} className="p-8 text-center text-gray-500">
+                    Nobody was marked present in these days, with these filters.
+                  </td>
                 </tr>
+              ) : sheet.rows.map((r, i) => (
+                <GridRow key={r.key} row={r} n={i + 1} mode="person" />
               ))}
             </tbody>
+            {sheet.rows.length > 0 && (
+              <tfoot className="bg-slate-100 font-bold text-gray-900">
+                <tr>
+                  <td className="px-3 py-2" colSpan={3}>Labour total — {fmtDays(sheet.totals.days)} days worked</td>
+                  {sheet.days.map((d, i) => {
+                    const men = sheet.rows.reduce((n, r) => n + (r.cells[i].worked ? 1 : 0), 0);
+                    return (
+                      <td key={d.key} className="px-2 py-2 text-center text-xs font-semibold text-gray-600">
+                        {men > 0 ? men + (men === 1 ? ' man' : ' men') : '–'}
+                      </td>
+                    );
+                  })}
+                  <td className="px-3 py-2" />
+                  <td className="px-3 py-2 text-right whitespace-nowrap">{inr(sheet.totals.labour)}</td>
+                  <td className="px-3 py-2 text-right whitespace-nowrap">{inr(sheet.totals.paid)}</td>
+                  <td className="px-3 py-2 text-right text-orange-700 whitespace-nowrap">{weekBalanceText(sheet.totals.balance, inr)}</td>
+                </tr>
+              </tfoot>
+            )}
           </table>
         </div>
-      )}
-    </div>
-  );
-}
 
-function Stat({ label, value, tone = 'text-gray-900' }: { label: string; value: string; tone?: string }) {
-  return (
-    <div className="bg-white p-3 rounded-lg shadow-sm border border-gray-200">
-      <p className="text-[11px] text-gray-500 font-medium uppercase tracking-wider">{label}</p>
-      <p className={`text-xl font-bold tabular-nums ${tone}`}>{value}</p>
+        {/* The dated lines under the client's own grid: "17-09-2026 5 kg binding
+            wire + 10 plade — 650". His words, his date, never rolled up. */}
+        {sheet.extras.length > 0 && (
+          <div className="border-t border-gray-200">
+            <table className="w-full text-sm">
+              <tbody>
+                <tr className="bg-slate-50">
+                  <td className="px-4 py-1.5 font-semibold text-gray-700" colSpan={3}>
+                    Other costs on these days — travel, food, materials, rent
+                  </td>
+                </tr>
+                {sheet.extras.map(e => (
+                  <tr key={e.id} className="border-t border-gray-100">
+                    <td className="px-4 py-2 text-gray-900 whitespace-nowrap">{e.dateLabel}</td>
+                    <td className="px-4 py-2 text-gray-900">
+                      {e.reason}
+                      <span className="text-xs text-gray-500">
+                        {' '}· {e.who}{e.siteName ? ' · ' + e.siteName : ''}
+                        {e.status === 'paid' ? '' : ' · still owed'}
+                      </span>
+                    </td>
+                    <td className="px-4 py-2 text-right text-gray-900 whitespace-nowrap">{inr(e.amount)}</td>
+                  </tr>
+                ))}
+                <tr className="border-t border-gray-200 bg-slate-50/70">
+                  <td className="px-4 py-1.5 font-medium text-gray-700" colSpan={2}>Other costs subtotal</td>
+                  <td className="px-4 py-1.5 text-right font-semibold text-gray-900">{inr(sheet.totals.extras)}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        <div className="border-t-2 border-navy-200 bg-navy-50 px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+          <span className="font-bold text-gray-900">
+            TOTAL — labour {inr(sheet.totals.labour)}
+            {sheet.totals.extras > 0 && <> + other costs {inr(sheet.totals.extras)}</>}
+          </span>
+          <span className="text-xl font-bold text-gray-900">{inr(sheet.totals.grand)}</span>
+        </div>
+      </div>
+
+      {/* The per-trade view of the same days: how many MEN of each line of work
+          were on site each day. This is the client's own per-site summary. */}
+      {sheet.categoryRows.length > 0 && (
+        <details className="border border-gray-200 rounded-lg bg-white">
+          <summary className="px-4 py-2 cursor-pointer text-sm font-medium text-gray-700">
+            Summary by line of work — how many men each day
+          </summary>
+          <div className="overflow-x-auto border-t border-gray-200">
+            <table className="w-full text-sm border-collapse">
+              <thead className="bg-slate-200 text-gray-700">
+                <tr>
+                  <th className={headCell}>SL</th>
+                  <th className={headCell + ' text-left'}>NAME</th>
+                  <th className={headCell + ' text-left'}>CATEGORY</th>
+                  <DayHeaders />
+                  <th className={headCell}>Calculation</th>
+                  <th className={headCell + ' text-right'}>Amount</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100">
+                {sheet.categoryRows.map((r, i) => (
+                  <GridRow key={r.key} row={r} n={i + 1} mode="category" />
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </details>
+      )}
+
+      {/* THE OWNER'S OTHER SHEET — one block per team, labour and other costs
+          kept apart, each with its own subtotal. */}
+      {groups.length > 0 && (
+        <details className="border border-gray-200 rounded-lg bg-white" open>
+          <summary className="px-4 py-2 cursor-pointer text-sm font-medium text-gray-700">
+            Team by team — what each head is owed
+          </summary>
+          <div className="p-4 space-y-4 border-t border-gray-200">
+            {groups.map(g => (
+              <div key={g.key} className="border border-gray-200 rounded-lg overflow-hidden">
+                <div className="px-4 py-2 bg-navy-50 border-b border-gray-200 flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="font-bold text-gray-900">{g.title}</h3>
+                  <span className="text-sm text-gray-700">
+                    Total <strong className="text-gray-900">{inr(g.total)}</strong>
+                    {g.owed > 0 && <span className="text-orange-700"> · {inr(g.owed)} still owed</span>}
+                  </span>
+                </div>
+
+                <table className="w-full text-sm">
+                  <tbody>
+                    <tr className="bg-slate-50">
+                      <td className="px-4 py-1.5 font-semibold text-gray-700" colSpan={2}>Labour</td>
+                      <td className="px-4 py-1.5" />
+                    </tr>
+                    {g.labour.length === 0 ? (
+                      <tr><td className="px-4 py-2 pl-8 text-gray-500" colSpan={3}>No days in this period</td></tr>
+                    ) : g.labour.map((l, i) => (
+                      <tr key={'l' + i} className="border-t border-gray-100">
+                        <td className="px-4 py-2 pl-8 text-gray-900">{l.label}</td>
+                        <td className="px-4 py-2 text-gray-500 text-xs">{l.detail}</td>
+                        <td className="px-4 py-2 text-right text-gray-900 whitespace-nowrap">{inr(l.amount)}</td>
+                      </tr>
+                    ))}
+                    <tr className="border-t border-gray-200 bg-slate-50/70">
+                      <td className="px-4 py-1.5 text-gray-700 font-medium" colSpan={2}>Labour subtotal</td>
+                      <td className="px-4 py-1.5 text-right font-semibold text-gray-900">{inr(g.labourTotal)}</td>
+                    </tr>
+
+                    <tr className="bg-slate-50">
+                      <td className="px-4 py-1.5 font-semibold text-gray-700" colSpan={2}>
+                        Other costs — travel, food, materials, rent
+                      </td>
+                      <td className="px-4 py-1.5" />
+                    </tr>
+                    {g.other.length === 0 ? (
+                      <tr><td className="px-4 py-2 pl-8 text-gray-500" colSpan={3}>None</td></tr>
+                    ) : g.other.map((l, i) => (
+                      <tr key={'o' + i} className="border-t border-gray-100">
+                        <td className="px-4 py-2 pl-8 text-gray-900">{l.label}</td>
+                        <td className="px-4 py-2 text-gray-500 text-xs">{l.detail}</td>
+                        <td className="px-4 py-2 text-right text-gray-900 whitespace-nowrap">{inr(l.amount)}</td>
+                      </tr>
+                    ))}
+                    <tr className="border-t border-gray-200 bg-slate-50/70">
+                      <td className="px-4 py-1.5 text-gray-700 font-medium" colSpan={2}>Other costs subtotal</td>
+                      <td className="px-4 py-1.5 text-right font-semibold text-gray-900">{inr(g.otherTotal)}</td>
+                    </tr>
+
+                    <tr className="border-t-2 border-navy-200 bg-navy-50">
+                      <td className="px-4 py-2 font-bold text-gray-900" colSpan={2}>
+                        {g.title} — total for this period
+                      </td>
+                      <td className="px-4 py-2 text-right font-bold text-gray-900">{inr(g.total)}</td>
+                    </tr>
+                    <tr className="border-t border-gray-100 text-xs">
+                      <td className="px-4 py-1.5 text-gray-500" colSpan={2}>Already paid</td>
+                      <td className="px-4 py-1.5 text-right text-gray-700">{inr(g.paid)}</td>
+                    </tr>
+                    <tr className="text-xs">
+                      <td className="px-4 py-1.5 text-gray-500" colSpan={2}>Still to pay</td>
+                      <td className={`px-4 py-1.5 text-right font-semibold ${g.owed > 0 ? 'text-orange-700' : 'text-green-700'}`}>
+                        {weekBalanceText(g.owed, inr)}
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            ))}
+          </div>
+        </details>
+      )}
     </div>
   );
 }

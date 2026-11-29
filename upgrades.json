@@ -1,0 +1,6 @@
+{
+  "_comment": "Shared upgrades this folder has. Read by ../_core/upgrades-owed.cjs, which prints what is still owed at the start of every session. When you port an upgrade, add its number to \"done\" in the same turn. Registry: ../_core/upgrades-registry.json; recipes: ../_core/UPGRADES.md.",
+  "kind": "builder",
+  "done": [],
+  "note": "Sales demo: port with invented data only (Client projects/CLAUDE.md, demo twins)."
+}

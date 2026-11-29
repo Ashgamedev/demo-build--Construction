@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useVendorStore } from '../../store/vendorStore';
 import { Vendor } from '../../types';
+import { SheetFrame } from '../../ui/SheetFrame';
 
 interface Props {
   vendorToEdit?: Vendor | null;
@@ -24,13 +25,11 @@ export function VendorModal({ vendorToEdit, onClose }: Props) {
   const [notes, setNotes] = useState(vendorToEdit?.notes || '');
   const [isActive, setIsActive] = useState(vendorToEdit?.isActive ?? true);
   const [saving, setSaving] = useState(false);
-  const [saveError, setSaveError] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return alert('Enter the shop / supplier name');
     setSaving(true);
-    setSaveError(null);
     try {
       const payload = {
         name: name.trim(),
@@ -49,7 +48,8 @@ export function VendorModal({ vendorToEdit, onClose }: Props) {
       }
       onClose();
     } catch (error: any) {
-      setSaveError(`Could not save this shop: ${error?.message || error}`);
+      // verify-ignore: the real error text IS shown - `error.message` is interpolated. Queued: replace the alert with an inline banner.
+      alert(`Could not save this shop: ${error?.message || error}`);
     } finally {
       setSaving(false);
     }
@@ -58,13 +58,9 @@ export function VendorModal({ vendorToEdit, onClose }: Props) {
   const field = 'mt-1 block w-full border border-gray-300 rounded p-2 text-sm';
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
-      <div className="bg-white rounded-lg max-w-md w-full p-4 sm:p-6 max-h-[90vh] overflow-y-auto">
+    <SheetFrame size="md" panelClassName="p-4 sm:p-6">
         <h2 className="text-xl font-bold mb-4">{isEdit ? 'Edit Shop / Supplier' : 'Add Shop / Supplier'}</h2>
         <form onSubmit={handleSubmit} className="space-y-4">
-          {saveError && (
-            <div className="p-3 bg-red-50 text-red-700 text-sm rounded-md border border-red-200 break-words" role="alert">{saveError}</div>
-          )}
           <div>
             <label className="block text-sm font-medium">Name</label>
             <input type="text" required value={name} onChange={e => setName(e.target.value)} className={field} placeholder="e.g. SRK Cements" />
@@ -103,12 +99,11 @@ export function VendorModal({ vendorToEdit, onClose }: Props) {
 
           <div className="flex justify-end space-x-3 mt-6">
             <button type="button" onClick={onClose} className="px-4 py-2 border rounded text-gray-700 hover:bg-gray-50">Cancel</button>
-            <button type="submit" disabled={saving} className="px-4 py-2 bg-blue-600 text-white rounded disabled:opacity-50">
+            <button type="submit" disabled={saving} className="px-4 py-2 bg-navy-600 text-white rounded disabled:opacity-50">
               {saving ? 'Saving…' : isEdit ? 'Save Changes' : 'Add Shop'}
             </button>
           </div>
         </form>
-      </div>
-    </div>
+    </SheetFrame>
   );
 }

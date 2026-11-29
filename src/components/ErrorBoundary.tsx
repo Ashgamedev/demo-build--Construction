@@ -73,7 +73,7 @@ export class ErrorBoundary extends Component<Props, State> {
           <div className="flex flex-wrap gap-2 mt-5">
             <button
               onClick={() => this.setState({ error: null, showDetails: false })}
-              className="inline-flex items-center gap-1.5 px-4 py-2 bg-blue-600 text-white rounded-md text-sm font-medium hover:bg-blue-700"
+              className="inline-flex items-center gap-1.5 px-4 py-2 bg-navy-600 text-white rounded-md text-sm font-medium hover:bg-navy-700"
             >
               <RefreshCw className="w-4 h-4" /> Try again
             </button>

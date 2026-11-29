@@ -104,7 +104,22 @@ export function applyPatch(existing: Doc, patch: Record<string, any>): Doc {
 
     if (value && typeof value === 'object' && (value as any)[SENTINEL]) {
       const s = value as any;
-      if (s.kind === 'serverTimestamp') {
+      if (s.kind === 'deleteField') {
+        // deleteField(): the field is removed, dotted paths included.
+        if (rawKey.includes('.')) {
+          const parts = rawKey.split('.');
+          let cursor: any = next;
+          for (let i = 0; i < parts.length - 1; i += 1) {
+            if (cursor[parts[i]] == null || typeof cursor[parts[i]] !== 'object') { cursor = null; break; }
+            cursor[parts[i]] = { ...cursor[parts[i]] };
+            cursor = cursor[parts[i]];
+          }
+          if (cursor) delete cursor[parts[parts.length - 1]];
+        } else {
+          delete next[rawKey];
+        }
+        continue;
+      } else if (s.kind === 'serverTimestamp') {
         value = Date.now();
       } else {
         const current: any[] = Array.isArray(next[rawKey]) ? next[rawKey] : [];
@@ -144,6 +159,7 @@ function resolveSentinels(data: Record<string, any>): Record<string, any> {
   for (const [k, v] of Object.entries(data)) {
     if (v && typeof v === 'object' && (v as any)[SENTINEL]) {
       const s = v as any;
+      if (s.kind === 'deleteField') continue; // a whole-document write simply leaves it out
       out[k] = s.kind === 'serverTimestamp' ? Date.now() : s.kind === 'arrayUnion' ? [...s.values] : [];
     } else {
       out[k] = v;

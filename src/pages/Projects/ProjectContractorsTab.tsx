@@ -71,7 +71,7 @@ export function ProjectContractorsTab({ projectId }: Props) {
         {!showAssignForm && (
           <button 
             onClick={() => setShowAssignForm(true)}
-            className="bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700 flex items-center text-sm"
+            className="bg-navy-600 text-white px-4 py-2 rounded-md hover:bg-navy-700 flex items-center text-sm"
           >
             <Plus className="w-4 h-4 mr-1" /> Assign Contractor
           </button>
@@ -79,8 +79,8 @@ export function ProjectContractorsTab({ projectId }: Props) {
       </div>
 
       {showAssignForm && (
-        <div className="bg-blue-50 border border-blue-200 p-4 rounded-lg">
-          <h3 className="font-medium text-blue-900 mb-4">Assign New Contractor</h3>
+        <div className="bg-navy-50 border border-navy-200 p-4 rounded-lg">
+          <h3 className="font-medium text-navy-900 mb-4">Assign New Contractor</h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-medium text-gray-700">Select Contractor</label>
@@ -140,7 +140,7 @@ export function ProjectContractorsTab({ projectId }: Props) {
           </div>
           <div className="mt-4 flex justify-end space-x-3">
             <button onClick={() => setShowAssignForm(false)} className="text-gray-600 hover:text-gray-800">Cancel</button>
-            <button onClick={handleAssign} className="bg-blue-600 text-white px-4 py-2 rounded">Confirm Assignment</button>
+            <button onClick={handleAssign} className="bg-navy-600 text-white px-4 py-2 rounded">Confirm Assignment</button>
           </div>
         </div>
       )}
@@ -196,7 +196,7 @@ export function ProjectContractorsTab({ projectId }: Props) {
                   </div>
                   <div className="w-full bg-gray-200 rounded-full h-2">
                     <div 
-                      className="bg-blue-600 h-2 rounded-full transition-all duration-500" 
+                      className="bg-navy-600 h-2 rounded-full transition-all duration-500" 
                       style={{ width: `${assignment.progressPercentage}%` }}
                     />
                   </div>
@@ -205,7 +205,7 @@ export function ProjectContractorsTab({ projectId }: Props) {
               <div className="bg-gray-50 p-3 rounded-b-lg border-t border-gray-100 flex justify-end">
                 <button 
                   onClick={() => navigate(`/projects/${projectId}/contractors/${assignment.id}`)}
-                  className="text-blue-600 hover:text-blue-800 flex items-center text-sm font-medium"
+                  className="text-navy-600 hover:text-navy-800 flex items-center text-sm font-medium"
                 >
                   <Activity className="w-4 h-4 mr-1" /> Dashboard & Logs
                 </button>

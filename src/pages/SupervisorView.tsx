@@ -30,6 +30,7 @@ export function SupervisorView() {
   const [description, setDescription] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [justLogged, setJustLogged] = useState(false);
+  const [logoutError, setLogoutError] = useState<string | null>(null);
 
   const workforceId = user?.linkedWorkforceId;
 
@@ -94,25 +95,33 @@ export function SupervisorView() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50">
-      <header className="bg-white border-b border-gray-200 px-4 py-4 flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <HardHat className="w-5 h-5 text-blue-600" />
-          <div>
-            <h1 className="font-bold text-gray-900">{user.name}</h1>
-            <p className="text-xs text-gray-500">Site Supervisor</p>
+    <div className="min-h-screen bg-ground">
+      {/* The same dark bar as the rest of the app (Shree Radhe style, 26 Nov 2026). */}
+      <header className="bg-bar text-white px-4 pb-3 pt-[max(12px,env(safe-area-inset-top))] flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <HardHat className="w-5 h-5 shrink-0 text-white/80" />
+          <div className="min-w-0">
+            <h1 className="truncate text-[17px] font-semibold">{user.name}</h1>
+            <p className="text-[13px] text-white/70">Site Supervisor</p>
           </div>
         </div>
         <button
           onClick={() => {
-            logout().catch((e: any) =>
-              alert('Could not sign out: ' + (e?.message || e) +
-                    '\nYou are still signed in - check your connection and try again.'));
+            setLogoutError(null);
+            logout().catch((e) => setLogoutError(e?.message || String(e)));
           }}
-          className="flex items-center gap-1.5 text-sm text-gray-500 hover:text-red-600">
+          className="flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full px-3 text-sm text-white/85 hover:bg-white/10 hover:text-white"
+        >
           <LogOut className="w-4 h-4" /> Sign out
         </button>
       </header>
+
+      {/* A failed sign-out leaves the session live. Say so, with the real reason. */}
+      {logoutError && (
+        <div className="max-w-lg mx-auto px-4 pt-2 text-sm text-red-600">
+          Could not sign out - you are still signed in. {logoutError}
+        </div>
+      )}
 
       <main className="max-w-lg mx-auto p-4 space-y-4">
         {loading ? (
@@ -166,7 +175,7 @@ export function SupervisorView() {
                   </div>
                   <button
                     type="submit" disabled={submitting}
-                    className="w-full py-2.5 bg-blue-600 text-white rounded-md font-medium text-sm hover:bg-blue-700 disabled:opacity-50 flex items-center justify-center gap-2"
+                    className="w-full py-2.5 bg-navy-600 text-white rounded-md font-medium text-sm hover:bg-navy-700 disabled:opacity-50 flex items-center justify-center gap-2"
                   >
                     {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : justLogged ? 'Saved ✓' : 'Save'}
                   </button>

@@ -3,6 +3,7 @@ import { useBillStore } from '../../store/billStore';
 import { X, Loader2 } from 'lucide-react';
 import { format } from 'date-fns';
 import { VendorBill } from '../../types';
+import { SheetFrame } from '../../ui/SheetFrame';
 
 interface Props {
   bill: VendorBill;
@@ -70,8 +71,7 @@ export function PaymentModal({ bill, onClose }: Props) {
   };
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
-      <div className="bg-white rounded-lg w-full max-w-md shadow-xl flex flex-col max-h-[90vh]">
+    <SheetFrame size="md" panelClassName="flex flex-col">
         <div className="flex items-center justify-between p-4 border-b border-gray-200">
           <h2 className="text-lg font-semibold text-gray-900">Log Payment</h2>
           <button onClick={onClose} className="text-gray-400 hover:text-gray-600 transition-colors">
@@ -103,7 +103,7 @@ export function PaymentModal({ bill, onClose }: Props) {
               max={balance}
               value={formData.amount}
               onChange={(e) => setFormData({ ...formData, amount: e.target.value })}
-              className="w-full border border-gray-300 rounded-md p-2 text-sm focus:ring-blue-500 focus:border-blue-500 outline-none"
+              className="w-full border border-gray-300 rounded-md p-2 text-sm focus:ring-navy-500 focus:border-navy-500 outline-none"
               autoFocus
             />
           </div>
@@ -115,7 +115,7 @@ export function PaymentModal({ bill, onClose }: Props) {
               required
               value={formData.date}
               onChange={(e) => setFormData({ ...formData, date: e.target.value })}
-              className="w-full border border-gray-300 rounded-md p-2 text-sm focus:ring-blue-500 focus:border-blue-500 outline-none"
+              className="w-full border border-gray-300 rounded-md p-2 text-sm focus:ring-navy-500 focus:border-navy-500 outline-none"
             />
           </div>
 
@@ -124,7 +124,7 @@ export function PaymentModal({ bill, onClose }: Props) {
             <select
               value={formData.paymentMode}
               onChange={(e) => setFormData({ ...formData, paymentMode: e.target.value })}
-              className="w-full border border-gray-300 rounded-md p-2 text-sm focus:ring-blue-500 focus:border-blue-500 outline-none"
+              className="w-full border border-gray-300 rounded-md p-2 text-sm focus:ring-navy-500 focus:border-navy-500 outline-none"
             >
               <option value="cash">Cash</option>
               <option value="UPI">UPI</option>
@@ -138,7 +138,7 @@ export function PaymentModal({ bill, onClose }: Props) {
             <select
               value={formData.paidBy}
               onChange={(e) => setFormData({ ...formData, paidBy: e.target.value })}
-              className="w-full border border-gray-300 rounded-md p-2 text-sm focus:ring-blue-500 focus:border-blue-500 outline-none"
+              className="w-full border border-gray-300 rounded-md p-2 text-sm focus:ring-navy-500 focus:border-navy-500 outline-none"
             >
               <option>Company bank</option>
               <option>Company cash</option>
@@ -153,7 +153,7 @@ export function PaymentModal({ bill, onClose }: Props) {
               type="text"
               value={formData.referenceNumber}
               onChange={(e) => setFormData({ ...formData, referenceNumber: e.target.value })}
-              className="w-full border border-gray-300 rounded-md p-2 text-sm focus:ring-blue-500 focus:border-blue-500 outline-none"
+              className="w-full border border-gray-300 rounded-md p-2 text-sm focus:ring-navy-500 focus:border-navy-500 outline-none"
               placeholder="Optional"
             />
           </div>
@@ -177,7 +177,6 @@ export function PaymentModal({ bill, onClose }: Props) {
             </button>
           </div>
         </form>
-      </div>
-    </div>
+    </SheetFrame>
   );
 }

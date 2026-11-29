@@ -1,18 +1,27 @@
-import { DEFAULT_COMPANY_NAME } from '../lib/companyDefaults';
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { signInWithEmailAndPassword } from 'firebase/auth';
 import { auth } from '../lib/firebase';
-import { useAuthStore } from '../store/authStore';
+import { useAuthStore, DEV_AUTOLOGIN, DEV_OWNER_EMAIL, DEV_OWNER_PASSWORD } from '../store/authStore';
 import { Loader2 } from 'lucide-react';
+import { useBrand } from '../lib/brand';
+import { BrandMark } from '../components/BrandMark';
 
 export function Login() {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const brand = useBrand();
+  // In local dev (emulator only) the form is pre-filled with the seeded owner login.
+  const [email, setEmail] = useState(DEV_AUTOLOGIN ? DEV_OWNER_EMAIL : '');
+  const [password, setPassword] = useState(DEV_AUTOLOGIN ? DEV_OWNER_PASSWORD : '');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const navigate = useNavigate();
-  const { user, initialize, initialized, noProfileError, profileErrorDetail, offlineError } = useAuthStore();
+  const location = useLocation();
+  const { user, initialize, initialized, noProfileError, profileError, retryProfile } = useAuthStore();
+  // Where the person was going when they were sent here (Layout passes it). A link
+  // to a site's Money tab opened signed-out used to land on the Dashboard after
+  // signing in (found 18 Nov 2026).
+  const from = (location.state as { from?: { pathname?: string; search?: string } } | null)?.from;
+  const target = from?.pathname && from.pathname !== '/login' ? from.pathname + (from.search || '') : '/';
 
   // Someone already signed in has no business on the login screen — send them in.
   // This also covers dev mode, where sign-in happens automatically in the background.
@@ -21,8 +30,8 @@ export function Login() {
   }, [initialized, initialize]);
 
   useEffect(() => {
-    if (user) navigate('/', { replace: true });
-  }, [user, navigate]);
+    if (user) navigate(target, { replace: true });
+  }, [user, navigate, target]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -33,7 +42,7 @@ export function Login() {
       await signInWithEmailAndPassword(auth, email, password);
       
       // The onAuthStateChanged listener in authStore will handle the state update
-      navigate('/', { replace: true });
+      navigate(target, { replace: true });
     } catch (err: any) {
       setError(err.message || 'Failed to login');
     } finally {
@@ -45,14 +54,10 @@ export function Login() {
     <div className="min-h-screen bg-slate-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
       <div className="sm:mx-auto sm:w-full sm:max-w-md">
         <div className="flex justify-center">
-          <img 
-            src="/images/logo-mark-lg.png" 
-            alt={`${DEFAULT_COMPANY_NAME} logo`} 
-            className="h-24 w-auto object-contain"
-          />
+          <BrandMark className="h-24 w-24" textClassName="text-3xl" />
         </div>
         <h2 className="mt-6 text-center text-3xl font-extrabold text-gray-900">
-          CRM Portal
+          {brand.name}
         </h2>
         <p className="mt-2 text-center text-sm text-gray-600">
           Sign in to your account
@@ -67,22 +72,23 @@ export function Login() {
                 {error}
               </div>
             )}
+            {profileError && (
+              <div className="bg-amber-50 text-amber-900 p-3 rounded-md text-sm border border-amber-200" role="alert" data-testid="login-profile-error">
+                You are signed in, but your account could not be loaded - the database did not answer.
+                Check the internet signal, then try again.
+                <span className="block mt-1 text-xs text-amber-800">{profileError}</span>
+                <button
+                  type="button"
+                  onClick={retryProfile}
+                  className="mt-2 inline-flex min-h-[40px] items-center rounded-md bg-amber-600 px-3 text-sm font-medium text-white hover:bg-amber-700"
+                >
+                  Try again
+                </button>
+              </div>
+            )}
             {noProfileError && (
               <div className="bg-amber-50 text-amber-800 p-3 rounded-md text-sm border border-amber-100">
                 That sign-in worked, but no CRM account is set up for it. Ask the owner to invite you, or check you used the right email.
-                {profileErrorDetail && <p className="mt-2 text-xs text-amber-700 break-words">{profileErrorDetail}</p>}
-              </div>
-            )}
-            {/* A dropped connection is NOT "no account" - say what is actually
-                wrong and keep the person signed in (checklist C4). */}
-            {offlineError && (
-              <div className="bg-sky-50 text-sky-900 p-3 rounded-md text-sm border border-sky-100" data-testid="offline-error">
-                <strong>Could not reach the server.</strong> Your login is fine &mdash; check the internet
-                connection, then try again.
-                <p className="mt-2 text-xs text-sky-700 break-words">{offlineError}</p>
-                <button type="button" onClick={() => window.location.reload()} className="mt-2 text-sm font-semibold text-sky-800 underline">
-                  Try again
-                </button>
               </div>
             )}
             <div>

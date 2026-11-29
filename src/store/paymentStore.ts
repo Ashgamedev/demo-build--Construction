@@ -2,59 +2,48 @@
 import { create } from 'zustand';
 import { db } from '../lib/firebase';
 import { 
-  collection, doc, getDoc, getDocs, onSnapshot, query, orderBy, where, serverTimestamp, runTransaction } from 'firebase/firestore';
+  collection, doc, getDoc, getDocs, query, where, serverTimestamp, runTransaction } from 'firebase/firestore';
 import { stripUndefined } from '../lib/firestoreSafe';
 import { CustomerPayment, PaymentReceipt, ReceiptSnapshot } from '../types';
 import { useCompanySettingsStore } from './companySettingsStore';
+import { monogramOf } from '../lib/companyDefaults';
+import { currentActor } from '../lib/audit';
 
 interface PaymentState {
   payments: CustomerPayment[];
   receipts: PaymentReceipt[];
   loading: boolean;
   error: string | null;
-  subscribeToQuotationPayments: (quotationId: string) => () => void;
   recordPaymentAndGenerateReceipt: (
     paymentData: Omit<CustomerPayment, 'id' | 'createdAt' | 'receiptGenerated' | 'receiptId'>,
     clientName: string,
     projectName: string,
-    contractValue: number, // Total agreed value; the balance is derived from it
     receiptAllocations?: NonNullable<ReceiptSnapshot['allocations']>
-  ) => Promise<{ receiptId: string; receiptNumber: string; remainingBalance: number }>;
+  ) => Promise<{ paymentId: string; receiptId: string; receiptNumber: string }>;
+  /** Every payment on one site, read fresh (receipts list the earlier ones). */
+  fetchProjectPayments: (projectId?: string) => Promise<CustomerPayment[]>;
+  /**
+   * Correct a recorded income (Ashwath, 19 Nov 2026: "there should be an option to
+   * edit the received income as well and the receipts as well"). The payment and
+   * its receipt change together; the receipt keeps its number; what it was before
+   * is kept in `editHistory`, with who changed it and when.
+   */
+  updatePayment: (
+    payment: CustomerPayment,
+    changes: { amount: number; date: number; paymentMode: CustomerPayment['paymentMode']; notes?: string; allocations?: CustomerPayment['allocations'] },
+  ) => Promise<void>;
   /** An already-saved receipt: its printed number, and the balance as it stood
    *  when it was issued (what the customer's own copy says). */
   getReceiptInfo: (receiptId: string) => Promise<{ receiptNumber: string; remainingBalance: number | null }>;
 }
 
-export const usePaymentStore = create<PaymentState>((set) => ({
+export const usePaymentStore = create<PaymentState>(() => ({
   payments: [],
   receipts: [],
   loading: false,
   error: null,
-  
-  subscribeToQuotationPayments: (quotationId: string) => {
-    set({ loading: true });
-    
-    // Subscribe to payments
-    const qPayments = query(collection(db, 'payments'), where('quotationId', '==', quotationId), orderBy('createdAt', 'desc'));
-    const unsubPayments = onSnapshot(qPayments, (snapshot) => {
-      const payments = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as CustomerPayment[];
-      set({ payments, loading: false });
-    });
 
-    // Subscribe to receipts
-    const qReceipts = query(collection(db, 'receipts'), where('quotationId', '==', quotationId), orderBy('createdAt', 'desc'));
-    const unsubReceipts = onSnapshot(qReceipts, (snapshot) => {
-      const receipts = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as PaymentReceipt[];
-      set({ receipts });
-    });
-
-    return () => {
-      unsubPayments();
-      unsubReceipts();
-    };
-  },
-
-  recordPaymentAndGenerateReceipt: async (paymentData, clientName, projectName, contractValue, receiptAllocations) => {
+  recordPaymentAndGenerateReceipt: async (paymentData, clientName, projectName, receiptAllocations) => {
     try {
       const paymentRef = doc(collection(db, 'payments'));
       const receiptRef = doc(collection(db, 'receipts'));
@@ -62,17 +51,9 @@ export const usePaymentStore = create<PaymentState>((set) => ({
       const companySettings = useCompanySettingsStore.getState().settings;
       if (!companySettings) throw new Error("Company settings not loaded. Cannot generate receipt.");
 
-      // The balance printed on the receipt must account for every payment already
-      // received, not just this one. Computing it here rather than trusting the
-      // caller keeps every entry point consistent.
-      let previouslyPaid = 0;
-      if (paymentData.projectId) {
-        const priorSnap = await getDocs(
-          query(collection(db, 'payments'), where('projectId', '==', paymentData.projectId))
-        );
-        previouslyPaid = priorSnap.docs.reduce((sum, d) => sum + (d.data().amount || 0), 0);
-      }
-      const remainingBalance = contractValue - previouslyPaid - paymentData.amount;
+      // No balance is worked out here any more: a receipt never shows the contract
+      // value or a balance (Ashwath, 19 Nov 2026) - it lists the earlier payments,
+      // which utils/receiptDocument.ts reads when the PDF is built.
 
       const now = serverTimestamp();
       
@@ -92,7 +73,11 @@ export const usePaymentStore = create<PaymentState>((set) => ({
         }
         
         const year = new Date().getFullYear();
-        receiptNumber = `TB/R/${year}/${seq.toString().padStart(4, '0')}`;
+        // Prefix = the company's own initials ("Thiran Builders & Developers" -> TB/R/2026/0001).
+        // It was once hardcoded with another client's initials, carried in by the clone,
+        // so every receipt would have been numbered with another company's letters.
+        const prefix = monogramOf(companySettings.name || '') || 'R';
+        receiptNumber = `${prefix}/R/${year}/${seq.toString().padStart(4, '0')}`;
         
         // 2. Prepare Payment
         const payment: Partial<CustomerPayment> = {
@@ -100,8 +85,11 @@ export const usePaymentStore = create<PaymentState>((set) => ({
           id: paymentRef.id,
           receiptGenerated: true,
           receiptId: receiptRef.id,
+          // The printed number on the payment too, so a list of payments can show
+          // it without reading every receipt.
+          receiptNumber,
           createdAt: now as any,
-        };
+        } as Partial<CustomerPayment>;
         
         // 3. Prepare Receipt
         const snapshot: ReceiptSnapshot = {
@@ -110,7 +98,6 @@ export const usePaymentStore = create<PaymentState>((set) => ({
           amountReceived: paymentData.amount,
           paymentMode: paymentData.paymentMode,
           date: paymentData.date,
-          remainingBalance,
           allocations: receiptAllocations,
           companySettings
         };
@@ -119,7 +106,6 @@ export const usePaymentStore = create<PaymentState>((set) => ({
           id: receiptRef.id,
           receiptNumber,
           paymentId: paymentRef.id,
-          quotationId: paymentData.quotationId,
           snapshot,
           isVoided: false,
           createdAt: now as any,
@@ -130,18 +116,66 @@ export const usePaymentStore = create<PaymentState>((set) => ({
         transaction.set(receiptRef, stripUndefined(receipt));
       });
       
-      return { receiptId: receiptRef.id, receiptNumber, remainingBalance };
+      return { paymentId: paymentRef.id, receiptId: receiptRef.id, receiptNumber };
     } catch (error: any) {
       console.error('Error recording payment:', error);
       throw new Error(error.message);
     }
   },
 
+  fetchProjectPayments: async (projectId) => {
+    if (!projectId) return [];
+    const snap = await getDocs(query(collection(db, 'payments'), where('projectId', '==', projectId)));
+    return snap.docs.map((d) => ({ id: d.id, ...d.data() })) as CustomerPayment[];
+  },
+
+  updatePayment: async (payment, changes) => {
+    if (payment.voided) throw new Error('This income was deleted, so it cannot be edited.');
+    if (!(changes.amount > 0)) throw new Error('Enter the amount received.');
+    const actor = currentActor();
+    const at = Date.now();
+    const before = { amount: payment.amount, date: payment.date, paymentMode: payment.paymentMode };
+    await runTransaction(db, async (tx) => {
+      const payRef = doc(db, 'payments', payment.id);
+      const snap = await tx.get(payRef);
+      if (!snap.exists()) throw new Error('This income no longer exists. Reload the page.');
+      if (snap.data().voided) throw new Error('This income was deleted on another screen, so it cannot be edited.');
+      const receiptRef = payment.receiptId ? doc(db, 'receipts', payment.receiptId) : null;
+      const rSnap = receiptRef ? await tx.get(receiptRef) : null;
+      tx.update(payRef, stripUndefined({
+        amount: changes.amount,
+        date: changes.date,
+        paymentMode: changes.paymentMode,
+        notes: changes.notes,
+        allocations: changes.allocations,
+        editedAt: at,
+        editedBy: actor.id,
+        editedByName: actor.name,
+        editHistory: [...(snap.data().editHistory || []), { at, by: actor.id, byName: actor.name, before }],
+      }) as never);
+      if (receiptRef && rSnap?.exists()) {
+        const snapshot = rSnap.data().snapshot || {};
+        tx.update(receiptRef, stripUndefined({
+          snapshot: {
+            ...snapshot,
+            amountReceived: changes.amount,
+            date: changes.date,
+            paymentMode: changes.paymentMode,
+            allocations: changes.allocations
+              ? changes.allocations.map((a) => ({ amount: a.amount, purpose: a.purpose, description: a.description }))
+              : snapshot.allocations,
+          },
+          editedAt: at,
+          editedBy: actor.id,
+        }) as never);
+      }
+    });
+  },
+
   // A receipt's number AND the balance printed on it both live on the receipt
-  // document, not on the payment. Re-printing has to read them back, or the copy
-  // the customer already holds and a copy printed a month later disagree - on the
-  // reference number, and worse, on how much he still owes. (Ported from JVJ,
-  // 13 Oct 2026.)
+  // document, not on the payment. Re-printing has to read them back, or the copy the
+  // customer already holds and the copy printed a month later disagree - on the
+  // reference number, and worse, on how much he still owes.
   getReceiptInfo: async (receiptId) => {
     if (!receiptId) return { receiptNumber: '', remainingBalance: null };
     try {

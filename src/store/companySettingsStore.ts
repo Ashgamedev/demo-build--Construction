@@ -3,7 +3,14 @@ import { db } from '../lib/firebase';
 import { doc, getDoc } from 'firebase/firestore';
 import { setDocSafe as setDoc } from '../lib/firestoreSafe';
 import { CompanySettings } from '../types';
-import { DEFAULT_COMPANY_NAME, DEFAULT_COMPANY_ADDRESS, DEFAULT_COMPANY_PHONE } from '../lib/companyDefaults';
+import {
+  DEFAULT_COMPANY_NAME,
+  DEFAULT_COMPANY_ADDRESS,
+  DEFAULT_COMPANY_PROPRIETOR,
+  DEFAULT_COMPANY_PHONES,
+  DEFAULT_COMPANY_GST,
+  DEFAULT_COMPANY_EMAIL,
+} from '../lib/companyDefaults';
 
 interface CompanySettingsState {
   settings: CompanySettings | null;
@@ -16,11 +23,18 @@ interface CompanySettingsState {
 // Used only as a fallback before the real settings/companyProfile document has
 // loaded from Firestore. The live values are edited from Settings and stored
 // there - this default is what a brand-new install sees.
+//
+// ⚠ fetchSettings() WRITES this into Firestore the first time it runs, so whatever
+// is here becomes the client's permanent letterhead until someone edits Settings.
+// It used to hold M P Industries' real Kottar address and phone number, carried in
+// by the clone. Never put another client's details here - blank beats wrong.
 const DEFAULT_SETTINGS: CompanySettings = {
   name: DEFAULT_COMPANY_NAME,
   address: DEFAULT_COMPANY_ADDRESS,
-  proprietor: 'S. Manikanda Prabhu',
-  mobileNumbers: DEFAULT_COMPANY_PHONE,
+  proprietor: DEFAULT_COMPANY_PROPRIETOR,
+  mobileNumbers: DEFAULT_COMPANY_PHONES,
+  gstNumber: DEFAULT_COMPANY_GST,
+  email: DEFAULT_COMPANY_EMAIL,
 };
 
 export const useCompanySettingsStore = create<CompanySettingsState>((set) => ({
@@ -51,17 +65,12 @@ export const useCompanySettingsStore = create<CompanySettingsState>((set) => ({
     set({ loading: true, error: null });
     try {
       const docRef = doc(db, 'settings', 'companyProfile');
-      // MERGE, not overwrite. The Settings form carries only the handful of
-      // fields it shows, so a plain write deleted everything else on the
-      // document - the saved measurement-column library among them, which the
-      // live profile is holding right now. Pressing Save should change what the
-      // form shows and touch nothing else.
-      await setDoc(docRef, newSettings, { merge: true });
-      set(state => ({ settings: { ...(state.settings || {}), ...newSettings }, loading: false }));
+      await setDoc(docRef, newSettings);
+      set({ settings: newSettings, loading: false });
     } catch (error: any) {
       console.error('Error updating company settings:', error);
       set({ error: error.message, loading: false });
-      throw new Error('Failed to update company settings');
+      throw new Error(`Could not save company settings: ${error?.message || error}`);
     }
   }
 }));

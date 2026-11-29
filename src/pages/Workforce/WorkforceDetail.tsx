@@ -9,13 +9,16 @@ import { ExpenseModal } from '../Finance/ExpenseModal';
 import { SupervisorAccessPanel } from './SupervisorAccessPanel';
 import { WorkforceModal } from './WorkforceModal';
 import {
-  ArrowLeft, Phone, MapPin, IndianRupee, Receipt, Briefcase,
+  Phone, MapPin, IndianRupee, Receipt, Briefcase,
   Loader2, CalendarCheck, TrendingUp, AlertTriangle, Pencil,
   CreditCard, ExternalLink, CalendarDays, ChevronDown
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { buildWorkforceLedger, amountPaidOnProject } from '../../lib/ledger';
+import { useWageSplit } from '../../hooks/useWageSplit';
+import { expenseParts } from '../../lib/wageSplit';
 import { ContractorAssignment, ContractorActivity } from '../../types';
+import { PageTitle } from '../../ui';
 
 export function WorkforceDetail() {
   const { id } = useParams<{ id: string }>();
@@ -39,6 +42,8 @@ export function WorkforceDetail() {
   const [showAllAttendance, setShowAllAttendance] = useState(false);
   const [showAllPayments, setShowAllPayments] = useState(false);
   const PREVIEW_COUNT = 5;
+  // Which sites each wage payment paid, from the days it paid (29 Nov 2026).
+  const { split } = useWageSplit({ subscribe: true });
 
   useEffect(() => {
     const unsub1 = subscribeWorkforce();
@@ -66,7 +71,7 @@ export function WorkforceDetail() {
     return (
       <div className="p-8 text-center">
         <p className="text-gray-500">Workforce member not found.</p>
-        <button onClick={() => navigate('/workforce')} className="mt-2 text-blue-600 hover:underline text-sm">
+        <button onClick={() => navigate('/workforce')} className="mt-2 text-navy-600 hover:underline text-sm">
           Back to Workforce
         </button>
       </div>
@@ -89,6 +94,7 @@ export function WorkforceDetail() {
     contractorPayments,
     attendance,
     projects,
+    partsOf: (e) => (split.get(e.wagePaymentId || '') ? expenseParts(e, split) : null),
   });
 
   const assignmentsPending = assignments
@@ -113,9 +119,7 @@ export function WorkforceDetail() {
 
   return (
     <div className="space-y-6 pb-10">
-      <button onClick={() => navigate('/workforce')} className="flex items-center text-sm text-gray-500 hover:text-gray-900">
-        <ArrowLeft className="w-4 h-4 mr-1" /> Back to Workforce
-      </button>
+      <PageTitle title="Worker" backTo="/workforce" />
 
       {/* Header */}
       <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
@@ -127,7 +131,7 @@ export function WorkforceDetail() {
                 <span className="px-2 py-0.5 bg-gray-200 text-gray-600 text-xs rounded-full font-medium">No longer working</span>
               )}
             </div>
-            <span className="inline-block mt-1 px-2 py-1 bg-blue-100 text-blue-800 text-xs rounded-full font-medium">
+            <span className="inline-block mt-1 px-2 py-1 bg-navy-100 text-navy-800 text-xs rounded-full font-medium">
               {worker.type} • {worker.trade}
             </span>
             <div className="mt-3 space-y-1 text-sm text-gray-600">
@@ -153,7 +157,7 @@ export function WorkforceDetail() {
                       <CreditCard className="w-4 h-4 text-gray-400 shrink-0" />
                       <span>{worker.idProofType}{worker.idProofNumber ? ` · ${worker.idProofNumber}` : ''}</span>
                       {worker.idProofUrl && (
-                        <a href={worker.idProofUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-0.5 text-blue-600 hover:underline text-xs">
+                        <a href={worker.idProofUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-0.5 text-navy-600 hover:underline text-xs">
                           <ExternalLink className="w-3 h-3" /> view
                         </a>
                       )}
@@ -235,7 +239,7 @@ export function WorkforceDetail() {
               {projectRows.map(row => (
                 <tr key={row.projectId} className="hover:bg-gray-50">
                   <td className="px-3 sm:px-6 py-3 font-medium text-gray-900">
-                    <Link to={`/projects/${row.projectId}`} className="hover:text-blue-600 hover:underline">{row.title}</Link>
+                    <Link to={`/projects/${row.projectId}`} className="hover:text-navy-600 hover:underline">{row.title}</Link>
                   </td>
                   {isContractorType && (
                     <td className="px-3 sm:px-6 py-3 text-right text-gray-700">
@@ -274,7 +278,7 @@ export function WorkforceDetail() {
                   <p className="text-gray-400 text-xs mt-0.5">{format(act.date, 'dd MMM yyyy')}</p>
                 </div>
                 {act.progressAdded > 0 && (
-                  <span className="shrink-0 text-xs font-medium text-blue-700 bg-blue-50 px-2 py-1 rounded">+{act.progressAdded}% progress</span>
+                  <span className="shrink-0 text-xs font-medium text-navy-700 bg-navy-50 px-2 py-1 rounded">+{act.progressAdded}% progress</span>
                 )}
               </div>
             ))}
@@ -319,7 +323,7 @@ export function WorkforceDetail() {
           {ledger.attendanceDays.length > PREVIEW_COUNT && (
             <button
               onClick={() => setShowAllAttendance(v => !v)}
-              className="w-full px-6 py-3 border-t border-gray-100 text-sm font-medium text-blue-600 hover:bg-gray-50 flex items-center justify-center gap-1"
+              className="w-full px-6 py-3 border-t border-gray-100 text-sm font-medium text-navy-600 hover:bg-gray-50 flex items-center justify-center gap-1"
             >
               <ChevronDown className={`w-4 h-4 transition-transform ${showAllAttendance ? 'rotate-180' : ''}`} />
               {showAllAttendance ? 'Show less' : `View all ${ledger.attendanceDays.length} days`}
@@ -370,7 +374,7 @@ export function WorkforceDetail() {
         {ledger.entries.length > PREVIEW_COUNT && (
           <button
             onClick={() => setShowAllPayments(v => !v)}
-            className="w-full px-6 py-3 border-t border-gray-100 text-sm font-medium text-blue-600 hover:bg-gray-50 flex items-center justify-center gap-1"
+            className="w-full px-6 py-3 border-t border-gray-100 text-sm font-medium text-navy-600 hover:bg-gray-50 flex items-center justify-center gap-1"
           >
             <ChevronDown className={`w-4 h-4 transition-transform ${showAllPayments ? 'rotate-180' : ''}`} />
             {showAllPayments ? 'Show less' : `View all ${ledger.entries.length} payments`}

@@ -1,18 +1,24 @@
 import { useState, useEffect } from 'react';
-import { useParams, Link, useNavigate } from 'react-router-dom';
+import { useParams, Link } from 'react-router-dom';
 import { useFinanceStore } from '../../store/financeStore';
 import { useProjectStore } from '../../store/projectStore';
 import { useCustomerStore } from '../../store/customerStore';
 import { useCompanySettingsStore } from '../../store/companySettingsStore';
-import { ArrowLeft, Download, Eye, Send } from 'lucide-react';
+import { Download, Eye, Send, Pencil } from 'lucide-react';
+import { useAuthStore } from '../../store/authStore';
+import { VoidButton } from '../../components/VoidButton';
+import { EditIncomeModal } from './EditIncomeModal';
 import { format } from 'date-fns';
 import { prepareReceipt, receiptShareText, type PreparedReceipt } from '../../utils/receiptDocument';
 import { sharePdf, downloadBlob } from '../../lib/share';
+import { PageTitle } from '../../ui';
 
 export function PaymentDetails() {
   const { id } = useParams();
-  const navigate = useNavigate();
-  const { payments, subscribeFinance } = useFinanceStore();
+  const { payments, subscribeFinance, voidPayment } = useFinanceStore();
+  const { user } = useAuthStore();
+  const isAdmin = user?.role === 'owner' || user?.role === 'office_staff';
+  const [editing, setEditing] = useState(false);
   const { projects, subscribeProjects } = useProjectStore();
   const { customers, subscribe: subscribeCustomers } = useCustomerStore();
   const { settings, fetchSettings } = useCompanySettingsStore();
@@ -40,18 +46,23 @@ export function PaymentDetails() {
   // Built ONCE per visit, from the receipt record's own number and balance (the
   // customer's copy) - never agreedValue minus this payment alone, which ignored
   // every earlier payment (checklist F6, ported from JVJ).
+  // Rebuilt after a correction, so the receipt always prints the current figures.
+  const version = payment ? [payment.amount, payment.date, payment.paymentMode, payment.editedAt || 0].join('|') : '';
+  const [builtFor, setBuiltFor] = useState('');
   useEffect(() => {
-    if (!payment || !project || !customer || !settings || receipt) return;
+    if (!payment || !project || !customer || !settings || payment.voided) return;
+    if (receipt && builtFor === version) return;
     let cancelled = false;
-    prepareReceipt(settings, customer, project, payment, payments)
+    prepareReceipt(settings, customer, project, payment)
       .then((r) => {
         if (cancelled) return;
         setReceipt(r);
+        setBuiltFor(version);
         setPdfBlobUrl(URL.createObjectURL(r.blob));
       })
       .catch((e) => setReceiptError(`Could not build the receipt: ${e?.message || e}`));
     return () => { cancelled = true; };
-  }, [payment, project, customer, settings, payments, receipt]);
+  }, [payment, project, customer, settings, receipt, builtFor, version]);
 
   if (!payment || !project || !customer) {
     return <div className="p-6">Loading payment details...</div>;
@@ -77,14 +88,22 @@ export function PaymentDetails() {
 
   return (
     <div className="space-y-6 pb-20 max-w-4xl mx-auto">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center space-x-4">
-          <button onClick={() => navigate(-1)} className="p-2 bg-white border border-gray-200 rounded-md hover:bg-gray-50 text-gray-600">
-            <ArrowLeft className="w-5 h-5" />
-          </button>
-          <h1 className="text-2xl font-semibold text-gray-900">Payment Details</h1>
-        </div>
+      <PageTitle title="Income Details" backTo="/finance/payments" />
+      <div className="flex flex-wrap items-center justify-end gap-3">
         <div className="flex flex-wrap gap-2">
+          {isAdmin && !payment.voided && (
+            <>
+              <button onClick={() => setEditing(true)} data-testid="income-edit"
+                className="px-4 py-2 bg-white border border-gray-300 text-gray-700 rounded-md hover:bg-gray-50 flex items-center shadow-sm">
+                <Pencil className="w-4 h-4 mr-2" /> Edit
+              </button>
+              <VoidButton
+                what={`Income of ₹${payment.amount.toLocaleString('en-IN')} on ${format(payment.date, 'dd MMM yyyy')} (${project.title}). Its receipt is cancelled too.`}
+                onVoid={(reason) => voidPayment(payment, reason)}
+              />
+            </>
+          )}
+          {!payment.voided && (<>
           <button 
             onClick={() => setShowPreview(!showPreview)}
             className="px-4 py-2 bg-white border border-gray-300 text-gray-700 rounded-md hover:bg-gray-50 flex items-center shadow-sm"
@@ -106,9 +125,22 @@ export function PaymentDetails() {
           >
             <Send className="w-4 h-4 mr-2" /> {receipt ? 'Send Receipt' : 'Preparing…'}
           </button>
+          </>)}
         </div>
       </div>
 
+      {payment.voided && (
+        <div className="p-3 bg-red-50 text-red-800 text-sm rounded-md border border-red-200" data-testid="income-deleted">
+          Deleted{payment.voidReason ? ` — ${payment.voidReason}` : ''}{payment.voidedByName ? ` (by ${payment.voidedByName})` : ''}. It no longer counts anywhere.
+        </div>
+      )}
+      {payment.editedAt && (
+        <div className="p-3 bg-amber-50 text-amber-900 text-sm rounded-md border border-amber-200" data-testid="income-edited">
+          Edited {format(payment.editedAt, 'dd MMM yyyy')}{payment.editedByName ? ` by ${payment.editedByName}` : ''}
+          {payment.editHistory?.length ? ` · was ₹${payment.editHistory[payment.editHistory.length - 1].before.amount.toLocaleString('en-IN')}` : ''}
+        </div>
+      )}
+      {editing && <EditIncomeModal payment={payment} onClose={() => setEditing(false)} />}
       {receiptError && (
         <div className="p-3 bg-red-50 text-red-700 text-sm rounded-md border border-red-200 break-words" role="alert">{receiptError}</div>
       )}
@@ -121,7 +153,7 @@ export function PaymentDetails() {
           <div className="flex justify-between items-start">
             <div>
               <p className="text-sm text-gray-500 font-medium uppercase tracking-wider mb-1">Amount Received</p>
-              <h2 className="text-4xl font-bold text-green-600">₹{payment.amount.toLocaleString('en-IN')}</h2>
+              <h2 className={`text-4xl font-bold ${payment.voided ? 'text-gray-400 line-through' : 'text-green-600'}`}>₹{(payment.voided ? payment.originalAmount ?? 0 : payment.amount).toLocaleString('en-IN')}</h2>
             </div>
             <div className="text-right">
               <p className="text-sm text-gray-500 font-medium mb-1">Receipt Number</p>
@@ -138,7 +170,7 @@ export function PaymentDetails() {
           <div className="space-y-4">
             <div>
               <p className="text-sm text-gray-500 mb-1">Date</p>
-              <p className="font-medium text-gray-900">{format(payment.date, 'dd MMMM yyyy, hh:mm a')}</p>
+              <p className="font-medium text-gray-900">{format(payment.date, 'dd MMMM yyyy')}</p>
             </div>
             <div>
               <p className="text-sm text-gray-500 mb-1">Payment Mode</p>
@@ -166,7 +198,7 @@ export function PaymentDetails() {
             </div>
             <div>
               <p className="text-sm text-gray-500 mb-1">Project</p>
-              <Link to={`/projects/${project.id}`} className="font-medium text-blue-600 hover:underline">
+              <Link to={`/projects/${project.id}`} className="font-medium text-navy-600 hover:underline">
                 {project.title}
               </Link>
             </div>

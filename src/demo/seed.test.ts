@@ -7,17 +7,28 @@
  * on no column. Each check below is one of those, so a later change to seed.ts
  * cannot quietly break a screen nobody happened to open.
  *
+ * Rewritten 29 Nov 2026 when the demo moved to the latest builder version (Alpha
+ * Engineering's screens, UPGRADES 11-26): it now also proves every new feature has
+ * something to show - split days, days with no site, a team paid with money to pay
+ * back, one wage payment across three sites, materials, edited / deleted income.
+ * The checks use the app's OWN rule functions, so they read the data as the screens do.
+ *
  *   npx vitest run src/demo/seed.test.ts
  */
 import { describe, it, expect, beforeAll } from 'vitest';
 import { store } from './store';
 import { seedDemoData } from './seed';
 import { computeProjectProgress } from '../lib/progress';
-import { isAtSite } from '../lib/siteCrew';
+import { partsOf } from '../lib/siteParts';
+import { daysWithNoSite } from '../lib/attendanceList';
+import { dayPayments } from '../lib/siteLabour';
+import { buildWageBalances } from '../lib/ledger';
+import { buildWageSplit } from '../lib/wageSplit';
+import { buildSiteMaterials, summariseMaterials, STORE_ID } from '../lib/siteMaterials';
 
 beforeAll(() => seedDemoData());
 
-const all = (c: string) => store.all(c);
+const all = (c: string) => store.all(c) as any[];
 const sum = (xs: any[], f: (x: any) => number) => xs.reduce((s, x) => s + f(x), 0);
 
 describe('every screen opens with data', () => {
@@ -26,6 +37,8 @@ describe('every screen opens with data', () => {
     'expenses', 'vendors', 'vendor_bills', 'workforce', 'attendance', 'wagePayments', 'contractorAssignments',
     'contractorActivities', 'contractorPayments', 'supervisorAdvances', 'supervisorSpends', 'publicProjects',
     'notifications', 'users',
+    // the latest builder version (29 Nov 2026)
+    'workforceCategories', 'payBacks', 'products', 'materialCounts', 'materialTransfers', 'materialReturns',
   ])('%s is not empty', (c) => expect(all(c).length).toBeGreaterThan(0));
 
   it('company profile and number counters exist', () => {
@@ -40,6 +53,11 @@ describe('every screen opens with data', () => {
       expect(store.all(`projects/${p.id}/schedule`).length).toBeGreaterThan(0);
     }
   });
+
+  it('the residence has more than five payments in and out (five shown + "View full list")', () => {
+    expect(all('payments').filter((p) => p.projectId === 'proj_site1' && !p.voided).length).toBeGreaterThan(5);
+    expect(all('expenses').filter((e) => e.projectId === 'proj_site1').length).toBeGreaterThan(5);
+  });
 });
 
 describe('the same figure everywhere', () => {
@@ -49,25 +67,33 @@ describe('the same figure everywhere', () => {
     }
   });
 
-  it('a shop bill: paid amount = its payment lines = the money-out records', () => {
+  it('a shop bill: paid = its payment lines = the money-out records; amount = items - returns', () => {
     const expenses = all('expenses');
     for (const b of all('vendor_bills')) {
       const lines = sum(b.payments, (p) => p.amount);
       const out = sum(expenses.filter((e) => e.billId === b.id), (e) => e.amount);
       expect(b.paidAmount).toBe(lines);
       expect(out).toBe(lines);
-      expect(b.amount).toBe(sum(b.lineItems, (l) => l.amount));
+      const returned = sum(all('materialReturns').filter((r) => r.billId === b.id), (r) => r.amount);
+      if (b.lineItems) expect(b.amount).toBe(sum(b.lineItems, (l) => l.amount) - returned);
       expect(b.status).toBe(lines <= 0 ? 'Unpaid' : lines >= b.amount ? 'Paid' : 'Partial');
     }
   });
 
-  it('every wage payment has exactly one money-out record of the same amount', () => {
+  it('every bill line is tied to a product (so it reaches the site\'s Materials tab)', () => {
+    const ids = new Set(all('products').map((p) => p.id));
+    for (const b of all('vendor_bills')) for (const l of b.lineItems || []) expect(ids.has(l.productId)).toBe(true);
+  });
+
+  it('every wage payment has exactly one money-out record of the same amount, and NO site on either (UPGRADES 26)', () => {
     const expenses = all('expenses');
     for (const w of all('wagePayments')) {
       const e = expenses.filter((x) => x.wagePaymentId === w.id);
       expect(e).toHaveLength(1);
       expect(e[0].amount).toBe(w.amount);
       expect(w.expenseId).toBe(e[0].id);
+      expect(w.projectId).toBeUndefined();
+      expect(e[0].projectId).toBeUndefined();
     }
   });
 
@@ -87,25 +113,33 @@ describe('the same figure everywhere', () => {
     }
   });
 
-  it('no project is paid more than its contract, and receipts count down correctly', () => {
-    const receipts = all('receipts');
+  it('no project is paid more than its contract; split payments add up', () => {
     for (const p of all('projects')) {
-      const pays = all('payments').filter((x) => x.projectId === p.id).sort((a, b) => a.date - b.date);
+      const pays = all('payments').filter((x) => x.projectId === p.id && !x.voided);
       expect(sum(pays, (x) => x.amount)).toBeLessThanOrEqual(p.agreedValue);
-      let paid = 0;
-      for (const pay of pays) {
-        paid += pay.amount;
-        const r = receipts.find((x) => x.id === pay.receiptId)!;
-        expect(r.snapshot.remainingBalance).toBe(p.agreedValue - paid);
-        if (pay.allocations) expect(sum(pay.allocations, (a) => a.amount)).toBe(pay.amount);
-      }
+      for (const pay of pays) if (pay.allocations) expect(sum(pay.allocations, (a) => a.amount)).toBe(pay.amount);
     }
   });
 
-  it('receipt numbers are unique and run in date order', () => {
+  it('receipts: numbers unique, in date order, on the payment too, and never a balance (UPGRADES 17)', () => {
     const rs = all('receipts').sort((a, b) => a.snapshot.date - b.snapshot.date);
     const nums = rs.map((r) => Number(r.receiptNumber.split('/').pop()));
     expect(nums).toEqual(nums.map((_, i) => i + 1));
+    for (const r of rs) {
+      expect(r.snapshot.remainingBalance).toBeUndefined();
+      expect(store.get('payments', r.paymentId)?.receiptNumber).toBe(r.receiptNumber);
+    }
+  });
+
+  it('one income was edited (its history kept) and one deleted (counts nowhere, receipt cancelled)', () => {
+    const edited = all('payments').filter((p) => p.editHistory?.length);
+    expect(edited).toHaveLength(1);
+    expect(edited[0].editHistory[0].before.amount).not.toBe(edited[0].amount);
+    const deleted = all('payments').filter((p) => p.voided);
+    expect(deleted).toHaveLength(1);
+    expect(deleted[0].amount).toBe(0);
+    expect(deleted[0].originalAmount).toBeGreaterThan(0);
+    expect(store.get('receipts', deleted[0].receiptId)?.isVoided).toBe(true);
   });
 
   it("a quotation family's version count and current version are real", () => {
@@ -117,23 +151,115 @@ describe('the same figure everywhere', () => {
   });
 });
 
-describe('the rules the screens depend on', () => {
-  it('attendance is stored at midnight - the Daily Entry screen looks days up by it', () => {
+describe('the labour stories the demo shows', () => {
+  const ctx = () => {
+    const workforce = all('workforce');
+    const attendance = all('attendance');
+    const wagePayments = all('wagePayments');
+    const payBacks = all('payBacks');
+    const dayPay = dayPayments({ workforce, attendance, wagePayments });
+    return { workforce, attendance, wagePayments, payBacks, dayPay };
+  };
+
+  it('attendance is saved the way the app saves it: id <man>_<date>, at midnight', () => {
     for (const a of all('attendance')) {
+      expect(a.id).toBe(`${a.workforceId}_${a.date}`);
       const d = new Date(a.date);
       expect(d.getHours() + d.getMinutes() + d.getSeconds() + d.getMilliseconds()).toBe(0);
     }
   });
 
-  it('nobody is marked at a site he is not on (who-is-at-this-site rule)', () => {
-    const projects = all('projects');
-    const assignments = all('contractorAssignments');
-    for (const a of all('attendance')) {
-      const p = projects.find((x) => x.id === a.projectId);
-      expect(isAtSite(a.workforceId, p as any, assignments as any)).toBe(true);
+  it('a team: the men under Saravanan carry his id on every day, and he brings unnamed helpers', () => {
+    const { workforce, attendance } = ctx();
+    const members = workforce.filter((w) => w.worksUnderId === 'wf_saravanan').map((w) => w.id);
+    expect(members.length).toBe(2);
+    for (const a of attendance.filter((x) => members.includes(x.workforceId))) expect(a.headId).toBe('wf_saravanan');
+    expect(attendance.some((a) => a.workforceId === 'wf_saravanan' && a.unnamedHelpers?.amounts?.length === 2)).toBe(true);
+  });
+
+  it('split days: one man\'s day in halves and one in thirds; every day\'s parts add up to the whole', () => {
+    const { attendance } = ctx();
+    const split = attendance.filter((a) => partsOf(a).length > 1);
+    expect(split.some((a) => partsOf(a).length === 2)).toBe(true);
+    expect(split.some((a) => partsOf(a).length === 3)).toBe(true);
+    for (const a of split) {
+      expect(Math.abs(sum(partsOf(a), (p) => p.share) - 1)).toBeLessThan(1e-9);
+      expect(a.projectId).toBe(a.siteParts[0].projectId);
     }
   });
 
+  it('days with no site: exactly Hindi Babu\'s three; the office staff\'s no-site day is allowed', () => {
+    const { attendance, workforce } = ctx();
+    const noSite = daysWithNoSite(attendance, workforce);
+    expect(noSite).toHaveLength(3);
+    expect(new Set(noSite.map((a) => a.workforceId))).toEqual(new Set(['wf_hindi']));
+    expect(attendance.some((a) => a.workforceId === 'wf_priya' && !a.projectId)).toBe(true);
+  });
+
+  it('job-price contractors are marked with their men and never a wage', () => {
+    const jobs = all('attendance').filter((a) => a.paidByJob);
+    expect(jobs.length).toBeGreaterThan(0);
+    for (const a of jobs) {
+      expect(a.menCount).toBeGreaterThan(0);
+      expect(a.wagesEarned).toBeUndefined();
+    }
+  });
+
+  it('a team payment: shares for his men + the pay-backs it repaid, which are marked paid', () => {
+    const team = all('wagePayments').filter((w) => w.teamAllocations?.length && w.payBackIds?.length);
+    expect(team.length).toBeGreaterThan(0);
+    for (const w of team) {
+      for (const id of w.payBackIds) {
+        const pb = store.get('payBacks', id)!;
+        expect(pb.status).toBe('paid');
+        expect(pb.paidByPaymentId).toBe(w.id);
+      }
+      expect(w.payBackAmount).toBe(sum(w.payBackIds.map((id: string) => store.get('payBacks', id)!), (p) => p.amount));
+    }
+    expect(all('payBacks').some((p) => p.status === 'owed')).toBe(true);
+  });
+
+  it('a head with NO days of his own, only money to pay back (his Pay sheet must open)', () => {
+    expect(all('attendance').some((a) => a.workforceId === 'wf_kannan')).toBe(false);
+    expect(all('payBacks').filter((p) => p.workforceId === 'wf_kannan' || p.workforceId === 'wf_velu').length).toBeGreaterThan(1);
+  });
+
+  it('one wage payment is divided between THREE sites by the days it paid', () => {
+    const split = buildWageSplit(ctx());
+    const three = [...split.values()].filter((s) => s.sites.filter((x) => x.projectId).length >= 3);
+    expect(three.length).toBeGreaterThan(0);
+  });
+
+  it("each man's unpaid days add up to what Wages Owed says he is owed", () => {
+    const { workforce, attendance, wagePayments, dayPay } = ctx();
+    const balances = buildWageBalances({ workforce, attendance, wagePayments });
+    for (const b of balances) {
+      const unpaid = sum(attendance.filter((a) => a.workforceId === b.workforceId).map((a) => dayPay.get(`${a.workforceId}_${a.date}`)).filter(Boolean), (d) => d!.unpaid);
+      if (b.owed > 0) expect(unpaid).toBe(b.owed);
+    }
+  });
+});
+
+describe('materials and money stories', () => {
+  it('the handed-over villa shows material never used, and the company store holds what was moved there', () => {
+    const args = { bills: all('vendor_bills'), products: all('products'), transfers: all('materialTransfers'), counts: all('materialCounts'), returns: all('materialReturns') };
+    const villa = summariseMaterials(buildSiteMaterials({ place: 'proj_site5', ...args }));
+    expect(villa.leftValue).toBe(80 * 68); // 120 counted - 40 moved, at Rs. 68 a sq ft
+    const store_ = buildSiteMaterials({ place: STORE_ID, ...args });
+    expect(store_.some((r) => r.productId === 'prod_vitrified')).toBe(true);
+  });
+
+  it('an old one-amount bill is waiting for "Add the items"', () => {
+    expect(all('vendor_bills').some((b) => !b.lineItems?.length)).toBe(true);
+  });
+
+  it('a loose payment to someone who is owed (offers "Count it against what is owed")', () => {
+    const owedTo = new Set(all('contractorAssignments').map((a) => a.workforceId));
+    expect(all('expenses').some((e) => owedTo.has(e.payeeId) && !e.contractorPaymentId && !e.wagePaymentId)).toBe(true);
+  });
+});
+
+describe('the rules the screens depend on', () => {
   it('every lead sits on a column of the Leads board', () => {
     const board = ['New', 'Contacted', 'Site Visit', 'Quotation Sent', 'Converted'];
     for (const l of all('leads')) expect(board).toContain(l.status);
@@ -141,8 +267,11 @@ describe('the rules the screens depend on', () => {
 
   it('no real client detail appears anywhere in the demo data', () => {
     const text = JSON.stringify(
-      ['customers', 'projects', 'leads', 'vendors', 'workforce', 'users', 'settings', 'quotations', 'receipts', 'agreementVersions', 'expenses'].map(all),
+      ['customers', 'projects', 'leads', 'vendors', 'workforce', 'users', 'settings', 'quotations', 'receipts', 'agreementVersions', 'expenses', 'payBacks', 'products']
+        .map(all),
     );
-    for (const bad of [/Deepthi/i, /Vetturnimadam/i, /9003676384/, /9543676384/]) expect(text).not.toMatch(bad);
+    for (const bad of [/Deepthi/i, /Vetturnimadam/i, /9003676384/, /9543676384/, /Alpha Engineering/i, /Green Valley/i, /JB Builders/i, /Real View/i]) {
+      expect(text).not.toMatch(bad);
+    }
   });
 });

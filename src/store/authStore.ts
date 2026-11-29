@@ -9,44 +9,21 @@ import { User } from '../types';
 // login screen. Only ever runs against the local emulators (see lib/firebase.ts),
 // where accounts are fake and no real credentials exist.
 //
-// It signs in as the SEEDED test owner (scripts/seed-dev.cjs creates the login and
-// its profile with the admin SDK). It used to sign in anonymously and let the app
-// write its own owner profile - which needed a rule letting ANY anonymous login
-// make itself owner, safe only while anonymous sign-in stays switched off on the
-// live project. Removed 13 Oct 2026 so the rules never depend on a console
-// setting (checklist B12). `import.meta.env.DEV` is false in a production build,
-// so this test login is stripped out of the live bundle.
-const DEV_AUTOLOGIN = USING_EMULATORS;
-const DEV_OWNER = import.meta.env.DEV
-  ? { email: 'owner@deepthi.test', password: 'deepthi-dev-owner-123' }
-  : null;
-let devAutologinTried = false;
+// SHARED PROJECT (18 Sep 2026): the old shortcut - sign in anonymously and make
+// yourself owner - is gone. The rules now refuse any login without this client's
+// label, and refuse self-created owner profiles. Instead `npm run seed` creates a
+// real emulator login with the label and an owner profile, and dev signs in as it.
+//
+// DEMO: never used - USING_EMULATORS is false in the demo (src/lib/firebase.ts), and the
+// demo's own auth stand-in (src/demo/auth.ts) signs in as the owner by itself.
+export const DEV_AUTOLOGIN = USING_EMULATORS;
+export const DEV_OWNER_EMAIL = 'vasanth@thiranbuilders.demo';
+export const DEV_OWNER_PASSWORD = 'demo';
 
-/** Firestore's "cannot reach the server" — NOT a missing profile. */
-function isOffline(error: unknown): boolean {
-  const code = (error as { code?: string })?.code;
-  const text = error instanceof Error ? error.message : String(error);
-  return code === 'unavailable' || /offline|could not reach/i.test(text);
-}
-
-/**
- * Read this login's profile. On a slow or dropped connection Firestore answers
- * "the client is offline" — that is retried a few times rather than treated as
- * "no profile". Checklist C4 (Jeyam Marbles, 21 Sep 2026): under load the real
- * owner was told his login had no account and was signed out. On a site's
- * patchy mobile signal that locks the owner out of his own system for nothing.
- */
-async function readProfile(uid: string) {
-  const ref = doc(db, 'users', uid);
-  for (let attempt = 1; ; attempt++) {
-    try {
-      return await getDoc(ref);
-    } catch (error) {
-      if (!isOffline(error) || attempt >= 4) throw error;
-      await new Promise((r) => setTimeout(r, 2500));
-    }
-  }
-}
+// React StrictMode runs effects twice; without this guard initialize() would
+// register two auth listeners and resolve the profile twice (suspected cause of
+// the two first-load console errors noted as T12).
+let initializeStarted = false;
 
 interface AuthState {
   user: User | null;
@@ -58,13 +35,12 @@ interface AuthState {
    *  "no account set up for you" message and sign them back out, never grant
    *  access by default. */
   noProfileError: boolean;
-  /** The real reason behind noProfileError (which login, and the actual error
-   *  text), so the person can read it out or send it on - global rule #4. */
-  profileErrorDetail: string | null;
-  /** Set when the login is fine but the server could not be reached to load
-   *  its profile. The person stays signed in; the login screen says "no
-   *  connection" and offers Try again. Holds the real error text. */
-  offlineError: string | null;
+  /** Signed in, but the account could not be READ (no signal, server not answering) - the real
+   *  error text. Never the same as "no account": telling someone on a site with weak signal
+   *  that he has no account sends him to the owner for nothing (found 26 Nov 2026). */
+  profileError: string | null;
+  /** Read the account again after a profileError (the Try again button). */
+  retryProfile: () => void;
   setUser: (user: User | null) => void;
   initialize: () => void;
   logout: () => Promise<void>;
@@ -76,103 +52,44 @@ export const useAuthStore = create<AuthState>((set) => ({
   loading: true,
   initialized: false,
   noProfileError: false,
-  profileErrorDetail: null,
-  offlineError: null,
+  profileError: null,
   setUser: (user) => set({ user }),
+  retryProfile: () => {
+    const current = auth.currentUser;
+    if (!current) return;
+    set({ loading: true, profileError: null });
+    resolveProfile(current, 0);
+  },
 
   initialize: () => {
+    if (initializeStarted) return;
+    initializeStarted = true;
     try {
+      if (DEV_AUTOLOGIN && !auth.currentUser) {
+        signInWithEmailAndPassword(auth, DEV_OWNER_EMAIL, DEV_OWNER_PASSWORD).catch((err) => {
+          console.error(
+            `[dev autologin] Could not sign in as ${DEV_OWNER_EMAIL}: ${err.code} - ${err.message}. ` +
+            'Start the emulator with `npm run emulators`, then create the dev login with `npm run seed`.'
+          );
+          set({ loading: false, initialized: true });
+        });
+      }
 
-      onAuthStateChanged(auth, async (firebaseUser) => {
+      onAuthStateChanged(auth, (firebaseUser) => {
         if (firebaseUser) {
-          try {
-            const userDoc = await readProfile(firebaseUser.uid);
-            if (userDoc.exists()) {
-              const userData = userDoc.data() as Omit<User, 'id'>;
-              set({
-                user: { id: userDoc.id, ...userData },
-                firebaseUser,
-                loading: false,
-                initialized: true,
-                noProfileError: false,
-                profileErrorDetail: null,
-                offlineError: null,
-              });
-              return;
-            }
-
-            // No profile yet for a real account: only proceed if an owner
-            // explicitly invited this email as a supervisor. Anyone else
-            // gets no access at all - there is no default role anymore.
-            const email = (firebaseUser.email || '').toLowerCase();
-            const inviteDoc = email ? await getDoc(doc(db, 'supervisorInvites', email)) : null;
-
-            if (inviteDoc?.exists()) {
-              const invite = inviteDoc.data();
-              const newUser: Omit<User, 'id'> = {
-                email,
-                name: invite.workforceName || firebaseUser.displayName || email,
-                role: 'supervisor',
-                linkedWorkforceId: invite.workforceId,
-                createdAt: Date.now(),
-              };
-              await setDoc(doc(db, 'users', firebaseUser.uid), newUser);
-              await deleteDoc(doc(db, 'supervisorInvites', email));
-              set({
-                user: { id: firebaseUser.uid, ...newUser },
-                firebaseUser,
-                loading: false,
-                initialized: true,
-                noProfileError: false,
-                profileErrorDetail: null,
-                offlineError: null,
-              });
-              return;
-            }
-
-            console.error(`No CRM account or invite found for ${email || firebaseUser.uid}. Signing out.`);
-            await signOut(auth);
-            set({
-              user: null, firebaseUser: null, loading: false, initialized: true,
-              noProfileError: true, offlineError: null,
-              profileErrorDetail: `${email || firebaseUser.uid} - no profile and no invite exists for this login.`,
-            });
-          } catch (error) {
-            const who = firebaseUser.email || firebaseUser.uid;
-            const text = error instanceof Error ? error.message : String(error);
-            // No connection: the login may be perfectly fine. Stay signed in and
-            // say what is actually wrong, with the real error text on screen.
-            if (isOffline(error)) {
-              console.error(`Could not reach the server to load the profile for ${who}:`, error);
-              set({
-                user: null, firebaseUser, loading: false, initialized: true,
-                noProfileError: false, profileErrorDetail: null,
-                offlineError: `${who} - ${text}`,
-              });
-              return;
-            }
-            console.error(`Could not load the profile for ${who}:`, error);
-            set({
-              user: null, firebaseUser, loading: false, initialized: true,
-              noProfileError: true, offlineError: null,
-              profileErrorDetail: `${who} - ${text}`,
-            });
-          }
-        } else {
-          // No user. In dev against the emulator, sign in as the seeded owner
-          // ONCE - so a deliberate logout still reaches the login screen.
-          if (DEV_AUTOLOGIN && DEV_OWNER && !devAutologinTried) {
-            devAutologinTried = true;
-            signInWithEmailAndPassword(auth, DEV_OWNER.email, DEV_OWNER.password).catch((err) => {
-              console.error(
-                `[dev autologin] Could not sign in as ${DEV_OWNER.email}: ${err.code} - ${err.message}. ` +
-                'Start the emulator with `npm run emulators`, then create the test login with `npm run seed`.'
-              );
-              set({ user: null, firebaseUser: null, loading: false, initialized: true });
-            });
+          // The same person again (the saved sign-in restored, then a fresh sign-in finishing):
+          // keep the app as it is. Switching to "loading" here took the whole app down and
+          // rebuilt it - every page and every database listener - and those rebuilds made page
+          // loads wait 10 s on the database (9 stalls in 36 loads, 26 Nov 2026).
+          const now = useAuthStore.getState();
+          if (now.user && now.firebaseUser?.uid === firebaseUser.uid) {
+            set({ firebaseUser });
             return;
           }
-          set({ user: null, firebaseUser: null, loading: false, initialized: true, noProfileError: false, profileErrorDetail: null, offlineError: null });
+          set({ loading: true, profileError: null });
+          resolveProfile(firebaseUser, 0);
+        } else {
+          set({ user: null, firebaseUser: null, loading: false, initialized: true, noProfileError: false, profileError: null });
         }
       });
     } catch (e) {
@@ -184,12 +101,83 @@ export const useAuthStore = create<AuthState>((set) => ({
   logout: async () => {
     try {
       await signOut(auth);
-      set({ user: null, firebaseUser: null, noProfileError: false, profileErrorDetail: null, offlineError: null });
+      set({ user: null, firebaseUser: null, noProfileError: false });
     } catch (error) {
-      // Rare (sign-out is local), but never silent: tell the person why.
+      // Never swallow this one. If sign-out fails, the session is STILL LIVE
+      // while the person believes they are signed out - on a shared site phone
+      // that is a real problem, not a cosmetic one. Re-thrown so the caller can
+      // put the real message on screen (checklist C1).
       console.error('Logout error:', error);
-      // verify-ignore - the real error text IS shown (the scan reads ${error...} as a generic word)
-      window.alert(`Could not sign out: ${error instanceof Error ? error.message : String(error)}`);
+      throw error;
     }
   },
 }));
+
+/**
+ * Load the signed-in person's CRM account (users/{uid}), or turn a supervisor invite into one.
+ *
+ * A read that fails because the database cannot be reached ('unavailable' / "client is offline")
+ * is tried again - three more times, three seconds apart - and then reported as what it is,
+ * with the real error and a Try again button. Only a read that SUCCEEDS and finds nothing means
+ * "no account". (26 Nov 2026: a slow first connection showed "no CRM account is set up".)
+ */
+const RETRIES = 3;
+async function resolveProfile(firebaseUser: FirebaseUser, attempt: number): Promise<void> {
+  const set = useAuthStore.setState;
+  try {
+    const userDoc = await getDoc(doc(db, 'users', firebaseUser.uid));
+    if (userDoc.exists()) {
+      const userData = userDoc.data() as Omit<User, 'id'>;
+      set({
+        user: { id: userDoc.id, ...userData },
+        firebaseUser,
+        loading: false,
+        initialized: true,
+        noProfileError: false,
+      });
+      return;
+    }
+
+    // No profile yet for a real account: only proceed if an owner
+    // explicitly invited this email as a supervisor. Anyone else
+    // gets no access at all - there is no default role anymore.
+    const email = (firebaseUser.email || '').toLowerCase();
+    const inviteDoc = email ? await getDoc(doc(db, 'supervisorInvites', email)) : null;
+
+    if (inviteDoc?.exists()) {
+      const invite = inviteDoc.data();
+      const newUser: Omit<User, 'id'> = {
+        email,
+        name: invite.workforceName || firebaseUser.displayName || email,
+        role: 'supervisor',
+        linkedWorkforceId: invite.workforceId,
+        createdAt: Date.now(),
+      };
+      await setDoc(doc(db, 'users', firebaseUser.uid), newUser);
+      await deleteDoc(doc(db, 'supervisorInvites', email));
+      set({
+        user: { id: firebaseUser.uid, ...newUser },
+        firebaseUser,
+        loading: false,
+        initialized: true,
+        noProfileError: false,
+      });
+      return;
+    }
+
+    console.error(`No CRM account or invite found for ${email || firebaseUser.uid}. Signing out.`);
+    await signOut(auth);
+    set({ user: null, firebaseUser: null, loading: false, initialized: true, noProfileError: true });
+  } catch (error: any) {
+    const message = error?.message || String(error);
+    const unreachable = error?.code === 'unavailable' || /offline|unavailable|network/i.test(message);
+    if (unreachable && attempt < RETRIES) {
+      setTimeout(() => {
+        if (auth.currentUser?.uid === firebaseUser.uid) resolveProfile(firebaseUser, attempt + 1);
+      }, 3000);
+      return;
+    }
+    console.error('Error resolving user profile:', error);
+    set({ user: null, firebaseUser, loading: false, initialized: true, noProfileError: false, profileError: message });
+  }
+}

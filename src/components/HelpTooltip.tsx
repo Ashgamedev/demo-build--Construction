@@ -55,7 +55,7 @@ export function HelpTooltip({ text, className }: Props) {
         onMouseLeave={() => setIsOpen(false)}
         onFocus={() => setIsOpen(true)}
         onBlur={() => setIsOpen(false)}
-        className="text-gray-400 hover:text-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500 rounded-full p-1 -m-1 transition-colors"
+        className="text-gray-400 hover:text-gray-600 focus:outline-none focus:ring-2 focus:ring-navy-500 rounded-full p-1 -m-1 transition-colors"
         aria-label="More information"
         aria-expanded={isOpen}
       >

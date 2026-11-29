@@ -3,6 +3,7 @@ import { useProjectStore } from '../../store/projectStore';
 import { useCustomerStore } from '../../store/customerStore';
 import { Project } from '../../types';
 import { currentActor } from '../../lib/audit';
+import { SheetFrame } from '../../ui/SheetFrame';
 
 interface Props {
   onClose: () => void;
@@ -23,7 +24,7 @@ export function ProjectModal({ onClose, projectToEdit }: Props) {
   const [revisionReason, setRevisionReason] = useState('');
   const [customerId, setCustomerId] = useState(projectToEdit?.customerId || '');
   const [status, setStatus] = useState<Project['status']>(projectToEdit?.status || 'Planning');
-  const [progressPercentage, setProgressPercentage] = useState(projectToEdit?.progressPercentage || 0);
+  const [progressPercentage] = useState(projectToEdit?.progressPercentage || 0);
 
   // True only while editing and after the agreed value has actually been
   // changed from what was saved - that's when we need a reason for the change.
@@ -32,7 +33,7 @@ export function ProjectModal({ onClose, projectToEdit }: Props) {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title) return alert('Title is required');
-    if (!customerId) return alert('Please select a Customer for this project');
+    if (!customerId) return alert('Please select a Customer for this site');
 
     try {
       if (projectToEdit) {
@@ -98,9 +99,8 @@ export function ProjectModal({ onClose, projectToEdit }: Props) {
   };
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50 overflow-y-auto">
-      <div className="bg-white rounded-lg max-w-md w-full p-4 sm:p-6 my-6 mx-2 sm:mx-0 max-h-[90vh] overflow-y-auto">
-        <h2 className="text-xl font-bold mb-4">{projectToEdit ? 'Edit Project' : 'New Project'}</h2>
+    <SheetFrame size="md" panelClassName="p-4 sm:p-6">
+        <h2 className="text-xl font-bold mb-4">{projectToEdit ? 'Edit Site' : 'New Site'}</h2>
         <form onSubmit={handleSubmit} className="space-y-4">
           
           <div>
@@ -122,14 +122,14 @@ export function ProjectModal({ onClose, projectToEdit }: Props) {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700">Project Title</label>
-            <input 
-              type="text" 
-              required 
-              value={title} 
-              onChange={e => setTitle(e.target.value)} 
-              className="mt-1 block w-full border border-gray-300 rounded p-2" 
-              placeholder="e.g. Skyline Villa"
+            <label className="block text-sm font-medium text-gray-700">Site Name</label>
+            <input
+              type="text"
+              required
+              value={title}
+              onChange={e => setTitle(e.target.value)}
+              className="mt-1 block w-full border border-gray-300 rounded p-2"
+              placeholder="e.g. Kottar Villa"
             />
           </div>
           
@@ -146,7 +146,7 @@ export function ProjectModal({ onClose, projectToEdit }: Props) {
           
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700">Project Type</label>
+              <label className="block text-sm font-medium text-gray-700">Type</label>
               <select 
                 value={type} 
                 onChange={e => setType(e.target.value as any)} 
@@ -199,55 +199,38 @@ export function ProjectModal({ onClose, projectToEdit }: Props) {
               className="mt-1 block w-full border border-gray-300 rounded p-2"
             />
             <p className="text-xs text-gray-500 mt-1">
-              The budget you set aside to actually build this project. Your profit is measured against
+              The budget you set aside to actually build this site. Your profit is measured against
               it. Only you see this - it never appears on the customer's paperwork.
             </p>
           </div>
 
           {projectToEdit && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 border-t border-gray-100 pt-4 mt-2">
-              <div>
-                <label className="block text-sm font-medium text-gray-700">Status</label>
-                <select 
-                  value={status} 
-                  onChange={e => setStatus(e.target.value as any)} 
-                  className="mt-1 block w-full border border-gray-300 rounded p-2"
-                >
-                  <option value="Planning">Planning</option>
-                  <option value="Not Started">Not Started</option>
-                  <option value="In Progress">In Progress</option>
-                  <option value="On Hold">On Hold</option>
-                  <option value="Delayed">Delayed</option>
-                  <option value="Completed">Completed</option>
-                  <option value="Cancelled">Cancelled</option>
-                </select>
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700">Progress (%)</label>
-                <input
-                  type="number"
-                  min="0" max="100"
-                  value={progressPercentage}
-                  onChange={e => setProgressPercentage(Number(e.target.value))}
-                  className="mt-1 block w-full border border-gray-300 rounded p-2"
-                />
-                <p className="text-xs text-gray-500 mt-1">
-                  Once you add stages to this project, progress is calculated from them
-                  automatically and this number is kept in step.
-                </p>
-              </div>
+            <div className="border-t border-gray-100 pt-4 mt-2">
+              <label className="block text-sm font-medium text-gray-700">Status</label>
+              <select
+                value={status}
+                onChange={e => setStatus(e.target.value as any)}
+                className="mt-1 block w-full border border-gray-300 rounded p-2"
+              >
+                <option value="Planning">Planning</option>
+                <option value="Not Started">Not Started</option>
+                <option value="In Progress">In Progress</option>
+                <option value="On Hold">On Hold</option>
+                <option value="Delayed">Delayed</option>
+                <option value="Completed">Completed</option>
+                <option value="Cancelled">Cancelled</option>
+              </select>
             </div>
           )}
 
           <div className="flex justify-end space-x-3 mt-6 pt-4">
             <button type="button" onClick={onClose} className="px-4 py-2 border rounded text-gray-700 hover:bg-gray-50">Cancel</button>
-            <button type="submit" disabled={loading} className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 disabled:opacity-50">
-              {loading ? 'Saving...' : projectToEdit ? 'Save Changes' : 'Create Project'}
+            <button type="submit" disabled={loading} className="px-4 py-2 bg-navy-600 text-white rounded hover:bg-navy-700 disabled:opacity-50">
+              {loading ? 'Saving…' : projectToEdit ? 'Save Changes' : 'Create Site'}
             </button>
           </div>
         </form>
-      </div>
-    </div>
+    </SheetFrame>
   );
 }
 

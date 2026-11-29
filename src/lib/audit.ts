@@ -39,3 +39,16 @@ export function updatedStamp() {
     updatedByName: actor.name,
   };
 }
+
+/** The fields that void a loose expense when it is re-recorded against what is owed. */
+export function replacedExpenseFields(e: { amount: number; originalAmount?: number }, actor: { id: string; name: string }) {
+  return {
+    voided: true,
+    voidReason: 'Counted against what is owed',
+    voidedAt: Date.now(),
+    voidedBy: actor.id,
+    voidedByName: actor.name,
+    originalAmount: e.originalAmount ?? e.amount,
+    amount: 0,
+  };
+}

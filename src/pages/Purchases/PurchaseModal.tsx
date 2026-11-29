@@ -3,10 +3,14 @@ import { useBillStore } from '../../store/billStore';
 import { useVendorStore } from '../../store/vendorStore';
 import { useProjectStore } from '../../store/projectStore';
 import { useWorkforceStore } from '../../store/workforceStore';
+import { useProductStore } from '../../store/productStore';
+import { db } from '../../lib/firebase';
+import { collection, getDocs, query, where } from 'firebase/firestore';
 import { createdStamp, currentActor } from '../../lib/audit';
 import { PurchaseLineItem, VendorBill } from '../../types';
 import { X, Loader2, Plus, Trash2 } from 'lucide-react';
 import { format } from 'date-fns';
+import { SheetFrame } from '../../ui/SheetFrame';
 
 interface Props {
   onClose: () => void;
@@ -14,6 +18,58 @@ interface Props {
    *  The payments section is disabled in edit mode - retroactively rewriting
    *  what was already paid belongs in a separate audit action, not a form. */
   editBill?: VendorBill;
+  /**
+   * Opened from "Add the items" on an old bill saved as one amount: starts on the
+   * item list, and the items must add up to that bill's own total, so what is
+   * owed to the shop cannot change by accident (13 Nov 2026).
+   */
+  itemise?: boolean;
+}
+
+const inr = (n: number) => '₹' + Math.round(n).toLocaleString('en-IN');
+
+/**
+ * Waits for the returns already recorded against the bill being edited, because
+ * the new total depends on them: a return lowered the bill, and an edit that
+ * recalculated the total from the item lines used to put that money back
+ * (found 14 Nov 2026).
+ */
+export function PurchaseModal(props: Props) {
+  const bill = props.editBill;
+  // Read once, for this bill only - not the shared returns list, whose "loading"
+  // flag can be left set by another screen and would keep this open for ever.
+  const [returnedOnBill, setReturnedOnBill] = useState<number | null>(bill ? null : 0);
+  const [loadError, setLoadError] = useState('');
+  useEffect(() => {
+    if (!bill) return;
+    let alive = true;
+    getDocs(query(collection(db, 'materialReturns'), where('billId', '==', bill.id)))
+      .then((snap) => {
+        if (!alive) return;
+        setReturnedOnBill(snap.docs
+          .map((d) => d.data())
+          .filter((r) => !r.voided)
+          .reduce((s, r) => s + (Number(r.amount) || 0), 0));
+      })
+      .catch((e) => alive && setLoadError(e?.message || String(e)));
+    return () => { alive = false; };
+  }, [bill]);
+
+  if (returnedOnBill === null) {
+    return (
+      <SheetFrame size="md" panelClassName="p-6 text-sm text-gray-700">
+          {loadError ? (
+            <>
+              <p className="text-red-700 mb-3">Could not open the bill: {loadError}</p>
+              <button onClick={props.onClose} className="px-4 py-2 border border-gray-300 rounded-md">Close</button>
+            </>
+          ) : (
+            <span className="flex items-center gap-2"><Loader2 className="w-4 h-4 animate-spin" /> Opening the bill…</span>
+          )}
+      </SheetFrame>
+    );
+  }
+  return <PurchaseForm {...props} returnedOnBill={returnedOnBill} />;
 }
 
 const blankLine = (): PurchaseLineItem => ({
@@ -25,17 +81,28 @@ const blankLine = (): PurchaseLineItem => ({
   amount: 0,
 });
 
-export function PurchaseModal({ onClose, editBill }: Props) {
+function PurchaseForm({ onClose, editBill, itemise = false, returnedOnBill = 0 }: Props & { returnedOnBill?: number }) {
   const isEditing = !!editBill;
+  const returned = isEditing ? returnedOnBill : 0;
+  // What the shop's own bill said, before anything went back.
+  const billFullValue = isEditing ? (editBill!.amount || 0) + returned : 0;
+  // Putting items on a bill that was saved as one amount: the items must add up
+  // to that bill, or the shop's balance would change without anyone deciding it.
+  const addingItemsToOldBill = isEditing && !editBill!.lineItems?.length;
   const { createBill, updateBill } = useBillStore();
   const { vendors, subscribeVendors, findOrCreateByName } = useVendorStore();
   const { projects, subscribeProjects } = useProjectStore();
   const { workforce, subscribeWorkforce } = useWorkforceStore();
+  const { products, subscribeProducts, findOrCreateByName: findOrCreateProduct } = useProductStore();
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const seedLines = editBill?.lineItems && editBill.lineItems.length ? editBill.lineItems : [blankLine()];
+  // A NEW purchase starts on the item list: that is what puts the material on
+  // the site (lib/siteMaterials.ts). One amount is still a tap away for things
+  // like transport. Before 14 Nov 2026 one amount was the default, so a client's
+  // first purchases never reached the site's materials.
   const toDateInput = (ms?: number) => (ms ? format(new Date(ms), 'yyyy-MM-dd') : '');
 
   const [vendorId, setVendorId] = useState(editBill?.vendorId || '');
@@ -46,8 +113,9 @@ export function PurchaseModal({ onClose, editBill }: Props) {
   const [date, setDate] = useState(editBill ? toDateInput(editBill.date) : format(new Date(), 'yyyy-MM-dd'));
   const [dueDate, setDueDate] = useState(toDateInput(editBill?.dueDate));
   const [lineItems, setLineItems] = useState<PurchaseLineItem[]>(seedLines);
-  const [useLineItems, setUseLineItems] = useState(!!editBill?.lineItems?.length);
-  const [lumpSum, setLumpSum] = useState(editBill && !editBill.lineItems?.length ? String(editBill.amount) : '');
+  const [useLineItems, setUseLineItems] = useState(editBill ? (itemise || !!editBill.lineItems?.length) : true);
+  // The one-amount box shows the bill as the shop wrote it; returns are taken off on save.
+  const [lumpSum, setLumpSum] = useState(editBill && !editBill.lineItems?.length ? String(billFullValue) : '');
 
   // Settlement is only meaningful when creating a new bill. In edit mode the
   // history of what was actually paid is authoritative and lives in payments -
@@ -58,14 +126,19 @@ export function PurchaseModal({ onClose, editBill }: Props) {
   const [referenceNumber, setReferenceNumber] = useState('');
 
   useEffect(() => {
-    const unsubs = [subscribeVendors(), subscribeProjects(), subscribeWorkforce()];
+    const unsubs = [subscribeVendors(), subscribeProjects(), subscribeWorkforce(), subscribeProducts()];
     return () => unsubs.forEach((u) => typeof u === 'function' && u());
-  }, [subscribeVendors, subscribeProjects, subscribeWorkforce]);
+  }, [subscribeVendors, subscribeProjects, subscribeWorkforce, subscribeProducts]);
 
-  const total = useMemo(() => {
+  // What the shop's bill says (items, or the one amount)...
+  const billTotal = useMemo(() => {
     if (!useLineItems) return Number(lumpSum) || 0;
     return lineItems.reduce((sum, li) => sum + (Number(li.quantity) || 0) * (Number(li.rate) || 0), 0);
   }, [useLineItems, lumpSum, lineItems]);
+  // ...and what is still counted after anything already sent back.
+  const total = Math.max(0, billTotal - returned);
+  const itemsMustMatch = addingItemsToOldBill && useLineItems;
+  const itemsMatch = Math.round(billTotal) === Math.round(billFullValue);
 
   const paidNow =
     settlement === 'paid' ? total : settlement === 'partial' ? Number(amountPaidNow) || 0 : 0;
@@ -93,12 +166,48 @@ export function PurchaseModal({ onClose, editBill }: Props) {
     );
   };
 
+  // Item field types-ahead against the Products catalogue. When a saved product
+  // is picked, its usual unit fills in automatically.
+  const onItemChange = (id: string, value: string) => {
+    const match = products.find((p) => p.name.trim().toLowerCase() === value.trim().toLowerCase());
+    updateLine(id, match?.unit ? { description: value, unit: match.unit } : { description: value });
+  };
+
+  /**
+   * Ties every line to its product (rule: store the link, not the typed name).
+   * A name already in Products gets that product's id; a new name is ADDED to
+   * Products, so nothing blocks the save. Without the id a site cannot add up
+   * "how much cement came here" - "Cement", "cement bag" and "Cemnt" would be
+   * three materials (found 13 Nov 2026: lines stored only what was typed).
+   */
+  const linkedLines = async (): Promise<PurchaseLineItem[]> => {
+    const kept = lineItems.filter((li) => li.description.trim());
+    const out: PurchaseLineItem[] = [];
+    for (const li of kept) {
+      const product = await findOrCreateProduct(li.description, li.unit || undefined);
+      out.push({ ...li, description: li.description.trim(), productId: product.id });
+    }
+    return out;
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
 
     if (!vendorId && !newVendorName.trim()) return setError('Choose a shop or enter a new one.');
-    if (total <= 0) return setError('Enter the purchase amount.');
+    if (billTotal <= 0) return setError('Enter the purchase amount.');
+    if (useLineItems && lineItems.some((li) => !li.description.trim() && (Number(li.quantity) || 0) * (Number(li.rate) || 0) > 0)) {
+      return setError('Every item with an amount needs a name - or remove that row.');
+    }
+    if (itemsMustMatch && !itemsMatch) {
+      return setError(
+        'The items add up to ' + inr(billTotal) + ', but this bill is ' + inr(billFullValue) + '. '
+        + 'Change a quantity or rate until they match - adding the items must not change what is owed to the shop.'
+      );
+    }
+    if (isEditing && returned > 0 && billTotal < returned) {
+      return setError(inr(returned) + ' of this bill has already gone back to the shop. The bill cannot be less than that.');
+    }
     if (!isEditing && settlement === 'partial' && (paidNow <= 0 || paidNow >= total)) {
       return setError('Amount paid now must be more than zero and less than the total.');
     }
@@ -106,8 +215,9 @@ export function PurchaseModal({ onClose, editBill }: Props) {
     // would flip negative silently. Block it and explain.
     if (isEditing && total < (editBill!.paidAmount || 0)) {
       return setError(
-        `You have already recorded ₹${(editBill!.paidAmount).toLocaleString('en-IN')} paid on this bill. `
-        + `The new total cannot be lower than that. Refund the difference from the payments list first.`
+        `You have already recorded ₹${(editBill!.paidAmount).toLocaleString('en-IN')} paid on this bill`
+        + (returned > 0 ? `, and ${inr(returned)} went back to the shop` : '')
+        + `. What is left to count (${inr(total)}) cannot be lower than what was paid. Refund the difference from the payments list first.`
       );
     }
 
@@ -119,6 +229,7 @@ export function PurchaseModal({ onClose, editBill }: Props) {
 
       const actor = currentActor();
       const purchaser = workforce.find((w) => w.id === purchasedById);
+      const savedLines = useLineItems ? await linkedLines() : undefined;
 
       if (isEditing) {
         const alreadyPaid = editBill!.paidAmount || 0;
@@ -129,7 +240,7 @@ export function PurchaseModal({ onClose, editBill }: Props) {
           vendorId: vendor.id,
           vendorName: vendor.name,
           description,
-          lineItems: useLineItems ? lineItems.filter((li) => li.description.trim()) : undefined,
+          lineItems: savedLines,
           amount: total,
           date: new Date(date).getTime(),
           dueDate: dueDate ? new Date(dueDate).getTime() : undefined,
@@ -147,7 +258,7 @@ export function PurchaseModal({ onClose, editBill }: Props) {
           vendorId: vendor.id,
           vendorName: vendor.name,
           description,
-          lineItems: useLineItems ? lineItems.filter((li) => li.description.trim()) : undefined,
+          lineItems: savedLines,
           amount: total,
           date: new Date(date).getTime(),
           dueDate: dueDate ? new Date(dueDate).getTime() : undefined,
@@ -178,15 +289,14 @@ export function PurchaseModal({ onClose, editBill }: Props) {
     }
   };
 
-  const field = 'w-full border border-gray-300 rounded-md p-2 text-sm focus:ring-blue-500 focus:border-blue-500 outline-none';
+  const field = 'w-full border border-gray-300 rounded-md p-2 text-sm focus:ring-navy-500 focus:border-navy-500 outline-none';
   const label = 'block text-sm font-medium text-gray-700 mb-1';
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
-      <div className="bg-white rounded-lg w-full max-w-2xl shadow-xl flex flex-col max-h-[90vh]">
+    <SheetFrame size="xl" panelClassName="flex flex-col">
         <div className="flex items-center justify-between p-4 border-b border-gray-200">
           <h2 className="text-lg font-semibold text-gray-900">
-            {isEditing ? 'Edit Purchase' : 'Add Purchase'}
+            {itemise ? 'Add the items on this bill' : isEditing ? 'Edit Purchase' : 'Add Purchase'}
           </h2>
           <button onClick={onClose} className="text-gray-400 hover:text-gray-600">
             <X className="w-5 h-5" />
@@ -249,7 +359,7 @@ export function PurchaseModal({ onClose, editBill }: Props) {
               <button
                 type="button"
                 onClick={() => setUseLineItems(!useLineItems)}
-                className="text-xs text-blue-600 hover:text-blue-800 font-medium"
+                className="text-xs text-navy-600 hover:text-navy-800 font-medium"
               >
                 {useLineItems ? 'Use single amount' : 'Add itemised list'}
               </button>
@@ -265,12 +375,19 @@ export function PurchaseModal({ onClose, editBill }: Props) {
 
             {useLineItems ? (
               <div className="mt-3 space-y-2">
+                {/* Type-ahead suggestions from the saved Products catalogue. */}
+                <datalist id="mp-products">
+                  {products.filter((p) => p.isActive !== false).map((p) => (
+                    <option key={p.id} value={p.name} />
+                  ))}
+                </datalist>
                 {lineItems.map((li) => (
                   <div key={li.id} className="grid grid-cols-12 gap-2 items-start">
                     <input
-                      className={`${field} col-span-5`} placeholder="Item"
+                      className={`${field} col-span-5`} placeholder="Item — type to search"
+                      list="mp-products"
                       value={li.description}
-                      onChange={(e) => updateLine(li.id, { description: e.target.value })}
+                      onChange={(e) => onItemChange(li.id, e.target.value)}
                     />
                     <input
                       className={`${field} col-span-2`} type="number" placeholder="Qty" min="0"
@@ -300,10 +417,19 @@ export function PurchaseModal({ onClose, editBill }: Props) {
                 <button
                   type="button"
                   onClick={() => setLineItems((p) => [...p, blankLine()])}
-                  className="inline-flex items-center gap-1 text-sm text-blue-600 hover:text-blue-800 font-medium"
+                  className="inline-flex items-center gap-1 text-sm text-navy-600 hover:text-navy-800 font-medium"
                 >
                   <Plus className="w-4 h-4" /> Add item
                 </button>
+                {itemsMustMatch && (
+                  <div
+                    data-testid="items-match"
+                    className={`text-sm rounded-md border px-3 py-2 ${itemsMatch ? 'bg-green-50 border-green-200 text-green-800' : 'bg-amber-50 border-amber-200 text-amber-900'}`}
+                  >
+                    Items add up to <b>{inr(billTotal)}</b> of this bill&rsquo;s <b>{inr(billFullValue)}</b>
+                    {itemsMatch ? ' — they match.' : ' — ' + inr(Math.abs(billFullValue - billTotal)) + (billTotal < billFullValue ? ' still to list.' : ' too much.')}
+                  </div>
+                )}
               </div>
             ) : (
               <div className="mt-3">
@@ -335,6 +461,11 @@ export function PurchaseModal({ onClose, editBill }: Props) {
               to add a new payment, or open a payment to refund it. */}
           {isEditing ? (
             <div className="bg-gray-50 border border-gray-200 rounded-lg p-4 text-sm text-gray-600">
+              {returned > 0 && (
+                <p className="mb-2" data-testid="bill-returned-note">
+                  Bill {inr(billTotal)} − already sent back {inr(returned)} = <b className="text-gray-900">{inr(total)}</b> still counted.
+                </p>
+              )}
               <p className="font-medium text-gray-800 mb-1">Payments cannot be changed here.</p>
               <p>
                 Already paid on this bill: <b className="text-gray-900">₹{(editBill?.paidAmount || 0).toLocaleString('en-IN')}</b>.
@@ -356,7 +487,7 @@ export function PurchaseModal({ onClose, editBill }: Props) {
                   onClick={() => setSettlement(value)}
                   className={`p-2 rounded-md border text-left transition-colors ${
                     settlement === value
-                      ? 'border-blue-500 bg-blue-50 ring-1 ring-blue-500'
+                      ? 'border-navy-500 bg-navy-50 ring-1 ring-navy-500'
                       : 'border-gray-300 bg-white hover:bg-gray-50'
                   }`}
                 >
@@ -413,13 +544,12 @@ export function PurchaseModal({ onClose, editBill }: Props) {
             <button type="button" onClick={onClose} disabled={loading} className="px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50">
               Cancel
             </button>
-            <button type="submit" disabled={loading} className="px-4 py-2 bg-blue-600 text-white rounded-md text-sm font-medium hover:bg-blue-700 disabled:opacity-50 flex items-center">
+            <button type="submit" disabled={loading} className="px-4 py-2 bg-navy-600 text-white rounded-md text-sm font-medium hover:bg-navy-700 disabled:opacity-50 flex items-center">
               {loading && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
               {isEditing ? 'Save Changes' : 'Save Purchase'}
             </button>
           </div>
         </form>
-      </div>
-    </div>
+    </SheetFrame>
   );
 }

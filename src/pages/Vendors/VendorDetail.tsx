@@ -16,15 +16,15 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { format } from 'date-fns';
 import {
-  ArrowLeft, Phone, Clock, Store, IndianRupee, Printer, Pencil,
+  Phone, Clock, Store, IndianRupee, Printer, Pencil,
   AlertTriangle, CheckCircle2, Undo2, Loader2,
 } from 'lucide-react';
 import { useVendorStore } from '../../store/vendorStore';
 import { useBillStore } from '../../store/billStore';
+import { useReturnStore } from '../../store/returnStore';
 import { useProjectStore } from '../../store/projectStore';
 import { useAuthStore } from '../../store/authStore';
 import { useCompanySettingsStore } from '../../store/companySettingsStore';
-import { DEFAULT_COMPANY_NAME } from '../../lib/companyDefaults';
 import { dayEndTs, dayStartTs } from '../../lib/dateRange';
 import { openBills, paymentBatches, vendorStatement, vendorTotals } from '../../lib/vendorLedger';
 import { buildVendorStatementPdf, vendorStatementPdfName } from '../../lib/vendorStatementPdf';
@@ -32,6 +32,8 @@ import { PayShopModal } from '../Purchases/PayShopModal';
 import { PaymentModal } from '../Purchases/PaymentModal';
 import { VendorModal } from './VendorModal';
 import { VendorBill } from '../../types';
+import { DEFAULT_COMPANY_NAME } from '../../lib/companyDefaults';
+import { PageTitle } from '../../ui';
 
 const inr = (n: number) => '₹' + n.toLocaleString('en-IN');
 
@@ -39,6 +41,7 @@ export function VendorDetail() {
   const { id = '' } = useParams();
   const { vendors, subscribeVendors } = useVendorStore();
   const { bills, subscribeBills, voidVendorPayment } = useBillStore();
+  const { returns, subscribe: subscribeReturns } = useReturnStore();
   const { projects, subscribeProjects } = useProjectStore();
   const { settings } = useCompanySettingsStore();
   const { user } = useAuthStore();
@@ -54,9 +57,9 @@ export function VendorDetail() {
   const [undoing, setUndoing] = useState<string | null>(null);
 
   useEffect(() => {
-    const unsubs = [subscribeVendors(), subscribeBills(), subscribeProjects()];
+    const unsubs = [subscribeVendors(), subscribeBills(), subscribeReturns(), subscribeProjects()];
     return () => unsubs.forEach(u => typeof u === 'function' && u());
-  }, [subscribeVendors, subscribeBills, subscribeProjects]);
+  }, [subscribeVendors, subscribeBills, subscribeReturns, subscribeProjects]);
 
   const vendor = vendors.find(v => v.id === id);
   const vendorName = vendor?.name;
@@ -66,16 +69,16 @@ export function VendorDetail() {
 
   /** All-time, never filtered: this is what we actually owe them today. */
   const live = useMemo(
-    () => vendorTotals({ bills, vendorId: id, vendorName }),
-    [bills, id, vendorName],
+    () => vendorTotals({ bills, returns, vendorId: id, vendorName }),
+    [bills, returns, id, vendorName],
   );
   /** The chosen window, for "what did we buy from them in September". */
   const windowed = useMemo(
     () => vendorTotals({
-      bills, vendorId: id, vendorName,
+      bills, returns, vendorId: id, vendorName,
       from: fromTs, to: toTs, projectId: siteId || undefined,
     }),
-    [bills, id, vendorName, fromTs, toTs, siteId],
+    [bills, returns, id, vendorName, fromTs, toTs, siteId],
   );
 
   const statement = useMemo(
@@ -96,7 +99,7 @@ export function VendorDetail() {
     return (
       <div className="p-8 text-center text-gray-500">
         <p>That shop is not in the list.</p>
-        <Link to="/vendors" className="text-blue-600 hover:underline text-sm">Back to Shops &amp; Suppliers</Link>
+        <Link to="/vendors" className="text-navy-600 hover:underline text-sm">Back to Shops &amp; Suppliers</Link>
       </div>
     );
   }
@@ -111,7 +114,6 @@ export function VendorDetail() {
     const doc = buildVendorStatementPdf({
       companyName: settings?.name || DEFAULT_COMPANY_NAME,
       companyAddress: settings?.address,
-      companyPhone: settings?.mobileNumbers,
       vendorName: vendor.name,
       vendorPhone: vendor.phone,
       rangeLabel,
@@ -137,14 +139,12 @@ export function VendorDetail() {
 
   return (
     <div className="space-y-4 pb-20">
+      <PageTitle title="Shop" backTo="/vendors" />
       <div className={card + ' p-4'}>
-        <Link to="/vendors" className="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-blue-600 mb-2">
-          <ArrowLeft className="w-4 h-4" /> Shops &amp; Suppliers
-        </Link>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
-              <Store className="w-5 h-5 text-blue-500 shrink-0" /> {vendor.name}
+              <Store className="w-5 h-5 text-navy-500 shrink-0" /> {vendor.name}
             </h1>
             <div className="text-xs text-gray-500 mt-1 flex flex-wrap gap-x-3 gap-y-0.5">
               {vendor.category && <span>{vendor.category}</span>}
@@ -179,9 +179,9 @@ export function VendorDetail() {
           {figure('Still to pay', inr(live.outstanding),
             live.outstanding > 0 ? 'bg-orange-50 border-orange-200 text-orange-900' : 'bg-green-50 border-green-200 text-green-900',
             live.openBillCount > 0 ? live.openBillCount + ' open ' + (live.openBillCount === 1 ? 'bill' : 'bills') : 'all settled')}
-          {figure('Overdue', inr(live.overdue),
-            live.overdue > 0 ? 'bg-red-50 border-red-200 text-red-900' : 'bg-slate-50 border-slate-200 text-gray-900',
-            live.overdue > 0 ? 'past the due date' : 'nothing overdue')}
+          {live.overdue > 0
+            ? figure('Overdue', inr(live.overdue), 'bg-red-50 border-red-200 text-red-900', 'past the due date')
+            : figure('They hold for us', inr(live.creditWithThem), 'bg-navy-50 border-navy-200 text-navy-900', 'credit from returns')}
         </div>
       </div>
 
@@ -204,21 +204,21 @@ export function VendorDetail() {
         {filtered && (
           <button
             onClick={() => { setFrom(''); setTo(''); setSiteId(''); }}
-            className="text-sm text-gray-500 hover:text-blue-600 underline pb-2"
+            className="text-sm text-gray-500 hover:text-navy-600 underline pb-2"
           >
             Clear
           </button>
         )}
         <button
           onClick={printStatement}
-          className="ml-auto inline-flex items-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-md text-sm hover:bg-blue-700"
+          className="ml-auto inline-flex items-center gap-2 bg-navy-600 text-white px-4 py-2 rounded-md text-sm hover:bg-navy-700"
         >
           <Printer className="w-4 h-4" /> Print statement
         </button>
       </div>
 
       {filtered && (
-        <div className="bg-blue-50 border border-blue-200 rounded-lg px-4 py-2.5 text-sm text-blue-900 flex flex-wrap gap-x-5 gap-y-1">
+        <div className="bg-navy-50 border border-navy-200 rounded-lg px-4 py-2.5 text-sm text-navy-900 flex flex-wrap gap-x-5 gap-y-1">
           <span><strong>{rangeLabel}</strong>{siteId && <> · {siteTitle(siteId)}</>}</span>
           <span>Billed {inr(windowed.billed)}</span>
           <span>Paid {inr(windowed.paid)}</span>
@@ -237,7 +237,7 @@ export function VendorDetail() {
               key={key}
               onClick={() => setTab(key)}
               className={`px-4 py-2.5 text-sm font-medium border-b-2 whitespace-nowrap ${
-                tab === key ? 'border-blue-600 text-blue-700' : 'border-transparent text-gray-500 hover:text-gray-700'
+                tab === key ? 'border-navy-600 text-navy-700' : 'border-transparent text-gray-500 hover:text-gray-700'
               }`}
             >
               {label} <span className="text-xs text-gray-400">({n})</span>
@@ -257,12 +257,9 @@ export function VendorDetail() {
                 <thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-gray-500">
                   <tr>
                     <th className="text-left px-4 py-2 font-medium">Bill</th>
-                    {/* On a phone only Bill / Still owed show as columns; the site,
-                        bill amount and paid move under the bill's name (M P is
-                        phone-first - the owner reads this on his phone). */}
-                    <th className="hidden sm:table-cell text-left px-3 py-2 font-medium">Site</th>
-                    <th className="hidden sm:table-cell text-right px-3 py-2 font-medium">Bill amount</th>
-                    <th className="hidden sm:table-cell text-right px-3 py-2 font-medium">Paid</th>
+                    <th className="text-left px-3 py-2 font-medium">Site</th>
+                    <th className="text-right px-3 py-2 font-medium">Bill amount</th>
+                    <th className="text-right px-3 py-2 font-medium">Paid</th>
                     <th className="text-right px-3 py-2 font-medium">Still owed</th>
                     <th className="px-3 py-2" />
                   </tr>
@@ -274,25 +271,22 @@ export function VendorDetail() {
                         <div className="text-gray-900">{bill.description || 'Purchase'}</div>
                         <div className="text-[11px] text-gray-500">
                           {format(bill.date, 'dd MMM yyyy')}
-                          {i === 0 && <span className="ml-1 text-blue-700 font-medium">· oldest, paid first</span>}
+                          {i === 0 && <span className="ml-1 text-navy-700 font-medium">· oldest, paid first</span>}
                           {bill.dueDate && bill.dueDate < Date.now() && (
                             <span className="ml-1 text-red-600 font-medium inline-flex items-center gap-0.5">
                               <AlertTriangle className="w-3 h-3" /> overdue {format(bill.dueDate, 'dd MMM')}
                             </span>
                           )}
                         </div>
-                        <div className="sm:hidden text-[11px] text-gray-500 mt-0.5">
-                          {siteTitle(bill.projectId)} · bill {inr(bill.amount)} · paid {inr(bill.paidAmount || 0)}
-                        </div>
                       </td>
-                      <td className="hidden sm:table-cell px-3 py-2.5 text-gray-600 text-xs">{siteTitle(bill.projectId)}</td>
-                      <td className="hidden sm:table-cell px-3 py-2.5 text-right text-gray-700 whitespace-nowrap">{inr(bill.amount)}</td>
-                      <td className="hidden sm:table-cell px-3 py-2.5 text-right text-gray-500 whitespace-nowrap">{inr(bill.paidAmount || 0)}</td>
+                      <td className="px-3 py-2.5 text-gray-600 text-xs">{siteTitle(bill.projectId)}</td>
+                      <td className="px-3 py-2.5 text-right text-gray-700 whitespace-nowrap">{inr(bill.amount)}</td>
+                      <td className="px-3 py-2.5 text-right text-gray-500 whitespace-nowrap">{inr(bill.paidAmount || 0)}</td>
                       <td className="px-3 py-2.5 text-right font-semibold text-orange-700 whitespace-nowrap">{inr(balance)}</td>
                       <td className="px-3 py-2.5 text-right">
                         <button
                           onClick={() => setPayingBill(bill)}
-                          className="text-xs font-medium text-blue-600 hover:underline whitespace-nowrap"
+                          className="text-xs font-medium text-navy-600 hover:underline whitespace-nowrap"
                           title="Pay this one bill on its own"
                         >
                           Pay just this
@@ -303,8 +297,7 @@ export function VendorDetail() {
                 </tbody>
                 <tfoot className="bg-slate-50 font-semibold text-gray-900">
                   <tr>
-                    <td className="px-4 py-2 sm:hidden">Still to pay</td>
-                    <td className="hidden sm:table-cell px-4 py-2" colSpan={4}>Still to pay</td>
+                    <td className="px-4 py-2" colSpan={4}>Still to pay</td>
                     <td className="px-3 py-2 text-right text-orange-700 whitespace-nowrap">
                       {inr(open.reduce((s, o) => s + o.balance, 0))}
                     </td>
@@ -391,7 +384,7 @@ export function VendorDetail() {
                   <tr>
                     <th className="text-left px-4 py-2 font-medium">Date</th>
                     <th className="text-left px-3 py-2 font-medium">What</th>
-                    <th className="hidden sm:table-cell text-left px-3 py-2 font-medium">Site</th>
+                    <th className="text-left px-3 py-2 font-medium">Site</th>
                     <th className="text-right px-3 py-2 font-medium">Billed</th>
                     <th className="text-right px-3 py-2 font-medium">Paid</th>
                     <th className="text-right px-4 py-2 font-medium">Balance</th>
@@ -400,8 +393,7 @@ export function VendorDetail() {
                 <tbody className="divide-y divide-gray-100">
                   {statement.openingBalance !== 0 && (
                     <tr className="bg-slate-50/60 text-gray-600">
-                      <td className="px-4 py-2 sm:hidden" colSpan={4}>Owed before this period</td>
-                      <td className="hidden sm:table-cell px-4 py-2" colSpan={5}>Owed before this period</td>
+                      <td className="px-4 py-2" colSpan={5}>Owed before this period</td>
                       <td className="px-4 py-2 text-right font-medium">{inr(statement.openingBalance)}</td>
                     </tr>
                   )}
@@ -414,7 +406,7 @@ export function VendorDetail() {
                           <span className="ml-1.5 text-[10px] px-1 py-0.5 rounded bg-green-100 text-green-800">closed</span>
                         )}
                       </td>
-                      <td className="hidden sm:table-cell px-3 py-2 text-xs text-gray-500">{r.siteName}</td>
+                      <td className="px-3 py-2 text-xs text-gray-500">{r.siteName}</td>
                       <td className="px-3 py-2 text-right text-gray-900 whitespace-nowrap">{r.charged ? inr(r.charged) : '—'}</td>
                       <td className="px-3 py-2 text-right text-green-700 whitespace-nowrap">{r.paid ? inr(r.paid) : '—'}</td>
                       <td className="px-4 py-2 text-right font-medium text-gray-900 whitespace-nowrap">{inr(r.runningBalance)}</td>
@@ -423,8 +415,7 @@ export function VendorDetail() {
                 </tbody>
                 <tfoot className="bg-slate-50 font-semibold text-gray-900">
                   <tr>
-                    <td className="px-4 py-2 sm:hidden" colSpan={2}>{filtered ? 'In these dates' : 'All time'}</td>
-                    <td className="hidden sm:table-cell px-4 py-2" colSpan={3}>{filtered ? 'In these dates' : 'All time'}</td>
+                    <td className="px-4 py-2" colSpan={3}>{filtered ? 'In these dates' : 'All time'}</td>
                     <td className="px-3 py-2 text-right whitespace-nowrap">{inr(windowed.billed)}</td>
                     <td className="px-3 py-2 text-right whitespace-nowrap">{inr(windowed.paid)}</td>
                     <td className="px-4 py-2 text-right text-orange-700 whitespace-nowrap">{inr(statement.closingBalance)}</td>

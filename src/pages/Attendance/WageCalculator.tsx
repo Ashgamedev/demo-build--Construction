@@ -1,15 +1,24 @@
-import { Fragment, useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, Fragment } from 'react';
+import { PageTitle } from '../../ui';
 import { Link } from 'react-router-dom';
 import { useAttendanceStore } from '../../store/attendanceStore';
 import { useWorkforceStore } from '../../store/workforceStore';
 import { useProjectStore } from '../../store/projectStore';
+import { usePayBackStore } from '../../store/payBackStore';
 import { format, startOfWeek, endOfWeek, addWeeks, subWeeks, isSameWeek } from 'date-fns';
 import {
-  Loader2, ArrowLeft, IndianRupee, AlertTriangle, X, CheckCircle2, History,
+  Loader2, IndianRupee, AlertTriangle, X, CheckCircle2, History,
   ChevronLeft, ChevronRight, ChevronDown
 } from 'lucide-react';
-import { buildWageBalances, totalWagesOwed, WageBalance } from '../../lib/ledger';
+import { buildWageBalances, emptyWageBalance, payBacksOwed, totalWagesOwed, WageBalance } from '../../lib/ledger';
 import { PersonBreakdown } from './PersonBreakdown';
+import { buildTeams } from '../../lib/teams';
+import { daysWithNoSite } from '../../lib/attendanceList';
+import { useAuthStore } from '../../store/authStore';
+import { VoidButton } from '../../components/VoidButton';
+import { SheetFrame } from '../../ui/SheetFrame';
+import { buildWageSplit } from '../../lib/wageSplit';
+import { WageSplitList } from '../../components/WageSplitList';
 
 /**
  * What the company owes each day-paid worker right now.
@@ -22,39 +31,50 @@ import { PersonBreakdown } from './PersonBreakdown';
 export function WageCalculator() {
   const {
     records, wagePayments, loading: attLoading,
-    subscribeByDateRange, subscribeWagePayments, payWages,
+    subscribeByDateRange, subscribeWagePayments, payWages, voidWagePayment,
   } = useAttendanceStore();
   const { workforce, loading: wfLoading, subscribeWorkforce } = useWorkforceStore();
   const { projects, subscribeProjects } = useProjectStore();
-  /** Which row is opened into its dated breakdown (UPGRADES entry 2, round two; K10). */
-  const [openPerson, setOpenPerson] = useState<string | null>(null);
+  const { payBacks, subscribe: subscribePayBacks } = usePayBackStore();
+  const { user } = useAuthStore();
+  const isAdmin = user?.role === 'owner' || user?.role === 'office_staff';
 
   /** All-time is the honest default - a shortfall from a past week still needs
    *  paying. The week view is for reviewing a specific stretch of work. */
   const [view, setView] = useState<'all' | 'week'>('all');
   const [weekAnchor, setWeekAnchor] = useState(new Date());
 
+  /** Whose dated breakdown is open. One at a time, so the screen stays readable.
+   *  (Ashwath, 28 Sep 2026 - a lump sum the owner cannot check is not a figure.) */
+  const [openPerson, setOpenPerson] = useState<string | null>(null);
+
   const [payTarget, setPayTarget] = useState<WageBalance | null>(null);
+  /** Set only when paying a whole team through its head: who the one payment
+   *  covers, and which "To Pay Back" entries it clears. */
+  const [teamPay, setTeamPay] = useState<{
+    allocations: { workforceId: string; workforceName: string; amount: number }[];
+    payBackIds: string[];
+    payBackAmount: number;
+  } | null>(null);
   const [payAmount, setPayAmount] = useState('');
   const [payMethod, setPayMethod] = useState('Cash');
   const [payNotes, setPayNotes] = useState('');
-  const [payProjectId, setPayProjectId] = useState('');
   const [paying, setPaying] = useState(false);
 
   useEffect(() => {
     // Everything ever recorded, since a balance spans all time rather than one week.
     const unsubs = [
+      subscribePayBacks(),
       subscribeWorkforce(),
       subscribeProjects(),
       subscribeWagePayments(),
       subscribeByDateRange(0, Date.now() + 86400000),
     ];
     return () => unsubs.forEach(u => typeof u === 'function' && u());
-  }, [subscribeWorkforce, subscribeProjects, subscribeWagePayments, subscribeByDateRange]);
+  }, [subscribeWorkforce, subscribeProjects, subscribeWagePayments, subscribeByDateRange, subscribePayBacks]);
 
-  // Sunday to Saturday - Deepthi settles up on Saturday (Ashwath, 19 Oct 2026).
-  const weekStart = startOfWeek(weekAnchor, { weekStartsOn: 0 });
-  const weekEnd = endOfWeek(weekAnchor, { weekStartsOn: 0 });
+  const weekStart = startOfWeek(weekAnchor, { weekStartsOn: 1 });
+  const weekEnd = endOfWeek(weekAnchor, { weekStartsOn: 1 });
 
   /** The true balance, always all-time - this is what's genuinely owed. */
   const allTimeBalances = useMemo(
@@ -79,23 +99,117 @@ export function WageCalculator() {
 
   const owedList = displayed.filter(b => (owedLookup.get(b.workforceId)?.owed ?? 0) > 0);
   const settledList = displayed.filter(b => (owedLookup.get(b.workforceId)?.owed ?? 0) <= 0);
-  const grandTotal = totalWagesOwed(allTimeBalances);
+  const wagesOwedTotal = totalWagesOwed(allTimeBalances);
+  // What people spent for us and are owed back is paid with the wages (the team rows
+  // below include it), so the total says both, in words.
+  const payBackTotal = payBacksOwed(payBacks);
+  const grandTotal = wagesOwedTotal + payBackTotal;
+  const noSiteCount = daysWithNoSite(records, workforce).length;
+
+  /** One shared definition of a team - see lib/teams.ts. */
+  const teams = useMemo(
+    () => buildTeams({ workforce, owedLookup, payBacks, records, projects }),
+    [workforce, owedLookup, payBacks, records, projects],
+  );
+
+  /**
+   * One name on a team card, with its own dated breakdown underneath. Tapping
+   * the name answers "how much of this is his, and how much is the men he
+   * brought" - which is the question the owner actually asks on Saturday.
+   */
+  const teamMemberLine = (
+    id: string, name: string, owed: number, isHead: boolean, indent: boolean,
+  ) => {
+    const open = openPerson === id;
+    return (
+      <Fragment key={id}>
+        <tr className={open ? 'bg-slate-50' : ''}>
+          <td className={`px-4 py-2 ${indent ? 'pl-8' : ''}`}>
+            <button
+              onClick={() => setOpenPerson(open ? null : id)}
+              className="inline-flex items-center gap-1.5 text-left text-gray-900 hover:text-navy-700"
+              title="Show every day, helper and payment behind this figure"
+            >
+              <ChevronDown className={`w-3.5 h-3.5 text-gray-400 transition-transform ${open ? '' : '-rotate-90'}`} />
+              <span className={indent ? 'text-gray-700' : ''}>{name}</span>
+              {isHead && <span className="text-gray-400">(head)</span>}
+            </button>
+          </td>
+          <td className="px-4 py-2 text-right text-gray-900">₹{owed.toLocaleString('en-IN')}</td>
+        </tr>
+        {open && (
+          <tr>
+            <td colSpan={2} className="p-0">
+              <PersonBreakdown
+                personId={id}
+                name={name}
+                records={records}
+                wagePayments={wagePayments}
+                payBacks={payBacks}
+                projects={projects}
+                workforce={workforce}
+                from={view === 'week' ? weekStart.getTime() : undefined}
+                to={view === 'week' ? weekEnd.getTime() : undefined}
+              />
+            </td>
+          </tr>
+        )}
+      </Fragment>
+    );
+  };
+
+  const openTeamPay = (team: typeof teams[number]) => {
+    const balance = owedLookup.get(team.head.id);
+    // A head with no days of his own (his "team" is only money he spent for us) has
+    // no balance: give the sheet a whole one of zeros, never a half-filled stand-in.
+    setPayTarget(balance || emptyWageBalance(team.head));
+    setTeamPay({
+      allocations: team.memberRows.map(r => ({ workforceId: r.id, workforceName: r.name, amount: r.owed })),
+      payBackIds: team.owedPayBacks.map(p => p.id),
+      payBackAmount: team.payBackAmount,
+    });
+    setPayAmount(String(team.total));
+    setPayMethod('Cash');
+    setPayNotes('Week settled through ' + team.head.name);
+  };
 
   const openPay = (row: WageBalance) => {
+    setTeamPay(null);
     // Always pay against the true all-time balance, never the week's subtotal.
     const b = owedLookup.get(row.workforceId) || row;
     setPayTarget(b);
     setPayAmount(String(Math.max(0, b.owed)));
     setPayMethod('Cash');
     setPayNotes('');
-    setPayProjectId(b.projectIds.length === 1 ? b.projectIds[0] : '');
   };
+
+  /**
+   * WHERE THIS MONEY GOES, before it is saved (Ashwath, 29 Nov 2026): the amount typed
+   * pays his oldest unpaid days first, each day divided between its sites by the
+   * attendance; pay-backs go to the site they were spent at. Worked out by adding the
+   * payment as it would be saved to the real ones (lib/wageSplit.ts) - the same rule
+   * every site screen uses afterwards, so the sheet and the sites always agree.
+   */
+  const payPreview = useMemo(() => {
+    const amount = Number(payAmount);
+    if (!payTarget || !amount || amount <= 0) return null;
+    const draft = {
+      id: '__new__', workforceId: payTarget.workforceId, workforceName: payTarget.name, amount,
+      date: Date.now(), paymentMethod: payMethod, createdAt: Date.now(), createdBy: '',
+      teamAllocations: teamPay?.allocations, payBackIds: teamPay?.payBackIds, payBackAmount: teamPay?.payBackAmount,
+    };
+    return buildWageSplit({ workforce, attendance: records, wagePayments: [...wagePayments, draft], payBacks }).get('__new__') || null;
+  }, [payTarget, payAmount, payMethod, teamPay, workforce, records, wagePayments, payBacks]);
+  const projectTitle = (id: string) => projects.find(p => p.id === id)?.title || 'Site removed';
 
   const handlePay = async () => {
     if (!payTarget) return;
     const amount = Number(payAmount);
     if (!amount || amount <= 0) return alert('Enter a valid amount');
-    if (amount > payTarget.owed && !confirm(
+    const owedNow = teamPay
+      ? Number(payAmount) // a team total is made up of several people's balances
+      : payTarget.owed;
+    if (amount > owedNow && !confirm(
       `That's more than the ₹${payTarget.owed.toLocaleString('en-IN')} owed to ${payTarget.name}.\n\n` +
       `Pay ₹${amount.toLocaleString('en-IN')} anyway? They'll show as paid ahead.`
     )) return;
@@ -106,11 +220,14 @@ export function WageCalculator() {
         workforceId: payTarget.workforceId,
         workforceName: payTarget.name,
         amount,
-        projectId: payProjectId || undefined,
         paymentMethod: payMethod,
         notes: payNotes,
+        teamAllocations: teamPay?.allocations,
+        payBackIds: teamPay?.payBackIds,
+        payBackAmount: teamPay?.payBackAmount,
       });
       setPayTarget(null);
+      setTeamPay(null);
     } catch (e: any) {
       alert('Failed to record payment: ' + e.message);
     } finally {
@@ -121,49 +238,37 @@ export function WageCalculator() {
   if (wfLoading || attLoading) {
     return (
       <div className="flex justify-center items-center h-64">
-        <Loader2 className="w-8 h-8 animate-spin text-blue-600" />
+        <Loader2 className="w-8 h-8 animate-spin text-navy-600" />
       </div>
     );
   }
 
-  /** One payment can cover days at several sites - name them plainly. */
-  const projectName = (id: string) => (id ? (projects.find(p => p.id === id)?.title || 'Another site') : 'No site');
-
   const renderRow = (b: WageBalance) => {
     const trueBalance = owedLookup.get(b.workforceId) || b;
     const owed = trueBalance.owed;
+
     const open = openPerson === b.workforceId;
 
     return (
     <Fragment key={b.workforceId}>
-    <tr className="hover:bg-slate-50 transition-colors">
+    <tr className={`transition-colors ${open ? 'bg-slate-50' : 'hover:bg-slate-50'}`}>
       <td className="p-4">
-        {/* Tapping the name opens WHAT THE FIGURE IS MADE OF, in place - it used
-            to throw the owner onto the person's profile page (checklist K10). */}
+        <Link to={`/workforce/${b.workforceId}`} className="font-semibold text-gray-900 hover:text-navy-600 hover:underline">
+          {b.name}
+        </Link>
+        <div className="text-xs text-gray-500">{b.type} • {b.trade}</div>
+      </td>
+      <td className="p-4 text-center">
+        {/* The days are the way in: tapping them opens every day, every helper
+            he brought and every payment behind the figure on the right. */}
         <button
           onClick={() => setOpenPerson(open ? null : b.workforceId)}
-          className="font-semibold text-gray-900 hover:text-blue-600 inline-flex items-center gap-1 text-left"
-          title="See what this figure is made of"
+          className="inline-flex items-center gap-1 text-gray-700 hover:text-navy-700"
+          title="Show the days, the helpers he brought and what has been paid"
         >
-          {open ? <ChevronDown className="w-4 h-4 text-gray-400" /> : <ChevronRight className="w-4 h-4 text-gray-400" />}
-          {b.name}
+          <ChevronDown className={`w-3.5 h-3.5 text-gray-400 transition-transform ${open ? '' : '-rotate-90'}`} />
+          {b.daysWorked}
         </button>
-        <div className="text-xs text-gray-500">
-          {b.type} • {b.trade} · <Link to={`/workforce/${b.workforceId}`} className="hover:underline">profile</Link>
-        </div>
-      </td>
-      <td className="p-4 text-center text-gray-700">
-        {b.daysWorked}
-        {b.bySite.length > 1 && (
-          <div className="mt-1 text-[11px] text-gray-500 text-left inline-block">
-            <div className="font-medium text-gray-600">Worked at {b.bySite.length} sites this period</div>
-            {b.bySite.map(sp => (
-              <div key={sp.projectId || 'none'}>
-                {projectName(sp.projectId)} · {sp.days} {sp.days === 1 ? 'day' : 'days'} · ₹{sp.earned.toLocaleString('en-IN')}
-              </div>
-            ))}
-          </div>
-        )}
       </td>
       <td className="hidden sm:table-cell p-4 text-right text-gray-700">₹{b.totalEarned.toLocaleString('en-IN')}</td>
       <td className="p-4 text-right text-gray-500">
@@ -185,7 +290,7 @@ export function WageCalculator() {
         {owed > 0 ? (
           <span className="font-bold text-lg text-orange-600">₹{owed.toLocaleString('en-IN')}</span>
         ) : owed < 0 ? (
-          <span className="text-sm text-blue-600" title="Paid more than earned so far">
+          <span className="text-sm text-navy-600" title="Paid more than earned so far">
             ₹{Math.abs(owed).toLocaleString('en-IN')} ahead
           </span>
         ) : (
@@ -216,9 +321,11 @@ export function WageCalculator() {
             name={b.name}
             records={records}
             wagePayments={wagePayments}
+            payBacks={payBacks}
             projects={projects}
-            from={view === 'week' ? weekStart.getTime() : 0}
-            to={view === 'week' ? weekEnd.getTime() : Date.now() + 86400000}
+            workforce={workforce}
+            from={view === 'week' ? weekStart.getTime() : undefined}
+            to={view === 'week' ? weekEnd.getTime() : undefined}
           />
         </td>
       </tr>
@@ -229,34 +336,104 @@ export function WageCalculator() {
 
   return (
     <div className="space-y-6 pb-10">
-      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 bg-white p-4 rounded-lg shadow-sm border border-gray-200">
-        <div className="flex items-center space-x-4">
-          <Link to="/attendance" className="p-2 hover:bg-slate-100 rounded-full transition-colors">
-            <ArrowLeft className="w-5 h-5 text-gray-600" />
-          </Link>
-          <div>
-            <h2 className="text-2xl font-bold text-gray-900">Wages Owed</h2>
-            <p className="text-sm text-gray-500">Pay any amount, any day — whatever is left stays owed</p>
-          </div>
-        </div>
-        <div className="text-right">
-          <p className="text-xs text-gray-500 uppercase tracking-wide">Total owed to workers</p>
-          <p className="text-2xl font-bold text-orange-600">₹{grandTotal.toLocaleString('en-IN')}</p>
+      <PageTitle title="Wages Owed" backTo="/attendance" />
+      {/* Wages saved with no site (27 Nov 2026): owed, but on no site's labour cost. */}
+      {noSiteCount > 0 && (
+        <Link
+          to="/attendance/no-site"
+          data-testid="nosite-banner"
+          className="flex items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 hover:bg-amber-100"
+        >
+          <span><b>{noSiteCount} {noSiteCount === 1 ? 'day' : 'days'} of wages have no site.</b> Choose the site for each, so every site shows its real labour cost.</span>
+          <span className="shrink-0 font-semibold">Fix →</span>
+        </Link>
+      )}
+      <div className="flex items-center justify-between gap-3 rounded-xl border border-line bg-white p-4 shadow-card">
+        <p className="text-sm text-muted">Pay any amount, any day — whatever is left stays owed</p>
+        <div className="shrink-0 text-right">
+          <p className="text-[13px] text-muted">Total owed to workers</p>
+          <p className="text-2xl font-bold text-orange-700" data-testid="wages-owed-total">₹{grandTotal.toLocaleString('en-IN')}</p>
+          {payBackTotal > 0 && (
+            <p className="text-[13px] text-muted">
+              wages ₹{wagesOwedTotal.toLocaleString('en-IN')} + to pay back ₹{payBackTotal.toLocaleString('en-IN')}
+            </p>
+          )}
         </div>
       </div>
+
+      {/* TEAMS - paid through the head, the way this business actually pays.
+          Wages and what the men spent out of pocket, in one payment, with the
+          breakdown kept on the record. */}
+      {teams.length > 0 && (
+        <div className="space-y-4">
+          {teams.map(team => (
+            <div key={team.head.id} className="bg-white rounded-lg shadow-sm border border-navy-200">
+              <div className="px-4 py-3 border-b border-gray-100 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 className="font-bold text-gray-900">{team.head.name}&rsquo;s team</h3>
+                  <p className="text-xs text-gray-500">
+                    {team.memberRows.length + 1} {team.memberRows.length === 0 ? 'man' : 'men'} to settle
+                    <span className="text-gray-400"> · tap a name to see his days, his helpers and what is paid</span>
+                  </p>
+                </div>
+                <button
+                  onClick={() => openTeamPay(team)}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 bg-green-600 text-white rounded-md text-sm font-semibold hover:bg-green-700"
+                >
+                  <IndianRupee className="w-4 h-4" /> Pay {team.head.name} ₹{team.total.toLocaleString('en-IN')}
+                </button>
+              </div>
+
+              <table className="w-full text-sm">
+                <tbody className="divide-y divide-gray-100">
+                  {teamMemberLine(team.head.id, team.head.name, team.headOwed, true, false)}
+                  {team.memberRows.map(r => teamMemberLine(r.id, r.name, r.owed, false, true))}
+                  {team.siteRows.length > 1 && (
+                    <tr className="bg-navy-50/40">
+                      <td className="px-4 py-2 text-xs text-navy-900" colSpan={2}>
+                        <strong>Worked at {team.siteRows.length} sites this period:</strong>{' '}
+                        {team.siteRows.map(r => r.title + ' ₹' + r.wages.toLocaleString('en-IN')).join('  ·  ')}
+                        <div className="text-[11px] text-navy-700 mt-0.5">
+                          One payment to {team.head.name} covers all of it. Each site keeps its own cost.
+                        </div>
+                      </td>
+                    </tr>
+                  )}
+                  {team.owedPayBacks.map(p => (
+                    <tr key={p.id} className="bg-amber-50/50">
+                      <td className="px-4 py-2 pl-8 text-amber-900">
+                        {p.reason}
+                        <span className="text-xs text-amber-700"> · to pay back{p.workforceName !== team.head.name ? ' (' + p.workforceName + ')' : ''}</span>
+                      </td>
+                      <td className="px-4 py-2 text-right text-amber-900">₹{p.amount.toLocaleString('en-IN')}</td>
+                    </tr>
+                  ))}
+                  <tr className="bg-slate-50 font-semibold">
+                    <td className="px-4 py-2 text-gray-900">
+                      Total — wages ₹{team.wages.toLocaleString('en-IN')}
+                      {team.payBackAmount > 0 && <> + to pay back ₹{team.payBackAmount.toLocaleString('en-IN')}</>}
+                    </td>
+                    <td className="px-4 py-2 text-right text-gray-900">₹{team.total.toLocaleString('en-IN')}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          ))}
+        </div>
+      )}
 
       {/* All-time vs one week */}
       <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-3 flex flex-col sm:flex-row sm:items-center gap-3">
         <div className="inline-flex rounded-md border border-gray-300 overflow-hidden shrink-0">
           <button
             onClick={() => setView('all')}
-            className={`px-3 py-1.5 text-sm font-medium ${view === 'all' ? 'bg-blue-600 text-white' : 'bg-white text-gray-600 hover:bg-gray-50'}`}
+            className={`px-3 py-1.5 text-sm font-medium ${view === 'all' ? 'bg-navy-600 text-white' : 'bg-white text-gray-600 hover:bg-gray-50'}`}
           >
             All time
           </button>
           <button
             onClick={() => setView('week')}
-            className={`px-3 py-1.5 text-sm font-medium border-l border-gray-300 ${view === 'week' ? 'bg-blue-600 text-white' : 'bg-white text-gray-600 hover:bg-gray-50'}`}
+            className={`px-3 py-1.5 text-sm font-medium border-l border-gray-300 ${view === 'week' ? 'bg-navy-600 text-white' : 'bg-white text-gray-600 hover:bg-gray-50'}`}
           >
             By week
           </button>
@@ -269,8 +446,8 @@ export function WageCalculator() {
             </button>
             <span className="text-sm font-semibold text-slate-800 whitespace-nowrap">
               {format(weekStart, 'MMM d')} – {format(weekEnd, 'MMM d, yyyy')}
-              {isSameWeek(weekAnchor, new Date(), { weekStartsOn: 0 }) && (
-                <span className="ml-2 text-xs font-normal text-blue-600">this week</span>
+              {isSameWeek(weekAnchor, new Date(), { weekStartsOn: 1 }) && (
+                <span className="ml-2 text-xs font-normal text-navy-600">this week</span>
               )}
             </span>
             <button onClick={() => setWeekAnchor(w => addWeeks(w, 1))} className="p-1.5 hover:bg-slate-100 rounded" title="Next week">
@@ -340,15 +517,36 @@ export function WageCalculator() {
                   <th className="px-3 sm:px-6 py-2 text-left font-medium text-gray-500">Paid To</th>
                   <th className="px-3 sm:px-6 py-2 text-left font-medium text-gray-500">Method</th>
                   <th className="px-3 sm:px-6 py-2 text-right font-medium text-gray-500">Amount</th>
+                  <th className="px-3 sm:px-6 py-2 text-right font-medium text-gray-500"></th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
                 {wagePayments.slice(0, 8).map(p => (
-                  <tr key={p.id}>
+                  <tr key={p.id} className={p.voided ? 'bg-gray-50' : ''}>
                     <td className="px-3 sm:px-6 py-2 text-gray-500 whitespace-nowrap">{format(p.date, 'dd MMM yyyy')}</td>
-                    <td className="px-3 sm:px-6 py-2 text-gray-900 font-medium">{p.workforceName}</td>
+                    <td className="px-3 sm:px-6 py-2 text-gray-900 font-medium">
+                      {p.workforceName}{p.isAdvance ? ' (advance)' : ''}
+                    </td>
                     <td className="px-3 sm:px-6 py-2 text-gray-600">{p.paymentMethod}</td>
-                    <td className="px-3 sm:px-6 py-2 text-right font-semibold text-green-700">₹{p.amount.toLocaleString('en-IN')}</td>
+                    <td className="px-3 sm:px-6 py-2 text-right">
+                      {p.voided ? (
+                        <div>
+                          <span className="line-through text-gray-400">₹{(p.originalAmount ?? 0).toLocaleString('en-IN')}</span>
+                          <div className="text-xs text-red-600 font-medium">Deleted{p.voidReason ? ` — ${p.voidReason}` : ''}</div>
+                        </div>
+                      ) : (
+                        <span className="font-semibold text-green-700">₹{p.amount.toLocaleString('en-IN')}</span>
+                      )}
+                    </td>
+                    <td className="px-3 sm:px-6 py-2 text-right">
+                      {isAdmin && !p.voided && (
+                        <VoidButton
+                          compact
+                          what={`${p.isAdvance ? 'Advance' : 'Wage payment'} of ₹${p.amount.toLocaleString('en-IN')} to ${p.workforceName} on ${format(p.date, 'dd MMM yyyy')}.`}
+                          onVoid={(reason) => voidWagePayment(p, reason)}
+                        />
+                      )}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -359,8 +557,7 @@ export function WageCalculator() {
 
       {/* Pay modal */}
       {payTarget && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-lg w-full max-w-md shadow-xl max-h-[90vh] overflow-y-auto">
+        <SheetFrame size="md">
             <div className="flex items-center justify-between p-4 border-b border-gray-200">
               <h2 className="text-lg font-semibold text-gray-900">Pay {payTarget.name}</h2>
               <button onClick={() => setPayTarget(null)} className="text-gray-400 hover:text-gray-600">
@@ -369,6 +566,29 @@ export function WageCalculator() {
             </div>
 
             <div className="p-4 space-y-4">
+              {/* Paying a TEAM: the three figures are the team's - its wages, what its
+                  people spent for us, and the total - never the head's own balance, which
+                  read ₹0 / ₹0 / ₹0 for a head with no days of his own (27 Nov 2026). */}
+              {teamPay ? (
+                <div className="grid grid-cols-3 gap-3 text-center" data-testid="team-pay-summary">
+                  <div className="p-3 bg-slate-50 rounded">
+                    <p className="text-xs text-gray-500">Wages owed</p>
+                    <p className="font-bold text-gray-900">
+                      ₹{(teamPay.allocations.reduce((s, a) => s + a.amount, 0) + Math.max(0, payTarget.owed)).toLocaleString('en-IN')}
+                    </p>
+                  </div>
+                  <div className="p-3 bg-amber-50 rounded">
+                    <p className="text-xs text-amber-800">To pay back</p>
+                    <p className="font-bold text-amber-900">₹{teamPay.payBackAmount.toLocaleString('en-IN')}</p>
+                  </div>
+                  <div className="p-3 bg-orange-50 rounded">
+                    <p className="text-xs text-orange-700">Team total</p>
+                    <p className="font-bold text-orange-700">
+                      ₹{(teamPay.allocations.reduce((s, a) => s + a.amount, 0) + Math.max(0, payTarget.owed) + teamPay.payBackAmount).toLocaleString('en-IN')}
+                    </p>
+                  </div>
+                </div>
+              ) : (
               <div className="grid grid-cols-3 gap-3 text-center">
                 <div className="p-3 bg-slate-50 rounded">
                   <p className="text-xs text-gray-500">Earned</p>
@@ -383,6 +603,7 @@ export function WageCalculator() {
                   <p className="font-bold text-orange-700">₹{payTarget.owed.toLocaleString('en-IN')}</p>
                 </div>
               </div>
+              )}
 
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Amount paying now (₹)</label>
@@ -393,35 +614,43 @@ export function WageCalculator() {
                   className="w-full border border-gray-300 rounded-md p-2 text-lg font-semibold"
                 />
                 <div className="flex items-center justify-between mt-1">
-                  <button
-                    type="button"
-                    onClick={() => setPayAmount(String(payTarget.owed))}
-                    className="text-xs text-blue-600 hover:underline"
-                  >
-                    Pay full ₹{payTarget.owed.toLocaleString('en-IN')}
-                  </button>
-                  {Number(payAmount) > 0 && Number(payAmount) < payTarget.owed && (
-                    <span className="text-xs text-orange-700">
-                      ₹{(payTarget.owed - Number(payAmount)).toLocaleString('en-IN')} will stay owed
-                    </span>
-                  )}
+                  {/* Paying a team, the full amount is the TEAM's total - the
+                      head's own balance would be the wrong figure to offer, and
+                      tapping it would quietly underpay the men. */}
+                  {(() => {
+                    const full = teamPay
+                      ? teamPay.allocations.reduce((sum, a) => sum + a.amount, 0) + Math.max(0, payTarget.owed) + teamPay.payBackAmount
+                      : payTarget.owed;
+                    return (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => setPayAmount(String(full))}
+                          className="text-xs text-navy-600 hover:underline"
+                        >
+                          {teamPay ? 'Pay the whole team ₹' : 'Pay full ₹'}{full.toLocaleString('en-IN')}
+                        </button>
+                        {Number(payAmount) > 0 && Number(payAmount) < full && (
+                          <span className="text-xs text-orange-700">
+                            ₹{(full - Number(payAmount)).toLocaleString('en-IN')} will stay owed
+                          </span>
+                        )}
+                      </>
+                    );
+                  })()}
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Paid by</label>
-                  <select value={payMethod} onChange={e => setPayMethod(e.target.value)} className="w-full border border-gray-300 rounded-md p-2 text-sm">
-                    <option>Cash</option><option>UPI</option><option>Bank Transfer</option><option>Cheque</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Against project</label>
-                  <select value={payProjectId} onChange={e => setPayProjectId(e.target.value)} className="w-full border border-gray-300 rounded-md p-2 text-sm">
-                    <option value="">-- Not specific --</option>
-                    {projects.map(p => <option key={p.id} value={p.id}>{p.title}</option>)}
-                  </select>
-                </div>
+              {/* No "Against project" (29 Nov 2026): the sites come from his days. */}
+              {payPreview && (
+                <WageSplitList split={payPreview} titleOf={projectTitle} testId="pay-split" />
+              )}
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Paid by</label>
+                <select value={payMethod} onChange={e => setPayMethod(e.target.value)} className="w-full border border-gray-300 rounded-md p-2 text-sm">
+                  <option>Cash</option><option>UPI</option><option>Bank Transfer</option><option>Cheque</option>
+                </select>
               </div>
 
               <div>
@@ -441,8 +670,7 @@ export function WageCalculator() {
                 Record Payment
               </button>
             </div>
-          </div>
-        </div>
+        </SheetFrame>
       )}
     </div>
   );

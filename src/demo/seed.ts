@@ -99,22 +99,43 @@ const W = {
   saravanan: 'wf_saravanan', raja: 'wf_raja', joseph: 'wf_joseph',
   bala: 'wf_bala', arumugam: 'wf_arumugam', selvi: 'wf_selvi', lakshmi: 'wf_lakshmi',
   kumar: 'wf_kumar', stephen: 'wf_stephen', mani: 'wf_mani',
+  // Added 29 Nov 2026 with the latest builder version (all invented):
+  hindi: 'wf_hindi',     // a coolie whose three old days were saved with no site
+  kannan: 'wf_kannan',   // a head with NO days of his own - only money to pay back
+  velu: 'wf_velu',       // comes under Kannan (his lorry driver)
 };
+
+/** The owner's own list of lines of work (Workforce -> categories). */
+const CAT = { mason: 'cat_mason', helper: 'cat_helper', steel: 'cat_steel', electrical: 'cat_electrical', plumbing: 'cat_plumbing', painting: 'cat_painting', transport: 'cat_transport' };
+const categories: Rec[] = [
+  { id: CAT.mason, name: 'Mason' }, { id: CAT.helper, name: 'Helper' }, { id: CAT.steel, name: 'Bar bending' },
+  { id: CAT.electrical, name: 'Electrical' }, { id: CAT.plumbing, name: 'Plumbing' }, { id: CAT.painting, name: 'Painting' },
+  { id: CAT.transport, name: 'Transport' },
+];
 
 const workforce: Rec[] = [
   { id: W.murugan, name: 'Murugan P', phone: '94430 11278', type: 'Site Staff', trade: 'Site Supervisor', monthlySalary: 28000, joined: -900, upiId: 'murugan.p@okdemo', idProofType: 'Aadhaar', idProofNumber: 'XXXX XXXX 4412' },
   { id: W.ganesan, name: 'Ganesan R', phone: '98432 70915', type: 'Site Staff', trade: 'Site Engineer', monthlySalary: 32000, joined: -420, upiId: 'ganesan.r@okdemo', idProofType: 'PAN', idProofNumber: 'XXXXX1234X' },
   { id: W.priya, name: 'Priya S', phone: '90036 22918', type: 'Permanent Employee', trade: 'Office Manager', monthlySalary: 18000, joined: -610 },
-  { id: W.saravanan, name: 'Saravanan K', phone: '98421 55093', type: 'Coolie', trade: 'Head Mason', dailyWage: 1100, joined: -1200 },
-  { id: W.raja, name: 'Raja M', phone: '97866 41092', type: 'Coolie', trade: 'Mason', dailyWage: 1000, joined: -700 },
-  { id: W.joseph, name: 'Joseph A', phone: '96003 18275', type: 'Coolie', trade: 'Bar Bender', dailyWage: 950, joined: -350 },
-  { id: W.bala, name: 'Bala Subramani', phone: '90031 74412', type: 'Coolie', trade: 'Helper', dailyWage: 750, joined: -500 },
-  { id: W.arumugam, name: 'Arumugam S', phone: '97865 20117', type: 'Coolie', trade: 'Helper', dailyWage: 750, joined: -260 },
-  { id: W.selvi, name: 'Selvi R', phone: '90475 88221', type: 'Coolie', trade: 'Helper (Chithal)', dailyWage: 650, joined: -310 },
-  { id: W.lakshmi, name: 'Lakshmi V', phone: '', type: 'Coolie', trade: 'Helper (Chithal)', dailyWage: 650, joined: -120, notes: 'No phone - message through Raja.' },
-  { id: W.kumar, name: 'Kumar M', phone: '94879 61130', type: 'Contractor', trade: 'Electrical', joined: -800, upiId: 'kumarelectricals@okdemo' },
-  { id: W.stephen, name: 'Stephen D', phone: '99940 25516', type: 'Contractor', trade: 'Plumbing', joined: -380 },
-  { id: W.mani, name: 'Mani T', phone: '95008 73341', type: 'Subcontractor', trade: 'Painting', joined: -640 },
+  // A TEAM, the way builders here work: Saravanan is paid by the day and brings his
+  // own men - Bala and Selvi by name, and on most days one or two more whose names
+  // nobody writes down (unnamed helpers, each on his own amount). One Saturday
+  // payment to Saravanan covers the whole team.
+  { id: W.saravanan, name: 'Saravanan K', phone: '98421 55093', type: 'Subcontractor', trade: 'Head Mason', categoryId: CAT.mason, payBasis: 'daily', dailyWage: 1100, joined: -1200 },
+  { id: W.raja, name: 'Raja M', phone: '97866 41092', type: 'Coolie', trade: 'Mason', categoryId: CAT.mason, payBasis: 'daily', dailyWage: 1000, joined: -700 },
+  { id: W.joseph, name: 'Joseph A', phone: '96003 18275', type: 'Coolie', trade: 'Bar Bender', categoryId: CAT.steel, payBasis: 'daily', dailyWage: 950, joined: -350 },
+  { id: W.bala, name: 'Bala Subramani', phone: '90031 74412', type: 'Coolie', trade: 'Helper', categoryId: CAT.helper, worksUnderId: W.saravanan, payBasis: 'daily', dailyWage: 750, joined: -500 },
+  { id: W.arumugam, name: 'Arumugam S', phone: '97865 20117', type: 'Coolie', trade: 'Helper', categoryId: CAT.helper, payBasis: 'daily', dailyWage: 750, joined: -260 },
+  { id: W.selvi, name: 'Selvi R', phone: '90475 88221', type: 'Coolie', trade: 'Helper (Chithal)', categoryId: CAT.helper, worksUnderId: W.saravanan, payBasis: 'daily', dailyWage: 650, joined: -310 },
+  { id: W.lakshmi, name: 'Lakshmi V', phone: '', type: 'Coolie', trade: 'Helper (Chithal)', categoryId: CAT.helper, payBasis: 'daily', dailyWage: 650, joined: -120, notes: 'No phone - message through Raja.' },
+  { id: W.hindi, name: 'Hindi Babu', phone: '', type: 'Coolie', trade: 'Helper', categoryId: CAT.helper, payBasis: 'daily', dailyWage: 850, joined: -20, notes: 'Came with the steel gang. Three of his first days were saved with no site.' },
+  { id: W.kumar, name: 'Kumar M', phone: '94879 61130', type: 'Contractor', trade: 'Electrical', categoryId: CAT.electrical, payBasis: 'contract', joined: -800, upiId: 'kumarelectricals@okdemo' },
+  { id: W.stephen, name: 'Stephen D', phone: '99940 25516', type: 'Contractor', trade: 'Plumbing', categoryId: CAT.plumbing, payBasis: 'contract', joined: -380 },
+  { id: W.mani, name: 'Mani T', phone: '95008 73341', type: 'Subcontractor', trade: 'Painting', categoryId: CAT.painting, payBasis: 'contract', joined: -640 },
+  // A material agent who sends lorries: no days of his own, only money he and his
+  // driver spent for us (To Pay Back). His Pay sheet must still open (UPGRADES 24).
+  { id: W.kannan, name: 'Kannan Transports', phone: '94422 61873', type: 'Contractor', trade: 'Lorry & material agent', categoryId: CAT.transport, joined: -200 },
+  { id: W.velu, name: 'Velu (driver)', phone: '90437 15528', type: 'Contractor', trade: 'Lorry driver', categoryId: CAT.transport, worksUnderId: W.kannan, joined: -200 },
 ];
 const wfName = (id: string) => workforce.find((w) => w.id === id)!.name as string;
 
@@ -217,7 +238,37 @@ const leads: Rec[] = [
 // --- shop bills -------------------------------------------------------------------
 
 interface Line { d: string; q: number; u: string; r: number }
-interface BillSeed { id: string; ven: string; proj: string; desc: string; lines: Line[]; d: number; due?: number | null; pays?: { amt: number | 'all'; d: number; batch: string; mode: string; ref?: string }[] }
+interface BillSeed { id: string; ven: string; proj: string; desc: string; lines: Line[]; d: number; due?: number | null; pays?: { amt: number | 'all'; d: number; batch: string; mode: string; ref?: string }[]; oneAmount?: number }
+
+// --- products (Products page; every bill line is tied to one, so a site's
+// Materials tab can say bought / moved / used / left - UPGRADES 13) ---------------
+
+const products: Rec[] = [
+  { id: 'prod_opc', name: 'OPC 53 grade cement', unit: 'bags', category: 'Cement' },
+  { id: 'prod_ppc', name: 'PPC cement', unit: 'bags', category: 'Cement' },
+  { id: 'prod_tmt8', name: 'TMT Fe550 8mm', unit: 'tonne', category: 'Steel' },
+  { id: 'prod_tmt10', name: 'TMT Fe550 10mm', unit: 'tonne', category: 'Steel' },
+  { id: 'prod_tmt12', name: 'TMT Fe550 12mm', unit: 'tonne', category: 'Steel' },
+  { id: 'prod_tmt16', name: 'TMT Fe550 16mm', unit: 'tonne', category: 'Steel' },
+  { id: 'prod_wire', name: 'Binding wire', unit: 'kg', category: 'Steel' },
+  { id: 'prod_msand', name: 'M-sand', unit: 'units', category: 'Sand & jelly' },
+  { id: 'prod_psand', name: 'P-sand (plastering)', unit: 'units', category: 'Sand & jelly' },
+  { id: 'prod_jelly', name: '20mm jelly', unit: 'units', category: 'Sand & jelly' },
+  { id: 'prod_nails', name: 'Nails (assorted)', unit: 'kg', category: 'Hardware' },
+  { id: 'prod_cover', name: 'Cover blocks', unit: 'nos', category: 'Hardware' },
+  { id: 'prod_cp', name: 'CP fittings set', unit: 'sets', category: 'Plumbing' },
+  { id: 'prod_pvc', name: 'PVC pipes & bends', unit: 'lot', category: 'Plumbing' },
+  { id: 'prod_db', name: 'DB board 8-way', unit: 'nos', category: 'Electrical' },
+  { id: 'prod_mcb', name: 'MCB (assorted)', unit: 'nos', category: 'Electrical' },
+  { id: 'prod_wire25', name: 'FR wire 2.5 sq mm', unit: 'coils', category: 'Electrical' },
+  { id: 'prod_walltile', name: 'Wall tiles 300x450', unit: 'sq ft', category: 'Tiles' },
+  { id: 'prod_floortile', name: 'Anti-skid floor tiles', unit: 'sq ft', category: 'Tiles' },
+  { id: 'prod_vitrified', name: 'Vitrified tiles 600x600', unit: 'sq ft', category: 'Tiles' },
+  { id: 'prod_ewc', name: 'EWC with seat cover', unit: 'nos', category: 'Sanitary' },
+  { id: 'prod_basin', name: 'Wash basin with pedestal', unit: 'nos', category: 'Sanitary' },
+  { id: 'prod_doorframe', name: 'Teak door frame', unit: 'nos', category: 'Wood' },
+];
+const productIdOf = (name: string) => products.find((p) => p.name === name)?.id;
 
 const bills: BillSeed[] = [
   // One handover of cash to Amman covering two bills - shows the batch on screen.
@@ -239,27 +290,50 @@ const bills: BillSeed[] = [
   { id: 'bill_royal1', ven: 'ven_royal', proj: 'proj_site4', desc: 'Wall + floor tiles', lines: [{ d: 'Wall tiles 300x450', q: 420, u: 'sq ft', r: 62 }, { d: 'Anti-skid floor tiles', q: 180, u: 'sq ft', r: 74 }], d: -28, pays: [{ amt: 'all', d: -21, batch: 'batch_royal_a', mode: 'cheque', ref: 'Chq 004517' }] },
   { id: 'bill_royal2', ven: 'ven_royal', proj: 'proj_site4', desc: 'Sanitary ware — 2 bathrooms', lines: [{ d: 'EWC with seat cover', q: 2, u: 'nos', r: 8400 }, { d: 'Wash basin with pedestal', q: 2, u: 'nos', r: 3900 }], d: -6 },
   { id: 'bill_timber1', ven: 'ven_timber', proj: 'proj_site1', desc: 'Teak door frames — 6 nos', lines: [{ d: 'Teak door frame', q: 6, u: 'nos', r: 6800 }], d: -3, due: null },
+  // An OLD bill saved as one amount (before purchases were itemised): the site's
+  // Materials tab lists it under "Add the items" (UPGRADES 13, old data).
+  { id: 'bill_sri_old', ven: 'ven_sri', proj: 'proj_site3', desc: 'Hardware items — one bill (not itemised)', lines: [], oneAmount: 14600, d: -44, pays: [{ amt: 'all', d: -40, batch: 'batch_sri_old', mode: 'cash' }] },
+  // The handed-over villa's floor tiles - 120 sq ft were still lying there at the
+  // end of the job, 40 of them moved to the company store: "Not used at the end of
+  // this job" (UPGRADES 13).
+  { id: 'bill_royal_villa', ven: 'ven_royal', proj: 'proj_site5', desc: 'Vitrified flooring — whole villa', lines: [{ d: 'Vitrified tiles 600x600', q: 1900, u: 'sq ft', r: 68 }], d: -200, pays: [{ amt: 'all', d: -185, batch: 'batch_royal_villa', mode: 'bank transfer', ref: 'NEFT 12655' }] },
+];
+
+/** Cement sent back to the shop off a bill: the bill's amount comes down (UPGRADES 13). */
+const RETURNS = [
+  { id: 'ret_amman3', bill: 'bill_amman3', product: 'prod_opc', qty: 10, d: -14, reason: '10 bags left over after the slab - sent back to the shop' },
 ];
 
 // --- customer payments (with the receipts the app would have printed) -------------
 
-interface PaySeed { proj: string; amt: number; d: number; mode: string; ref?: string; alloc?: { amt: number; purpose: string; stage?: number; desc?: string }[]; notes?: string }
+interface PaySeed {
+  proj: string; amt: number; d: number; mode: string; ref?: string; alloc?: { amt: number; purpose: string; stage?: number; desc?: string }[]; notes?: string;
+  /** Edited after it was entered (UPGRADES 17): what it first said. */
+  edited?: { amt: number; d: number };
+  /** Deleted (UPGRADES 17): kept on record, counts nowhere, receipt cancelled. */
+  deleted?: { reason: string; d: number };
+}
 
 const customerPayments: PaySeed[] = [
-  // Ramesh - G+1 residence
+  // Ramesh - G+1 residence (six payments, so the site's Money tab shows its latest
+  // five and "View full list" - UPGRADES 15)
   { proj: 'proj_site1', amt: 375000, d: -98, mode: 'bank transfer', ref: 'NEFT 88213', alloc: [{ amt: 375000, purpose: 'advance', desc: 'Booking advance (10%)' }] },
   { proj: 'proj_site1', amt: 750000, d: -70, mode: 'bank transfer', ref: 'NEFT 90477', alloc: [{ amt: 750000, purpose: 'milestone', stage: 1, desc: 'Foundation complete' }] },
+  { proj: 'proj_site1', amt: 200000, d: -55, mode: 'cheque', ref: 'Chq 118150', notes: 'Plinth beam - part payment.' },
   { proj: 'proj_site1', amt: 750000, d: -38, mode: 'cheque', ref: 'Chq 118204', alloc: [{ amt: 650000, purpose: 'milestone', stage: 2, desc: 'Ground floor roof slab' }, { amt: 100000, purpose: 'variation', desc: 'Portico and sit-out (agreed extra)' }] },
+  { proj: 'proj_site1', amt: 150000, d: -19, mode: 'UPI', ref: 'UPI 60214', notes: 'Brickwork - first floor.' },
   { proj: 'proj_site1', amt: 350000, d: -5, mode: 'UPI', ref: 'UPI 61540', alloc: [{ amt: 350000, purpose: 'general', desc: 'On account' }] },
-  // Dr. Jose - clinic
+  // Dr. Jose - clinic. The last one was typed in as ₹6,50,000 and corrected the next
+  // day to ₹6,00,000 - the receipt keeps its number and prints the corrected amount.
   { proj: 'proj_site2', amt: 620000, d: -58, mode: 'cheque', ref: 'Chq 551902', alloc: [{ amt: 620000, purpose: 'advance', desc: 'Advance (10%)' }] },
   { proj: 'proj_site2', amt: 1240000, d: -26, mode: 'bank transfer', ref: 'RTGS 20914', alloc: [{ amt: 1240000, purpose: 'milestone', stage: 1, desc: 'Foundation and plinth' }] },
-  { proj: 'proj_site2', amt: 600000, d: -9, mode: 'UPI', ref: 'UPI 77802' },
-  // Sunrise - godown
+  { proj: 'proj_site2', amt: 600000, d: -9, mode: 'UPI', ref: 'UPI 77802', edited: { amt: 650000, d: -8 } },
+  // Sunrise - godown. One cheque was entered twice; the second copy was deleted.
   { proj: 'proj_site3', amt: 450000, d: -140, mode: 'bank transfer', ref: 'NEFT 30012' },
   { proj: 'proj_site3', amt: 800000, d: -100, mode: 'bank transfer', ref: 'NEFT 31876' },
   { proj: 'proj_site3', amt: 700000, d: -60, mode: 'bank transfer', ref: 'NEFT 34410' },
   { proj: 'proj_site3', amt: 400000, d: -17, mode: 'cheque', ref: 'Chq 220981' },
+  { proj: 'proj_site3', amt: 400000, d: -17, mode: 'cheque', ref: 'Chq 220981', deleted: { reason: 'Entered twice by mistake - same cheque', d: -16 } },
   // Beena - renovation (delayed)
   { proj: 'proj_site4', amt: 250000, d: -72, mode: 'cash' },
   { proj: 'proj_site4', amt: 200000, d: -35, mode: 'UPI', ref: 'UPI 49017', notes: 'Kitchen stage. Balance on handover.' },
@@ -307,6 +381,9 @@ export function seedDemoData(): void {
     const { since, ...rest } = c;
     store.set('customers', c.id, { ...rest, createdAt: at(since, 10), updatedAt: at(Math.min(since + 5, -1), 16) });
   });
+
+  categories.forEach((c) => store.set('workforceCategories', c.id, { name: c.name, isActive: true, createdAt: days(-400), updatedAt: days(-400) }));
+  products.forEach((p) => store.set('products', p.id, { ...p, isActive: true, createdAt: days(-400), createdBy: OWNER_UID, createdByName: OWNER_NAME, updatedAt: days(-400) }));
 
   vendors.forEach((v) =>
     store.set('vendors', v.id, { ...v, isActive: true, createdAt: days(-400), updatedAt: days(-60), ...ACTOR }),
@@ -418,39 +495,49 @@ export function seedDemoData(): void {
     isPublished: true, publishedAt: days(-240), publishedBy: OWNER_UID, updatedAt: days(-240),
   });
 
-  // Customer payments + receipts (numbered in date order, balance as printed) ---------
-  const paidSoFar: Record<string, number> = {};
+  // Customer payments + receipts (numbered in date order). Since UPGRADES 17 a receipt
+  // never prints the contract value or a balance: it lists the earlier payments on
+  // the same site, which utils/receiptDocument.ts reads when the PDF is built.
   [...customerPayments].sort((a, b) => a.d - b.d).forEach((p, i) => {
     const id = `pay_${(i + 1).toString().padStart(3, '0')}`;
     const receiptId = `rcpt_${(i + 1).toString().padStart(3, '0')}`;
+    const receiptNumber = `TB/R/${YEAR}/${pad4(i + 1)}`;
     const proj = projById(p.proj);
     const cust = custOf(p.proj);
-    paidSoFar[p.proj] = (paidSoFar[p.proj] ?? 0) + p.amt;
     const allocations = p.alloc?.map((a, k) => ({
       id: `${id}_a${k + 1}`, amount: a.amt, purpose: a.purpose, description: a.desc,
       stageId: a.stage ? `${p.proj}_stage_${a.stage}` : undefined,
     }));
     const date = at(p.d, 12);
+    const deleted = p.deleted
+      ? { voided: true, amount: 0, originalAmount: p.amt, voidReason: p.deleted.reason, voidedAt: at(p.deleted.d, 10), voidedBy: OWNER_UID, voidedByName: OWNER_NAME }
+      : {};
+    const edited = p.edited
+      ? {
+          editedAt: at(p.edited.d, 10), editedBy: OWNER_UID, editedByName: OWNER_NAME,
+          editHistory: [{ at: at(p.edited.d, 10), by: OWNER_UID, byName: OWNER_NAME, before: { amount: p.edited.amt, date, paymentMode: p.mode } }],
+        }
+      : {};
     store.set('payments', id, {
       customerId: cust.id, quotationId: '', projectId: p.proj,
       amount: p.amt, date, paymentMode: p.mode, referenceNumber: p.ref, notes: p.notes,
       // The Stage column on the project's Finances tab reads this.
       stageId: p.alloc?.find((x) => x.stage)?.stage ? `${p.proj}_stage_${p.alloc.find((x) => x.stage)!.stage}` : undefined,
-      allocations, receivedBy: OWNER_UID, receiptGenerated: true, receiptId,
+      allocations, receivedBy: OWNER_UID, receiptGenerated: true, receiptId, receiptNumber,
       createdAt: date, createdBy: OWNER_UID,
+      ...edited, ...deleted,
     });
     store.set('receipts', receiptId, {
-      receiptNumber: `TB/R/${YEAR}/${pad4(i + 1)}`, paymentId: id, quotationId: '',
+      receiptNumber, paymentId: id, quotationId: '',
       snapshot: {
         clientName: cust.name, projectName: proj.title, amountReceived: p.amt, paymentMode: p.mode, date,
-        remainingBalance: proj.agreedValue - paidSoFar[p.proj],
         allocations: p.alloc?.map((a) => ({
           amount: a.amt, purpose: a.purpose, description: a.desc,
           stageName: a.stage ? STAGE_NAMES[a.stage - 1] : undefined,
         })),
         companySettings: { ...COMPANY },
       },
-      isVoided: false, createdAt: date, createdBy: OWNER_UID,
+      isVoided: !!p.deleted, voidReason: p.deleted?.reason, createdAt: date, createdBy: OWNER_UID,
     });
   });
   store.set('settings', 'receiptCounter', { current: customerPayments.length });
@@ -458,8 +545,13 @@ export function seedDemoData(): void {
   // Shop bills, and the Expense every payment against them writes -------------------
   bills.forEach((b) => {
     const vendor = vendors.find((v) => v.id === b.ven)!;
-    const lineItems = b.lines.map((l, k) => ({ id: `${b.id}_l${k + 1}`, description: l.d, quantity: l.q, unit: l.u, rate: l.r, amount: Math.round(l.q * l.r) }));
-    const amount = lineItems.reduce((s, l) => s + l.amount, 0);
+    const lineItems = b.lines.map((l, k) => ({ id: `${b.id}_l${k + 1}`, productId: productIdOf(l.d), description: l.d, quantity: l.q, unit: l.u, rate: l.r, amount: Math.round(l.q * l.r) }));
+    // A return to the shop lowers the bill's amount (the item lines stay as bought).
+    const returned = RETURNS.filter((r) => r.bill === b.id).reduce((s, r) => {
+      const line = lineItems.find((l) => l.productId === r.product)!;
+      return s + Math.round(r.qty * line.rate);
+    }, 0);
+    const amount = (b.oneAmount ?? lineItems.reduce((s, l) => s + l.amount, 0)) - returned;
     const credit = vendor.defaultCreditDays ?? 15;
     const dueDate = b.due === null || credit === 0 ? undefined : day(b.d + credit);
     let paid = 0;
@@ -476,7 +568,7 @@ export function seedDemoData(): void {
       return { id: `${b.id}_p${k + 1}`, amount: amt, date, paymentMode: p.mode, referenceNumber: p.ref, recordedBy: OWNER_UID, recordedByName: OWNER_NAME, batchId: p.batch };
     });
     store.set('vendor_bills', b.id, {
-      vendorId: vendor.id, vendorName: vendor.name, description: b.desc, lineItems, amount,
+      vendorId: vendor.id, vendorName: vendor.name, description: b.desc, lineItems: lineItems.length ? lineItems : undefined, amount,
       date: at(b.d, 10), dueDate,
       status: paid <= 0 ? 'Unpaid' : paid >= amount ? 'Paid' : 'Partial',
       paidAmount: paid, payments, projectId: b.proj,
@@ -487,84 +579,193 @@ export function seedDemoData(): void {
   });
 
   // Attendance: three weeks, by site, at midnight -------------------------------------
-  // Each worker's week: which site he is at on each weekday (Mon..Sat).
-  const rota: Record<string, string[]> = {
-    [W.saravanan]: ['proj_site1', 'proj_site1', 'proj_site1', 'proj_site3', 'proj_site3', 'proj_site3'],
-    [W.raja]: ['proj_site2', 'proj_site2', 'proj_site2', 'proj_site2', 'proj_site4', 'proj_site4'],
-    [W.joseph]: ['proj_site2', 'proj_site2', 'proj_site2', 'proj_site1', 'proj_site1', 'proj_site1'],
-    [W.bala]: ['proj_site1', 'proj_site1', 'proj_site1', 'proj_site3', 'proj_site3', 'proj_site3'],
-    [W.arumugam]: ['proj_site2', 'proj_site2', 'proj_site2', 'proj_site2', 'proj_site2', 'proj_site2'],
-    [W.selvi]: ['proj_site1', 'proj_site1', 'proj_site1', 'proj_site1', 'proj_site1', 'proj_site1'],
-    [W.lakshmi]: ['proj_site2', 'proj_site2', 'proj_site2', 'proj_site2', 'proj_site4', 'proj_site4'],
+  // Saved the way the app saves a day: ONE record per man per day, id `<man>_<date>`
+  // (attendanceStore.saveRecord), so Undo and Remove work on a seeded day too.
+  // Each man's week, Monday to Saturday. An entry with `parts` is one day split
+  // between sites (UPGRADES 25) - the pay for the day is unchanged, each site carries
+  // its part. Saravanan's men come with him: Bala's and Selvi's days carry his id.
+  type Slot = string | { parts: [string, number][] };
+  const S1 = 'proj_site1', S2 = 'proj_site2', S3 = 'proj_site3', S4 = 'proj_site4';
+  const third = 1 / 3;
+  const rota: Record<string, Slot[]> = {
+    [W.saravanan]: [S1, S1, S1, S3, S3, S3],
+    [W.bala]: [S1, S1, S1, S3, S3, S3],
+    [W.selvi]: [S1, S1, S1, S1, S1, S1],
+    // Raja works at THREE sites in a week, Thursday half and half - so one Saturday
+    // payment to him divides between three sites (UPGRADES 26).
+    [W.raja]: [S1, S2, S2, { parts: [[S2, 0.5], [S4, 0.5]] }, S4, S4],
+    // Joseph bends steel for three slabs on Wednesdays - one day split three ways.
+    [W.joseph]: [S2, S2, { parts: [[S1, third], [S2, third], [S3, third]] }, S1, S1, S1],
+    [W.arumugam]: [S2, S2, S2, S2, S2, S2],
+    [W.lakshmi]: [S2, S2, S2, S2, S4, S4],
   };
+  const HEAD_OF: Record<string, string> = { [W.bala]: W.saravanan, [W.selvi]: W.saravanan };
+  // Saravanan's unnamed helpers - nobody writes their names, and they are not all
+  // worth the same: two at the residence (650 and 700), one at the godown.
+  const helpersAt = (site: string) => (site === S1 ? { count: 2, rate: 650, amounts: [650, 700] } : { count: 1, rate: 650, amounts: [650] });
+
   const today = day(0);
   const thisSunday = today - new Date(today).getDay() * DAY;
   const firstDay = thisSunday - 14 * DAY; // two full weeks before this one
-  const earned: Record<string, Record<number, number>> = {}; // worker -> weekStart -> rupees
-  Object.entries(rota).forEach(([wid, sites], w) => {
+  const earned: Record<string, Record<number, number>> = {}; // man -> weekStart -> rupees
+  const firstSite = (slot: Slot) => (typeof slot === 'string' ? slot : slot.parts[0][0]);
+  /** The n-th working day (Mon-Sat) before today, at midnight. */
+  const workdayBack = (n: number) => {
+    let t = today;
+    for (let k = 0; k < n; ) {
+      t = startOfDay(t - DAY + 2 * HOUR);
+      if (new Date(t).getDay() !== 0) k += 1;
+    }
+    return t;
+  };
+
+  Object.entries(rota).forEach(([wid, slots], w) => {
     const rate = workforce.find((x) => x.id === wid)!.dailyWage as number;
     for (let t = firstDay; t <= today; t += DAY) {
       const date = startOfDay(t + 2 * HOUR); // safe across a clock change
       const dow = new Date(date).getDay();
       if (dow === 0) continue; // Sunday off
-      const site = sites[dow - 1];
-      // Today is marked only at the first site - the rest is left to show live.
-      if (date === today && site !== 'proj_site1') continue;
+      const slot = slots[dow - 1];
+      const site = firstSite(slot);
+      // Today is marked only at the residence, and never split - the rest is left to mark live.
+      if (date === today && (site !== S1 || typeof slot !== 'string')) continue;
       const k = Math.round((date - firstDay) / DAY);
       const absent = (k * 7 + w * 3) % 23 === 0;
       const half = !absent && (k * 5 + w) % 17 === 5;
       const overtime = !absent && !half && (k + w * 2) % 11 === 3 ? 150 : 0;
       const wage = absent ? 0 : half ? rate / 2 : rate;
+      const helpers = wid === W.saravanan && !absent ? helpersAt(site) : undefined;
+      const helpersTotal = helpers ? helpers.amounts.reduce((s, a) => s + a, 0) : 0;
       const weekStart = date - dow * DAY;
       earned[wid] = earned[wid] ?? {};
-      earned[wid][weekStart] = (earned[wid][weekStart] ?? 0) + wage + overtime;
-      store.set('attendance', `att_${wid}_${k}`, {
-        projectId: site, date, workforceId: wid,
+      earned[wid][weekStart] = (earned[wid][weekStart] ?? 0) + wage + overtime + helpersTotal;
+      store.set('attendance', `${wid}_${date}`, {
+        projectId: site,
+        siteParts: typeof slot === 'string' ? undefined : slot.parts.map(([projectId, share]) => ({ projectId, share })),
+        date, workforceId: wid,
         status: absent ? 'Absent' : half ? 'Half-day' : 'Present',
         wagesEarned: wage, overtimeAmount: overtime || undefined,
+        headId: HEAD_OF[wid], unnamedHelpers: helpers,
         notes: overtime ? 'Stayed back for the slab pour' : half ? 'Left after lunch' : undefined,
         createdAt: date + 18 * HOUR, createdBy: OWNER_UID,
       });
     }
   });
 
-  // Wages paid: Saturday settle-ups for the last two weeks, a mid-week advance,
-  // and one worker not yet paid for last week - so "wages owed" has real lines.
+  // Contractors on a job price are marked too - present, with how many men he
+  // brought - but never get a wage: their money runs through the contract (UPGRADES 18).
+  const jobDays = (wid: string, site: string, count: number, men: number[], note: string) => {
+    for (let n = 1; n <= count; n += 1) {
+      const date = workdayBack(n);
+      store.set('attendance', `${wid}_${date}`, {
+        projectId: site, date, workforceId: wid, status: 'Present', paidByJob: true, menCount: men[(n - 1) % men.length],
+        notes: n === 1 ? note : undefined, createdAt: date + 18 * HOUR, createdBy: OWNER_UID,
+      });
+    }
+  };
+  jobDays(W.kumar, S3, 6, [2, 3, 2], 'Wiring the office block');
+  jobDays(W.stephen, S2, 3, [2], 'Sump connection');
+
+  // Days with NO site (UPGRADES 25): Hindi Babu's first three days were saved before
+  // every day-paid man needed a site; the "Days with no site" page puts them right,
+  // and offers the site of his nearest marked day. His fourth day has a site.
+  [13, 12, 11].forEach((n) => {
+    const date = workdayBack(n);
+    store.set('attendance', `${W.hindi}_${date}`, {
+      date, workforceId: W.hindi, status: 'Present', wagesEarned: 850,
+      notes: n === 13 ? 'First day - came with the steel gang' : undefined, createdAt: date + 18 * HOUR, createdBy: OWNER_UID,
+    });
+  });
+  store.set('attendance', `${W.hindi}_${workdayBack(10)}`, {
+    projectId: S2, date: workdayBack(10), workforceId: W.hindi, status: 'Present', wagesEarned: 850,
+    createdAt: workdayBack(10) + 18 * HOUR, createdBy: OWNER_UID,
+  });
+  // Monthly office staff may be marked with no site - this one is NOT on that list.
+  store.set('attendance', `${W.priya}_${workdayBack(1)}`, {
+    date: workdayBack(1), workforceId: W.priya, status: 'Present', createdAt: workdayBack(1) + 18 * HOUR, createdBy: OWNER_UID,
+  });
+
+  // To Pay Back: money workers spent out of their own pocket for the company -------
+  const week1 = firstDay; // two weeks ago
+  const week2 = firstDay + 7 * DAY; // last week
+  const sat = (weekStart: number) => weekStart + 6 * DAY + 17 * HOUR;
+  const payBack = (id: string, wid: string, projectId: string | null, date: number, amount: number, reason: string) => {
+    const proj = projectId ? projById(projectId) : null;
+    store.set('payBacks', id, {
+      workforceId: wid, workforceName: wfName(wid), projectId: projectId ?? undefined, projectName: proj?.title,
+      date, amount, reason, status: 'owed', createdAt: date + 2 * HOUR, createdBy: OWNER_UID, createdByName: OWNER_NAME,
+    });
+  };
+  // Last week - repaid in Saturday's team payment below.
+  payBack('pb_sar_1', W.saravanan, S1, week2 + 2 * DAY + 10 * HOUR, 300, 'Auto for the two helpers, up and down');
+  payBack('pb_sar_2', W.saravanan, S3, week2 + 4 * DAY + 10 * HOUR, 850, 'Diesel for the mixer, from his own money');
+  // Still owed.
+  payBack('pb_sar_3', W.saravanan, S1, at(-2, 12), 420, 'Tea and snacks - slab day');
+  payBack('pb_bala_1', W.bala, S1, at(-3, 12), 180, 'Binding wire 2 kg, urgent');
+  // Kannan's "team" has no days at all - only what he and his driver spent.
+  payBack('pb_kannan_1', W.kannan, S2, at(-6, 15), 2400, 'Diesel for the lorry - steel delivery');
+  payBack('pb_velu_1', W.velu, S2, at(-6, 16), 1500, 'Loading coolie at the steel yard');
+  payBack('pb_velu_2', W.velu, S3, at(-4, 16), 650, 'Toll and food - sand load');
+  // A company expense typed in as a pay-back: the owner can tick it and "Move to Payments".
+  payBack('pb_priya_1', W.priya, null, at(-5, 11), 1250, 'Printer ink and paper for the office');
+
+  // Wages paid -------------------------------------------------------------------------
+  // Written the way attendanceStore.payWages writes them: the payment AND its expense
+  // together, and NO site on either (UPGRADES 26) - which sites a payment paid is worked
+  // out from the days it paid, oldest first (lib/wageSplit.ts).
   let wageN = 0;
-  const payWage = (wid: string, amount: number, date: number, projectId: string, opts: { advance?: boolean; method?: string; notes?: string } = {}) => {
+  const payWage = (
+    wid: string, amount: number, date: number,
+    opts: { advance?: boolean; method?: string; notes?: string; team?: { wid: string; amount: number }[]; payBackIds?: string[]; payBackAmount?: number } = {},
+  ) => {
     const id = `wage_${(++wageN).toString().padStart(3, '0')}`;
     const name = wfName(wid);
     const expenseId = addExpense({
       category: opts.advance ? 'Labour Advance' : 'Labour/Contractor',
       description: opts.notes || (opts.advance ? `Advance to ${name}` : `Wages paid to ${name}`),
       amount, date, payeeType: 'workforce', payeeId: wid, payeeName: name,
-      paidBy: 'Company cash', paymentMethod: opts.method ?? 'Cash', wagePaymentId: id, projectId,
+      paidBy: 'Company cash', paymentMethod: opts.method ?? 'Cash', wagePaymentId: id,
     });
     store.set('wagePayments', id, {
-      workforceId: wid, workforceName: name, amount, date, projectId, paymentMethod: opts.method ?? 'Cash',
+      id, workforceId: wid, workforceName: name, amount, date, paymentMethod: opts.method ?? 'Cash',
       notes: opts.notes, isAdvance: opts.advance || undefined, expenseId,
+      teamAllocations: opts.team?.map((t) => ({ workforceId: t.wid, workforceName: wfName(t.wid), amount: t.amount })),
+      payBackIds: opts.payBackIds, payBackAmount: opts.payBackAmount,
       createdAt: date, createdBy: OWNER_UID, createdByName: OWNER_NAME,
     });
+    (opts.payBackIds || []).forEach((pb) => store.update('payBacks', pb, { status: 'paid', paidByPaymentId: id, paidOn: date, updatedAt: date, updatedBy: OWNER_UID }));
+    return id;
   };
-  const week1 = firstDay; // two weeks ago
-  const week2 = firstDay + 7 * DAY; // last week
-  const sat = (weekStart: number) => weekStart + 6 * DAY + 17 * HOUR;
-  Object.keys(rota).forEach((wid) => {
-    const site = rota[wid][0];
-    // Two weeks ago: paid in round hundreds; a little carries forward.
-    const e1 = earned[wid]?.[week1] ?? 0;
-    if (e1 > 0) payWage(wid, Math.floor(e1 / 500) * 500, sat(week1), site, { method: wid === W.saravanan ? 'UPI' : 'Cash' });
-    // Last week: Lakshmi not paid yet; Joseph took an advance on Wednesday.
-    const e2 = earned[wid]?.[week2] ?? 0;
-    if (wid === W.lakshmi || e2 <= 0) return;
-    if (wid === W.joseph) {
-      payWage(wid, 2000, week2 + 3 * DAY + 13 * HOUR, site, { advance: true, notes: 'Advance - family function' });
-      payWage(wid, Math.max(0, Math.floor((e2 - 2000) / 500) * 500), sat(week2), site);
-      return;
-    }
-    payWage(wid, Math.floor(e2 / 500) * 500, sat(week2), site, { method: wid === W.saravanan ? 'UPI' : 'Cash' });
+  const e = (wid: string, ws: number) => earned[wid]?.[ws] ?? 0;
+  const down = (n: number, step: number) => Math.floor(n / step) * step;
+  const teamPay = (ws: number, opts: { payBackIds?: string[]; payBackAmount?: number; method?: string } = {}) => {
+    const bala = down(e(W.bala, ws), 100);
+    const selvi = down(e(W.selvi, ws), 100);
+    const own = down(e(W.saravanan, ws), 500);
+    payWage(W.saravanan, own + bala + selvi + (opts.payBackAmount ?? 0), sat(ws), {
+      method: opts.method ?? 'UPI', notes: 'Saturday - Saravanan\'s team', team: [{ wid: W.bala, amount: bala }, { wid: W.selvi, amount: selvi }],
+      payBackIds: opts.payBackIds, payBackAmount: opts.payBackAmount,
+    });
+  };
+
+  // Two weeks ago: everyone settled in round hundreds; the team as ONE payment to its head.
+  [W.raja, W.joseph, W.arumugam, W.lakshmi].forEach((wid) => {
+    const a = down(e(wid, week1), 500);
+    if (a > 0) payWage(wid, a, sat(week1));
   });
-  payWage(W.saravanan, 1000, at(0, 9), 'proj_site1', { advance: true, notes: 'Advance - bike repair' });
+  teamPay(week1);
+  // Last week:
+  //  - Saravanan's team, with the two pay-backs he was owed (₹300 + ₹850);
+  //  - Raja ONE payment for days at three sites, ₹400 short (the newest day stays part-due);
+  //  - Joseph took an advance on Wednesday, the rest on Saturday;
+  //  - Arumugam paid; Lakshmi not paid yet.
+  teamPay(week2, { payBackIds: ['pb_sar_1', 'pb_sar_2'], payBackAmount: 1150 });
+  payWage(W.raja, down(e(W.raja, week2), 100) - 400, sat(week2), { notes: 'Saturday settle-up' });
+  payWage(W.joseph, 2000, week2 + 3 * DAY + 13 * HOUR, { advance: true, notes: 'Advance - family function' });
+  payWage(W.joseph, Math.max(0, down(e(W.joseph, week2) - 2000, 500)), sat(week2));
+  payWage(W.arumugam, down(e(W.arumugam, week2), 500), sat(week2));
+  // This week: an advance to Saravanan this morning.
+  payWage(W.saravanan, 1000, at(0, 9), { advance: true, notes: 'Advance - bike repair' });
 
   // Contractors: agreed scope, work logged, money paid (each payment also an Expense)
   const contracts: Rec[] = [
@@ -608,6 +809,56 @@ export function seedDemoData(): void {
         assignmentId: c.id, projectId: c.proj, workforceId: c.wf, amount: p.a, date, paymentMode: p.m,
         notes: k === 0 ? 'First part payment' : undefined, expenseId, createdAt: date, createdBy: OWNER_UID,
       });
+    });
+  });
+
+  // A LOOSE payment to someone who is owed (UPGRADES 16): ₹10,000 handed to Kumar at the
+  // residence, recorded as a plain expense instead of against his contract there. Its
+  // page offers "Count it against what is owed", which re-records it on the contract.
+  addExpense({
+    category: 'Labour/Contractor', description: 'Cash to Kumar - electrical', amount: 10000, date: at(-11, 16),
+    payeeType: 'workforce', payeeId: W.kumar, payeeName: wfName(W.kumar), paidBy: 'Company cash', paymentMethod: 'Cash', projectId: 'proj_site1',
+  });
+
+  // Materials at each site (UPGRADES 13): what was counted still lying there, what was
+  // moved between sites or to the company store, and what went back to the shop.
+  // "Used" is worked out from the counts - never typed.
+  const count = (id: string, projectId: string, productId: string, left: number, d: number, note?: string) => {
+    const p = products.find((x) => x.id === productId)!;
+    store.set('materialCounts', id, {
+      projectId, productId, productName: p.name, unit: p.unit, quantityLeft: left, date: day(d), note,
+      createdAt: at(d, 18), createdBy: OWNER_UID, createdByName: OWNER_NAME,
+    });
+  };
+  count('mc_s1_opc', S1, 'prod_opc', 22, -3, 'Counted at the store room');
+  count('mc_s1_ppc', S1, 'prod_ppc', 45, -3);
+  count('mc_s1_tmt12', S1, 'prod_tmt12', 0.3, -3, 'Short lengths only');
+  count('mc_s1_psand', S1, 'prod_psand', 1.5, -2);
+  count('mc_s2_opc', S2, 'prod_opc', 8, -4);
+  count('mc_s3_opc', S3, 'prod_opc', 35, -12);
+  count('mc_s5_vitrified', 'proj_site5', 'prod_vitrified', 120, -115, 'Left over at handover');
+  const move = (id: string, productId: string, fromSite: string, toSite: string, quantity: number, d: number, note: string) => {
+    const p = products.find((x) => x.id === productId)!;
+    // At the price paid on the bills it came from (the average rate), fixed on the record.
+    const lines = store.all('vendor_bills').filter((b) => b.projectId === fromSite).flatMap((b) => (b.lineItems || []) as Rec[]).filter((l) => l.productId === productId);
+    const qty = lines.reduce((s, l) => s + l.quantity, 0);
+    const rate = qty ? Math.round(lines.reduce((s, l) => s + l.amount, 0) / qty) : 0;
+    store.set('materialTransfers', id, {
+      productId, productName: p.name, unit: p.unit, fromSite, toSite, quantity, rate, amount: Math.round(quantity * rate), date: day(d), note,
+      createdAt: at(d, 17), createdBy: OWNER_UID, createdByName: OWNER_NAME,
+    });
+  };
+  move('mt_opc_s3_s2', 'prod_opc', S3, S2, 10, -10, 'Short of cement for the clinic slab');
+  move('mt_vit_s5_store', 'prod_vitrified', 'proj_site5', '__store__', 40, -100, 'Good tiles - kept for the next job');
+  RETURNS.forEach((r) => {
+    const bill = store.get('vendor_bills', r.bill)!;
+    const line = (bill.lineItems as Rec[]).find((l) => l.productId === r.product)!;
+    const p = products.find((x) => x.id === r.product)!;
+    const proj = projById(bill.projectId);
+    store.set('materialReturns', r.id, {
+      billId: r.bill, vendorId: bill.vendorId, vendorName: bill.vendorName, projectId: bill.projectId, projectName: proj.title,
+      date: at(r.d, 15), amount: Math.round(r.qty * line.rate), productId: r.product, productName: p.name, quantity: r.qty, unit: p.unit,
+      reason: r.reason, settlement: 'reduceBill', createdAt: at(r.d, 15), createdBy: OWNER_UID, createdByName: OWNER_NAME,
     });
   });
 

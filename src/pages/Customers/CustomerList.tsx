@@ -1,61 +1,35 @@
 import { useState, useEffect } from 'react';
+import { PageTitle, BarAction } from '../../ui';
 import { useCustomerStore } from '../../store/customerStore';
-import { Plus, Search, MapPin, Phone, Mail } from 'lucide-react';
+import { useAuthStore } from '../../store/authStore';
+import { Plus, Search, MapPin, Phone, Mail, Pencil } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { CustomerModal } from './CustomerModal';
+import { Customer } from '../../types';
 
 export function CustomerList() {
-  const { customers, loading, subscribe, createCustomer } = useCustomerStore();
+  const { customers, loading, subscribe } = useCustomerStore();
+  const { user } = useAuthStore();
+  const isAdmin = user?.role === 'owner' || user?.role === 'office_staff';
   const [searchTerm, setSearchTerm] = useState('');
-  const [showModal, setShowModal] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-
-  const [name, setName] = useState('');
-  const [phone, setPhone] = useState('');
-  const [email, setEmail] = useState('');
-  const [billingAddress, setBillingAddress] = useState('');
+  const [showCreate, setShowCreate] = useState(false);
+  const [editing, setEditing] = useState<Customer | null>(null);
 
   useEffect(() => {
     const unsub = subscribe();
     return () => unsub();
   }, [subscribe]);
 
-  const handleCreate = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsSubmitting(true);
-    try {
-      await createCustomer({
-        name,
-        phone,
-        email,
-        billingAddress
-      });
-      setShowModal(false);
-      setName(''); setPhone(''); setEmail(''); setBillingAddress('');
-    } catch (error: any) {
-      alert('Failed to create customer: ' + (error?.message || error));
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  const filteredCustomers = customers.filter(c => 
+  const filteredCustomers = customers.filter(c =>
     c.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    c.phone.includes(searchTerm)
+    (c.phone || '').includes(searchTerm)
   );
 
-  if (loading) return <div>Loading customers...</div>;
+  if (loading) return <div>Loading customers…</div>;
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center">
-        <h1 className="text-2xl font-semibold text-gray-900">Customers</h1>
-        <button 
-          onClick={() => setShowModal(true)}
-          className="bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700 flex items-center"
-        >
-          <Plus className="w-5 h-5 mr-2" /> New Customer
-        </button>
-      </div>
+      <PageTitle title="Customers" actions={<BarAction icon={Plus} label="New Customer" onClick={() => setShowCreate(true)} />} />
 
       <div className="bg-white rounded-lg shadow border border-gray-200">
         <div className="p-4 border-b border-gray-200">
@@ -63,15 +37,33 @@ export function CustomerList() {
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" />
             <input
               type="text"
-              placeholder="Search customers..."
+              placeholder="Search customers…"
               value={searchTerm}
               onChange={e => setSearchTerm(e.target.value)}
-              className="pl-10 pr-4 py-2 w-full border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500"
+              className="pl-10 pr-4 py-2 w-full border border-gray-300 rounded-md focus:ring-navy-500 focus:border-navy-500"
             />
           </div>
         </div>
-        
-        <div className="overflow-x-auto">
+
+        {/* PHONE: one card per customer; tap it to open his page. */}
+        <ul className="sm:hidden divide-y divide-gray-100" data-testid="customer-cards">
+          {filteredCustomers.map(customer => (
+            <li key={'c-' + customer.id} className="flex items-start gap-3 px-3.5 py-3">
+              <Link to={`/customers/${customer.id}`} className="min-w-0 flex-1">
+                <div className="font-semibold text-gray-900">{customer.name}</div>
+                <div className="text-sm text-gray-600 flex items-center gap-1.5 mt-0.5"><Phone className="w-3.5 h-3.5 shrink-0" /> {customer.phone}</div>
+                {customer.billingAddress && <div className="text-sm text-gray-500 truncate">{customer.billingAddress}</div>}
+              </Link>
+              {isAdmin && (
+                <button onClick={() => setEditing(customer)} className="shrink-0 p-2 text-gray-500 hover:text-navy-700" aria-label={'Edit ' + customer.name}>
+                  <Pencil className="w-4 h-4" />
+                </button>
+              )}
+            </li>
+          ))}
+          {filteredCustomers.length === 0 && <li className="p-8 text-center text-gray-500">No customers found.</li>}
+        </ul>
+        <div className="hidden sm:block overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="bg-gray-50 border-b border-gray-200 text-gray-600 text-sm">
@@ -92,8 +84,16 @@ export function CustomerList() {
                   <td className="p-4 text-gray-600 text-sm">
                     <div className="flex items-start"><MapPin className="w-4 h-4 mr-2 flex-shrink-0 text-gray-400" /> {customer.billingAddress}</div>
                   </td>
-                  <td className="p-4 text-right">
-                    <Link to={`/customers/${customer.id}`} className="text-blue-600 hover:text-blue-800 text-sm font-medium">View Profile</Link>
+                  <td className="p-4 text-right whitespace-nowrap">
+                    {isAdmin && (
+                      <button
+                        onClick={() => setEditing(customer)}
+                        className="text-gray-500 hover:text-navy-700 text-sm font-medium mr-4 inline-flex items-center gap-1"
+                      >
+                        <Pencil className="w-3.5 h-3.5" /> Edit
+                      </button>
+                    )}
+                    <Link to={`/customers/${customer.id}`} className="text-navy-600 hover:text-navy-800 text-sm font-medium">View Profile</Link>
                   </td>
                 </tr>
               ))}
@@ -107,38 +107,8 @@ export function CustomerList() {
         </div>
       </div>
 
-      {showModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-lg max-w-md w-full p-4 sm:p-6 max-h-[90vh] overflow-y-auto">
-            <h2 className="text-xl font-bold mb-4">Add New Customer</h2>
-            <form onSubmit={handleCreate} className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium">Name</label>
-                <input required type="text" value={name} onChange={e => setName(e.target.value)} className="mt-1 block w-full border border-gray-300 rounded p-2" />
-              </div>
-              <div>
-                <label className="block text-sm font-medium">Phone</label>
-                <input required type="text" value={phone} onChange={e => setPhone(e.target.value)} className="mt-1 block w-full border border-gray-300 rounded p-2" />
-              </div>
-              <div>
-                <label className="block text-sm font-medium">Email (optional)</label>
-                <input type="email" value={email} onChange={e => setEmail(e.target.value)} className="mt-1 block w-full border border-gray-300 rounded p-2" />
-              </div>
-              <div>
-                <label className="block text-sm font-medium">Billing Address</label>
-                <textarea required value={billingAddress} onChange={e => setBillingAddress(e.target.value)} className="mt-1 block w-full border border-gray-300 rounded p-2" rows={3}></textarea>
-              </div>
-              
-              <div className="flex justify-end space-x-3 mt-6">
-                <button type="button" onClick={() => setShowModal(false)} className="px-4 py-2 border rounded">Cancel</button>
-                <button type="submit" disabled={isSubmitting} className="px-4 py-2 bg-blue-600 text-white rounded disabled:opacity-50">
-                  {isSubmitting ? 'Saving...' : 'Create Customer'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+      {showCreate && <CustomerModal onClose={() => setShowCreate(false)} />}
+      {editing && <CustomerModal customerToEdit={editing} onClose={() => setEditing(null)} />}
     </div>
   );
 }

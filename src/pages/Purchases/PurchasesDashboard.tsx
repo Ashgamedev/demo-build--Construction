@@ -1,33 +1,46 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
+import { PageTitle, BarAction } from '../../ui';
 import { useBillStore } from '../../store/billStore';
+import { useProjectStore } from '../../store/projectStore';
+import { useSiteFilterStore, matchesSite } from '../../store/siteFilterStore';
+import { SiteFilter } from '../../components/SiteFilter';
 import { format } from 'date-fns';
-import { Loader2, Plus, ShoppingCart, IndianRupee, AlertCircle, Pencil, Trash2 } from 'lucide-react';
+import { Loader2, Plus, ShoppingCart, IndianRupee, AlertCircle, Pencil, Trash2 , Undo2} from 'lucide-react';
 import { PurchaseModal } from './PurchaseModal';
 import { PaymentModal } from './PaymentModal';
+import { ReturnModal } from './ReturnModal';
 import { VendorBill } from '../../types';
-import { Link } from 'react-router-dom';
 
 export function PurchasesDashboard() {
   const { bills, loading, subscribeBills, deleteBill } = useBillStore();
+  const { projects, subscribeProjects } = useProjectStore();
+  const { siteId } = useSiteFilterStore();
   const [addOpen, setAddOpen] = useState(false);
   const [editBill, setEditBill] = useState<VendorBill | null>(null);
   const [paymentBill, setPaymentBill] = useState<VendorBill | null>(null);
+  const [returnBill, setReturnBill] = useState<VendorBill | null>(null);
 
   useEffect(() => {
-    const unsub = subscribeBills();
-    return () => unsub();
-  }, [subscribeBills]);
+    const unsubs = [subscribeBills(), subscribeProjects()];
+    return () => unsubs.forEach(u => u());
+  }, [subscribeBills, subscribeProjects]);
+
+  const visibleBills = useMemo(
+    () => bills.filter(b => matchesSite(siteId, b.projectId)),
+    [bills, siteId]
+  );
+  const siteName = (projectId?: string) => projects.find(p => p.id === projectId)?.title;
 
   if (loading) {
     return (
       <div className="flex justify-center items-center h-64">
-        <Loader2 className="w-8 h-8 animate-spin text-blue-600" />
+        <Loader2 className="w-8 h-8 animate-spin text-navy-600" />
       </div>
     );
   }
 
-  const totalUnpaid = bills.reduce((acc, bill) => acc + (bill.amount - bill.paidAmount), 0);
-  const totalPaid = bills.reduce((acc, bill) => acc + bill.paidAmount, 0);
+  const totalUnpaid = visibleBills.reduce((acc, bill) => acc + (bill.amount - bill.paidAmount), 0);
+  const totalPaid = visibleBills.reduce((acc, bill) => acc + bill.paidAmount, 0);
 
   const handleDelete = async (bill: VendorBill) => {
     // Naming both the vendor and the amount, so a mistap on the wrong row is
@@ -51,20 +64,11 @@ export function PurchasesDashboard() {
 
   return (
     <div className="space-y-6">
-      {/* Header: stacks on phone so the button is full-width and thumb-friendly. */}
-      <div className="bg-white p-4 rounded-lg shadow-sm border border-gray-200 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h2 className="text-2xl font-bold text-gray-900">Purchases &amp; Payables</h2>
-          <p className="text-sm text-gray-500">Track future expenses and vendor bills</p>
-        </div>
-        <button
-          onClick={() => setAddOpen(true)}
-          className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors font-medium text-sm flex items-center justify-center gap-2 shrink-0"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Add Purchase / Bill</span>
-        </button>
-      </div>
+      {/* Title and Add in the top bar (Shree Radhe style, 26 Nov 2026). */}
+      <PageTitle title="Purchases & Payables" actions={<BarAction icon={Plus} label="Add Purchase / Bill" onClick={() => setAddOpen(true)} />} />
+      <p className="text-sm text-muted">Track future expenses and vendor bills</p>
+
+      <SiteFilter />
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-200 flex items-center space-x-4">
@@ -101,7 +105,7 @@ export function PurchasesDashboard() {
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-100">
-            {bills.map(bill => {
+            {visibleBills.map(bill => {
               const balance = bill.amount - bill.paidAmount;
               const isOverdue = bill.status !== 'Paid' && bill.dueDate && bill.dueDate < Date.now();
               return (
@@ -117,12 +121,13 @@ export function PurchasesDashboard() {
                   </td>
                   <td className="p-4">
                     <div className="flex items-center space-x-3">
-                      <div className="w-10 h-10 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center shrink-0">
+                      <div className="w-10 h-10 rounded-full bg-navy-100 text-navy-600 flex items-center justify-center shrink-0">
                         <ShoppingCart className="w-5 h-5" />
                       </div>
                       <div>
-                        <div className="font-semibold text-gray-900 text-base">{bill.vendorId ? <Link to={`/vendors/${bill.vendorId}`} className="hover:underline hover:text-blue-700" title="Open this shop's account">{bill.vendorName}</Link> : bill.vendorName}</div>
+                        <div className="font-semibold text-gray-900 text-base">{bill.vendorName}</div>
                         <div className="text-sm text-gray-500 line-clamp-1">{bill.description}</div>
+                        {siteName(bill.projectId) && <div className="text-xs text-gray-400 mt-0.5">{siteName(bill.projectId)}</div>}
                       </div>
                     </div>
                   </td>
@@ -145,10 +150,20 @@ export function PurchasesDashboard() {
                           Log Payment
                         </button>
                       )}
+                      {/* Was only on the phone card, so a return could not be recorded
+                          from a laptop (found 13 Nov 2026). */}
+                      <button
+                        onClick={() => setReturnBill(bill)}
+                        title="Material went back to the shop"
+                        aria-label="Return material to the shop"
+                        className="p-2 rounded-md text-gray-500 hover:text-navy-700 hover:bg-navy-50"
+                      >
+                        <Undo2 className="w-4 h-4" />
+                      </button>
                       <button
                         onClick={() => setEditBill(bill)}
                         title="Edit this bill"
-                        className="p-2 rounded-md text-gray-500 hover:text-blue-700 hover:bg-blue-50"
+                        className="p-2 rounded-md text-gray-500 hover:text-navy-700 hover:bg-navy-50"
                       >
                         <Pencil className="w-4 h-4" />
                       </button>
@@ -164,7 +179,7 @@ export function PurchasesDashboard() {
                 </tr>
               );
             })}
-            {bills.length === 0 && (
+            {visibleBills.length === 0 && (
               <tr>
                 <td colSpan={6} className="p-8 text-center text-gray-500">
                   No purchases logged yet.
@@ -180,15 +195,16 @@ export function PurchasesDashboard() {
                     or shrunken text no-one will read. Cards keep every field
                     visible in the order it's read. -------- */}
       <div className="sm:hidden space-y-3">
-        {bills.map(bill => {
+        {visibleBills.map(bill => {
           const balance = bill.amount - bill.paidAmount;
           const isOverdue = bill.status !== 'Paid' && bill.dueDate && bill.dueDate < Date.now();
           return (
             <div key={bill.id} className="bg-white rounded-lg shadow-sm border border-gray-200 p-4 space-y-3">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0 flex-1">
-                  <div className="font-semibold text-gray-900 truncate">{bill.vendorId ? <Link to={`/vendors/${bill.vendorId}`} className="hover:underline hover:text-blue-700" title="Open this shop's account">{bill.vendorName}</Link> : bill.vendorName}</div>
+                  <div className="font-semibold text-gray-900 truncate">{bill.vendorName}</div>
                   <div className="text-sm text-gray-500 line-clamp-2">{bill.description}</div>
+                  {siteName(bill.projectId) && <div className="text-xs text-gray-400 mt-0.5">{siteName(bill.projectId)}</div>}
                 </div>
                 <StatusPill status={bill.status} />
               </div>
@@ -233,6 +249,13 @@ export function PurchasesDashboard() {
                   </button>
                 )}
                 <button
+                  onClick={() => setReturnBill(bill)}
+                  title="Material went back to the shop"
+                  className="flex items-center gap-1 px-3 py-2 rounded-md border border-gray-300 text-gray-700 text-sm font-medium hover:bg-gray-50"
+                >
+                  <Undo2 className="w-4 h-4" /> Return
+                </button>
+                <button
                   onClick={() => setEditBill(bill)}
                   className="flex items-center gap-1 px-3 py-2 rounded-md border border-gray-300 text-gray-700 text-sm font-medium hover:bg-gray-50"
                 >
@@ -249,7 +272,7 @@ export function PurchasesDashboard() {
             </div>
           );
         })}
-        {bills.length === 0 && (
+        {visibleBills.length === 0 && (
           <div className="bg-white p-8 text-center text-gray-500 rounded-lg border border-gray-200">
             No purchases logged yet.
           </div>
@@ -262,6 +285,10 @@ export function PurchasesDashboard() {
 
       {editBill && (
         <PurchaseModal editBill={editBill} onClose={() => setEditBill(null)} />
+      )}
+
+      {returnBill && (
+        <ReturnModal bill={returnBill} onClose={() => setReturnBill(null)} />
       )}
 
       {paymentBill && (

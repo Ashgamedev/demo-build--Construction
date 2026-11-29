@@ -1,0 +1,3710 @@
+{
+ "testids": {
+  "offline-error": [
+   "src/pages/Login.tsx"
+  ]
+ },
+ "links": {
+  "/": [
+   "src/App.tsx",
+   "src/components/ErrorBoundary.tsx",
+   "src/pages/Login.tsx",
+   "src/pages/SupervisorView.tsx"
+  ],
+  "/login": [
+   "src/components/Layout.tsx",
+   "src/pages/SupervisorView.tsx"
+  ],
+  "/supervisor": [
+   "src/components/Layout.tsx"
+  ],
+  "/agreements/": [
+   "src/pages/Agreements/Builder.tsx",
+   "src/pages/Agreements/index.tsx",
+   "src/pages/Customers/CustomerDetails.tsx"
+  ],
+  "/agreements": [
+   "src/pages/Agreements/Builder.tsx"
+  ],
+  "/quotations": [
+   "src/pages/Agreements/index.tsx"
+  ],
+  "/attendance/wages": [
+   "src/pages/Attendance/AttendanceDashboard.tsx",
+   "src/pages/Settlements/index.tsx"
+  ],
+  "/projects/": [
+   "src/pages/Attendance/AttendanceDashboard.tsx",
+   "src/pages/CaseStudies/index.tsx",
+   "src/pages/Finance/Breakdown.tsx",
+   "src/pages/Finance/PaymentDetails.tsx",
+   "src/pages/Projects/ContractorDashboard.tsx",
+   "src/pages/Projects/ProjectContractorsTab.tsx",
+   "src/pages/Projects/ProjectList.tsx",
+   "src/pages/Quotations/QuotationTree.tsx",
+   "src/pages/Workforce/WorkforceDetail.tsx"
+  ],
+  "/workforce/": [
+   "src/pages/Attendance/WageCalculator.tsx",
+   "src/pages/Settlements/index.tsx",
+   "src/pages/Settlements/SettlementList.tsx",
+   "src/pages/Workforce/WorkforceList.tsx"
+  ],
+  "/attendance": [
+   "src/pages/Attendance/WageCalculator.tsx"
+  ],
+  "/quotations/": [
+   "src/pages/Customers/CustomerDetails.tsx",
+   "src/pages/Quotations/Builder.tsx",
+   "src/pages/Quotations/QuotationTree.tsx"
+  ],
+  "/finance/payments/": [
+   "src/pages/Customers/CustomerDetails.tsx",
+   "src/pages/Finance/Breakdown.tsx",
+   "src/pages/Finance/FinanceDashboard.tsx",
+   "src/pages/Finance/PaymentsList.tsx"
+  ],
+  "/finance/payments": [
+   "src/pages/Customers/CustomerDetails.tsx",
+   "src/pages/Finance/FinanceDashboard.tsx"
+  ],
+  "/customers": [
+   "src/pages/Customers/CustomerDetails.tsx"
+  ],
+  "/customers/": [
+   "src/pages/Customers/CustomerList.tsx",
+   "src/pages/Quotations/QuotationTree.tsx"
+  ],
+  "/finance": [
+   "src/pages/Dashboard.tsx",
+   "src/pages/Finance/Breakdown.tsx",
+   "src/pages/Finance/ExpensesList.tsx",
+   "src/pages/Finance/PaymentsList.tsx"
+  ],
+  "/projects": [
+   "src/pages/Dashboard.tsx",
+   "src/pages/Projects/ProjectDetails.tsx"
+  ],
+  "/leads": [
+   "src/pages/Dashboard.tsx"
+  ],
+  "/quotations/new": [
+   "src/pages/Dashboard.tsx",
+   "src/pages/Quotations/QuotationTree.tsx"
+  ],
+  "/finance/breakdown/collected": [
+   "src/pages/Finance/Breakdown.tsx",
+   "src/pages/Finance/FinanceDashboard.tsx"
+  ],
+  "/finance/breakdown/expenses": [
+   "src/pages/Finance/Breakdown.tsx",
+   "src/pages/Finance/FinanceDashboard.tsx"
+  ],
+  "/finance/breakdown/pending": [
+   "src/pages/Finance/Breakdown.tsx",
+   "src/pages/Finance/FinanceDashboard.tsx"
+  ],
+  "/finance/expenses": [
+   "src/pages/Finance/Breakdown.tsx",
+   "src/pages/Finance/FinanceDashboard.tsx"
+  ],
+  "/finance/breakdown/contracted": [
+   "src/pages/Finance/FinanceDashboard.tsx"
+  ],
+  "/finance/breakdown/cash": [
+   "src/pages/Finance/FinanceDashboard.tsx"
+  ],
+  "/vendors/": [
+   "src/pages/Projects/SiteShopSpend.tsx",
+   "src/pages/Purchases/PurchasesDashboard.tsx",
+   "src/pages/Vendors/VendorList.tsx"
+  ],
+  "/agreements/new": [
+   "src/pages/Quotations/QuotationTree.tsx"
+  ],
+  "/reports": [
+   "src/pages/Reports/index.tsx"
+  ],
+  "/reports/progress": [
+   "src/pages/Reports/index.tsx"
+  ],
+  "/reports/labour": [
+   "src/pages/Reports/index.tsx"
+  ],
+  "/reports/saved": [
+   "src/pages/Reports/index.tsx"
+  ],
+  "/settlements/people": [
+   "src/pages/Settlements/index.tsx"
+  ],
+  "/vendors": [
+   "src/pages/Settlements/index.tsx",
+   "src/pages/Vendors/VendorDetail.tsx"
+  ],
+  "/settlements/vendors": [
+   "src/pages/Settlements/index.tsx"
+  ],
+  "/settlements/contractors": [
+   "src/pages/Settlements/index.tsx"
+  ],
+  "/settlements": [
+   "src/pages/Settlements/SettlementList.tsx"
+  ],
+  "/workforce": [
+   "src/pages/Workforce/WorkforceDetail.tsx"
+  ]
+ },
+ "texts": {
+  "this.setState(": [
+   "src/components/ErrorBoundary.tsx"
+  ],
+  "Try again": [
+   "src/components/ErrorBoundary.tsx",
+   "src/pages/Login.tsx"
+  ],
+  "Back to dashboard": [
+   "src/components/ErrorBoundary.tsx"
+  ],
+  "Size each column from what is written in it": [
+   "src/components/FreeformTableEditor.tsx"
+  ],
+  "Forget my widths and let the table size itself again": [
+   "src/components/FreeformTableEditor.tsx"
+  ],
+  "Move this column left": [
+   "src/components/FreeformTableEditor.tsx"
+  ],
+  "Move this column right": [
+   "src/components/FreeformTableEditor.tsx"
+  ],
+  "Column name": [
+   "src/components/FreeformTableEditor.tsx"
+  ],
+  "auto": [
+   "src/components/FreeformTableEditor.tsx"
+  ],
+  "How much of the width this column takes. Empty = automatic.": [
+   "src/components/FreeformTableEditor.tsx"
+  ],
+  "The share it actually gets": [
+   "src/components/FreeformTableEditor.tsx"
+  ],
+  "Line the text up left or right": [
+   "src/components/FreeformTableEditor.tsx"
+  ],
+  "Add a new column to the LEFT of this one": [
+   "src/components/FreeformTableEditor.tsx"
+  ],
+  "Add a new column to the RIGHT of this one": [
+   "src/components/FreeformTableEditor.tsx"
+  ],
+  "Remove this column": [
+   "src/components/FreeformTableEditor.tsx"
+  ],
+  "Remove this row": [
+   "src/components/FreeformTableEditor.tsx"
+  ],
+  "onColumnsChange(columns.map((": [
+   "src/components/FreeformTableEditor.tsx"
+  ],
+  "Columns": [
+   "src/components/FreeformTableEditor.tsx"
+  ],
+  "Auto-fit widths": [
+   "src/components/FreeformTableEditor.tsx"
+  ],
+  "Reset": [
+   "src/components/FreeformTableEditor.tsx"
+  ],
+  "Add column": [
+   "src/components/FreeformTableEditor.tsx"
+  ],
+  "No columns yet — add one to start the table.": [
+   "src/components/FreeformTableEditor.tsx"
+  ],
+  "patchColumn(col.id,": [
+   "src/components/FreeformTableEditor.tsx"
+  ],
+  "onRowsChange([...rows,": [
+   "src/components/FreeformTableEditor.tsx"
+  ],
+  "+ Add row": [
+   "src/components/FreeformTableEditor.tsx"
+  ],
+  "Logout": [
+   "src/components/Header.tsx"
+  ],
+  "THIRAN BUILDERS": [
+   "src/components/Header.tsx",
+   "src/components/Sidebar.tsx"
+  ],
+  "Notifications": [
+   "src/components/Header.tsx"
+  ],
+  "Mark all read": [
+   "src/components/Header.tsx"
+  ],
+  "No notifications": [
+   "src/components/Header.tsx"
+  ],
+  "More information": [
+   "src/components/HelpTooltip.tsx"
+  ],
+  "Close tooltip": [
+   "src/components/HelpTooltip.tsx"
+  ],
+  "Help / Info": [
+   "src/components/HelpTooltip.tsx"
+  ],
+  "CONSTRUCTION AGREEMENT": [
+   "src/components/pdf/AgreementPDF.tsx"
+  ],
+  "Agreement No:": [
+   "src/components/pdf/AgreementPDF.tsx"
+  ],
+  "Date:": [
+   "src/components/pdf/AgreementPDF.tsx",
+   "src/components/pdf/ReceiptPDF.tsx",
+   "src/components/pdf/TypeALabour.tsx",
+   "src/components/pdf/TypeBFullSpec.tsx",
+   "src/components/pdf/TypeCMeasurement.tsx"
+  ],
+  "Client:": [
+   "src/components/pdf/AgreementPDF.tsx",
+   "src/components/pdf/TypeBFullSpec.tsx"
+  ],
+  "Site:": [
+   "src/components/pdf/AgreementPDF.tsx",
+   "src/components/pdf/TypeBFullSpec.tsx"
+  ],
+  "Subject:": [
+   "src/components/pdf/AgreementPDF.tsx",
+   "src/components/pdf/TypeBFullSpec.tsx"
+  ],
+  "Scope of Work": [
+   "src/components/pdf/AgreementPDF.tsx",
+   "src/pages/Quotations/Builder.tsx"
+  ],
+  "Commercials": [
+   "src/components/pdf/AgreementPDF.tsx"
+  ],
+  "Total Agreed Value: Rs.": [
+   "src/components/pdf/AgreementPDF.tsx"
+  ],
+  "Payment Schedule": [
+   "src/components/pdf/AgreementPDF.tsx",
+   "src/pages/Agreements/Builder.tsx"
+  ],
+  "Sl No.": [
+   "src/components/pdf/AgreementPDF.tsx",
+   "src/components/pdf/TypeBFullSpec.tsx",
+   "src/components/pdf/TypeCMeasurement.tsx",
+   "src/components/pdf/TypeDFreeform.tsx"
+  ],
+  "Milestone / Description": [
+   "src/components/pdf/AgreementPDF.tsx"
+  ],
+  "Amount (Rs)": [
+   "src/components/pdf/AgreementPDF.tsx"
+  ],
+  "Total": [
+   "src/components/pdf/AgreementPDF.tsx",
+   "src/components/pdf/TypeDFreeform.tsx",
+   "src/pages/Agreements/Builder.tsx",
+   "src/pages/Finance/Breakdown.tsx",
+   "src/pages/Quotations/Builder.tsx"
+  ],
+  "Terms & Conditions": [
+   "src/components/pdf/AgreementPDF.tsx",
+   "src/pages/Agreements/Builder.tsx"
+  ],
+  "Accepted By (Client)": [
+   "src/components/pdf/AgreementPDF.tsx",
+   "src/components/pdf/TypeALabour.tsx",
+   "src/components/pdf/TypeBFullSpec.tsx",
+   "src/components/pdf/TypeCMeasurement.tsx"
+  ],
+  "For": [
+   "src/components/pdf/AgreementPDF.tsx",
+   "src/components/pdf/ReceiptPDF.tsx",
+   "src/components/pdf/TypeALabour.tsx",
+   "src/components/pdf/TypeBFullSpec.tsx",
+   "src/components/pdf/TypeCMeasurement.tsx",
+   "src/pages/Settlements/index.tsx",
+   "src/pages/Settlements/SettlementList.tsx"
+  ],
+  "Authorized Signatory": [
+   "src/components/pdf/AgreementPDF.tsx",
+   "src/components/pdf/ReceiptPDF.tsx",
+   "src/components/pdf/TypeALabour.tsx",
+   "src/components/pdf/TypeBFullSpec.tsx",
+   "src/components/pdf/TypeCMeasurement.tsx"
+  ],
+  "Proprietor:": [
+   "src/components/pdf/Letterhead.tsx"
+  ],
+  "Mobile:": [
+   "src/components/pdf/Letterhead.tsx"
+  ],
+  "Building the preview…": [
+   "src/components/pdf/LivePdfPreview.tsx"
+  ],
+  "The preview could not be built": [
+   "src/components/pdf/LivePdfPreview.tsx"
+  ],
+  "Your work is not lost — keep editing, or save and reopen.": [
+   "src/components/pdf/LivePdfPreview.tsx"
+  ],
+  "Updating…": [
+   "src/components/pdf/LivePdfPreview.tsx"
+  ],
+  "Receipt No:": [
+   "src/components/pdf/ReceiptPDF.tsx"
+  ],
+  "Payment Receipt": [
+   "src/components/pdf/ReceiptPDF.tsx"
+  ],
+  "Received with thanks from": [
+   "src/components/pdf/ReceiptPDF.tsx"
+  ],
+  "Rs.": [
+   "src/components/pdf/ReceiptPDF.tsx",
+   "src/components/pdf/TypeCMeasurement.tsx"
+  ],
+  "Towards project:": [
+   "src/components/pdf/ReceiptPDF.tsx"
+  ],
+  "Payment Mode:": [
+   "src/components/pdf/ReceiptPDF.tsx"
+  ],
+  "Breakdown": [
+   "src/components/pdf/ReceiptPDF.tsx"
+  ],
+  "Purpose": [
+   "src/components/pdf/ReceiptPDF.tsx",
+   "src/pages/Finance/AddPaymentModal.tsx",
+   "src/pages/Finance/PaymentDetails.tsx"
+  ],
+  "Details": [
+   "src/components/pdf/ReceiptPDF.tsx",
+   "src/pages/Agreements/Builder.tsx",
+   "src/pages/Finance/PaymentDetails.tsx"
+  ],
+  "Amount": [
+   "src/components/pdf/ReceiptPDF.tsx",
+   "src/components/pdf/TypeCMeasurement.tsx",
+   "src/components/pdf/TypeDFreeform.tsx",
+   "src/pages/Agreements/Builder.tsx",
+   "src/pages/Attendance/PersonBreakdown.tsx",
+   "src/pages/Attendance/WageCalculator.tsx",
+   "src/pages/Finance/Breakdown.tsx",
+   "src/pages/Finance/ExpensesList.tsx",
+   "src/pages/Finance/FinanceDashboard.tsx",
+   "src/pages/Finance/PaymentDetails.tsx",
+   "src/pages/Finance/PaymentsList.tsx",
+   "src/pages/Projects/ProjectDetails.tsx",
+   "src/pages/Quotations/Builder.tsx",
+   "src/pages/Reports/LabourWeek.tsx",
+   "src/pages/Workforce/SupervisorAccessPanel.tsx",
+   "src/pages/Workforce/WorkforceDetail.tsx"
+  ],
+  "Total received": [
+   "src/components/pdf/ReceiptPDF.tsx"
+  ],
+  "Remaining Balance:": [
+   "src/components/pdf/ReceiptPDF.tsx"
+  ],
+  "THIRAN BUILDERS & DEVELOPERS": [
+   "src/components/pdf/ReportPDF.tsx"
+  ],
+  "Official Report Document": [
+   "src/components/pdf/ReportPDF.tsx"
+  ],
+  "Generated:": [
+   "src/components/pdf/ReportPDF.tsx"
+  ],
+  "Range:": [
+   "src/components/pdf/ReportPDF.tsx"
+  ],
+  "Total Inflow": [
+   "src/components/pdf/ReportPDF.tsx",
+   "src/pages/Reports/FinanceReport.tsx"
+  ],
+  "Total Outflow": [
+   "src/components/pdf/ReportPDF.tsx",
+   "src/pages/Reports/FinanceReport.tsx"
+  ],
+  "Net Position": [
+   "src/components/pdf/ReportPDF.tsx",
+   "src/pages/Reports/FinanceReport.tsx"
+  ],
+  "Expenses Breakdown": [
+   "src/components/pdf/ReportPDF.tsx"
+  ],
+  "Category": [
+   "src/components/pdf/ReportPDF.tsx",
+   "src/components/PublishToWebsiteModal.tsx",
+   "src/pages/Finance/Breakdown.tsx",
+   "src/pages/Finance/ExpenseModal.tsx",
+   "src/pages/Finance/ExpensesList.tsx",
+   "src/pages/Finance/FinanceDashboard.tsx",
+   "src/pages/Projects/PlansIdeasTab.tsx",
+   "src/pages/Reports/LabourWeek.tsx"
+  ],
+  "Amount (₹)": [
+   "src/components/pdf/ReportPDF.tsx",
+   "src/pages/Attendance/AttendanceDashboard.tsx",
+   "src/pages/Finance/ExpenseModal.tsx",
+   "src/pages/Projects/ContractorDashboard.tsx",
+   "src/pages/SupervisorView.tsx",
+   "src/pages/Workforce/SupervisorAccessPanel.tsx"
+  ],
+  "% of Total": [
+   "src/components/pdf/ReportPDF.tsx"
+  ],
+  "Active Projects Status": [
+   "src/components/pdf/ReportPDF.tsx"
+  ],
+  "Current Stage:": [
+   "src/components/pdf/ReportPDF.tsx"
+  ],
+  "No active projects to report.": [
+   "src/components/pdf/ReportPDF.tsx"
+  ],
+  "This is a system-generated report.": [
+   "src/components/pdf/ReportPDF.tsx"
+  ],
+  "Generated by:": [
+   "src/components/pdf/ReportPDF.tsx"
+  ],
+  "Location of the Project:": [
+   "src/components/pdf/TypeALabour.tsx"
+  ],
+  "Name Of the Client:": [
+   "src/components/pdf/TypeALabour.tsx"
+  ],
+  "Statement of Specification": [
+   "src/components/pdf/TypeALabour.tsx"
+  ],
+  "Labour Cost:": [
+   "src/components/pdf/TypeALabour.tsx"
+  ],
+  "Notes: Additional works": [
+   "src/components/pdf/TypeALabour.tsx"
+  ],
+  "STATEMENT OF SPECIFICATIONS": [
+   "src/components/pdf/TypeBFullSpec.tsx"
+  ],
+  "(The specifications are in feet and inches)": [
+   "src/components/pdf/TypeBFullSpec.tsx"
+  ],
+  "Quotation No:": [
+   "src/components/pdf/TypeBFullSpec.tsx"
+  ],
+  "Contractor:": [
+   "src/components/pdf/TypeBFullSpec.tsx"
+  ],
+  "Name of Works": [
+   "src/components/pdf/TypeBFullSpec.tsx"
+  ],
+  "Specification": [
+   "src/components/pdf/TypeBFullSpec.tsx"
+  ],
+  "Mix": [
+   "src/components/pdf/TypeBFullSpec.tsx"
+  ],
+  "Brands": [
+   "src/components/pdf/TypeBFullSpec.tsx"
+  ],
+  "Agreed Rate: Rs.": [
+   "src/components/pdf/TypeBFullSpec.tsx"
+  ],
+  "Notes / Exclusions:": [
+   "src/components/pdf/TypeBFullSpec.tsx",
+   "src/components/pdf/TypeCMeasurement.tsx"
+  ],
+  "To,": [
+   "src/components/pdf/TypeCMeasurement.tsx"
+  ],
+  "Place:": [
+   "src/components/pdf/TypeCMeasurement.tsx"
+  ],
+  "Bill Details / Measurement": [
+   "src/components/pdf/TypeCMeasurement.tsx"
+  ],
+  "Description": [
+   "src/components/pdf/TypeCMeasurement.tsx",
+   "src/pages/Agreements/Builder.tsx",
+   "src/pages/Finance/AddPaymentModal.tsx",
+   "src/pages/Finance/Breakdown.tsx",
+   "src/pages/Finance/ExpenseModal.tsx",
+   "src/pages/Finance/ExpensesList.tsx",
+   "src/pages/Finance/FinanceDashboard.tsx",
+   "src/pages/Quotations/Builder.tsx",
+   "src/pages/Workforce/WorkforceDetail.tsx"
+  ],
+  "Dimensions (L x W x D) x Nos": [
+   "src/components/pdf/TypeCMeasurement.tsx"
+  ],
+  "Total Qty": [
+   "src/components/pdf/TypeCMeasurement.tsx"
+  ],
+  "Rate": [
+   "src/components/pdf/TypeCMeasurement.tsx",
+   "src/pages/Purchases/PurchaseModal.tsx"
+  ],
+  "Rate: Rs.": [
+   "src/components/pdf/TypeCMeasurement.tsx"
+  ],
+  "Total for": [
+   "src/components/pdf/TypeCMeasurement.tsx"
+  ],
+  "GRAND TOTAL:": [
+   "src/components/pdf/TypeCMeasurement.tsx"
+  ],
+  "Client Name :": [
+   "src/components/pdf/TypeDFreeform.tsx"
+  ],
+  "Place :": [
+   "src/components/pdf/TypeDFreeform.tsx"
+  ],
+  "Date :": [
+   "src/components/pdf/TypeDFreeform.tsx"
+  ],
+  "PAYMENT SCHEDULE": [
+   "src/components/pdf/TypeDFreeform.tsx"
+  ],
+  "Description of Work": [
+   "src/components/pdf/TypeDFreeform.tsx",
+   "src/pages/Agreements/Builder.tsx",
+   "src/pages/Quotations/Builder.tsx"
+  ],
+  "Percentage": [
+   "src/components/pdf/TypeDFreeform.tsx"
+  ],
+  "Thanks and Regards,": [
+   "src/components/pdf/TypeDFreeform.tsx"
+  ],
+  "Write a compelling case study description for prospective clients...": [
+   "src/components/PublishToWebsiteModal.tsx"
+  ],
+  "e.g. 14 Months": [
+   "src/components/PublishToWebsiteModal.tsx"
+  ],
+  "e.g. 4500 Sq.Ft": [
+   "src/components/PublishToWebsiteModal.tsx"
+  ],
+  "e.g. Noida, UP": [
+   "src/components/PublishToWebsiteModal.tsx"
+  ],
+  "e.g. Private / Corporate": [
+   "src/components/PublishToWebsiteModal.tsx"
+  ],
+  "Publish to Website": [
+   "src/components/PublishToWebsiteModal.tsx"
+  ],
+  "Create a public case study for your portfolio": [
+   "src/components/PublishToWebsiteModal.tsx"
+  ],
+  "Currently Published": [
+   "src/components/PublishToWebsiteModal.tsx"
+  ],
+  "This project is live on the website.": [
+   "src/components/PublishToWebsiteModal.tsx"
+  ],
+  "Share on WhatsApp": [
+   "src/components/PublishToWebsiteModal.tsx"
+  ],
+  "Preview": [
+   "src/components/PublishToWebsiteModal.tsx"
+  ],
+  "Unpublish": [
+   "src/components/PublishToWebsiteModal.tsx"
+  ],
+  "Public Title": [
+   "src/components/PublishToWebsiteModal.tsx"
+  ],
+  "Residential": [
+   "src/components/PublishToWebsiteModal.tsx",
+   "src/pages/Projects/ProjectModal.tsx"
+  ],
+  "Commercial": [
+   "src/components/PublishToWebsiteModal.tsx",
+   "src/pages/Projects/ProjectModal.tsx"
+  ],
+  "Interior": [
+   "src/components/PublishToWebsiteModal.tsx"
+  ],
+  "Exterior": [
+   "src/components/PublishToWebsiteModal.tsx"
+  ],
+  "Custom": [
+   "src/components/PublishToWebsiteModal.tsx"
+  ],
+  "Project Story / Description": [
+   "src/components/PublishToWebsiteModal.tsx"
+  ],
+  "Key Highlights": [
+   "src/components/PublishToWebsiteModal.tsx"
+  ],
+  "Duration": [
+   "src/components/PublishToWebsiteModal.tsx"
+  ],
+  "Total Area": [
+   "src/components/PublishToWebsiteModal.tsx"
+  ],
+  "Location": [
+   "src/components/PublishToWebsiteModal.tsx"
+  ],
+  "Client Type": [
+   "src/components/PublishToWebsiteModal.tsx"
+  ],
+  "Media & Gallery": [
+   "src/components/PublishToWebsiteModal.tsx"
+  ],
+  "Could not load this project's images:": [
+   "src/components/PublishToWebsiteModal.tsx"
+  ],
+  "No images found for this project. Please upload photos to the project first.": [
+   "src/components/PublishToWebsiteModal.tsx"
+  ],
+  "Select Featured Image (Thumbnail)": [
+   "src/components/PublishToWebsiteModal.tsx"
+  ],
+  "Select Gallery Images (Multiple)": [
+   "src/components/PublishToWebsiteModal.tsx"
+  ],
+  "Cancel": [
+   "src/components/PublishToWebsiteModal.tsx",
+   "src/pages/Attendance/AttendanceDashboard.tsx",
+   "src/pages/Attendance/WageCalculator.tsx",
+   "src/pages/Customers/CustomerList.tsx",
+   "src/pages/Finance/AddPaymentModal.tsx",
+   "src/pages/Finance/ExpenseModal.tsx",
+   "src/pages/Finance/ExpensesList.tsx",
+   "src/pages/Leads/index.tsx",
+   "src/pages/Projects/ContractorDashboard.tsx",
+   "src/pages/Projects/PlansIdeasTab.tsx",
+   "src/pages/Projects/ProjectContractorsTab.tsx",
+   "src/pages/Projects/ProjectModal.tsx",
+   "src/pages/Projects/ProjectStagesTab.tsx",
+   "src/pages/Projects/schedule/ActivityEditor.tsx",
+   "src/pages/Purchases/PaymentModal.tsx",
+   "src/pages/Purchases/PayShopModal.tsx",
+   "src/pages/Purchases/PurchaseModal.tsx",
+   "src/pages/Vendors/VendorModal.tsx",
+   "src/pages/Workforce/SupervisorAccessPanel.tsx",
+   "src/pages/Workforce/WorkforceModal.tsx"
+  ],
+  "Send on WhatsApp": [
+   "src/components/SharePdfButton.tsx"
+  ],
+  "Enter final negotiated contract value": [
+   "src/pages/Agreements/Builder.tsx"
+  ],
+  "Move up": [
+   "src/pages/Agreements/Builder.tsx"
+  ],
+  "Stage description (e.g. Advance, Foundation)": [
+   "src/pages/Agreements/Builder.tsx"
+  ],
+  "Remove": [
+   "src/pages/Agreements/Builder.tsx"
+  ],
+  "e.g. Construction of residential building": [
+   "src/pages/Agreements/Builder.tsx"
+  ],
+  "e.g. Statement of Specification": [
+   "src/pages/Agreements/Builder.tsx",
+   "src/pages/Quotations/Builder.tsx"
+  ],
+  "e.g. Quotation Value : 550/- x 3,783.625 sft = 20,95,500": [
+   "src/pages/Agreements/Builder.tsx",
+   "src/pages/Quotations/Builder.tsx"
+  ],
+  "Any conditions to print under the schedule...": [
+   "src/pages/Agreements/Builder.tsx"
+  ],
+  "Agreement": [
+   "src/pages/Agreements/Builder.tsx"
+  ],
+  "Agreement Setup": [
+   "src/pages/Agreements/Builder.tsx"
+  ],
+  "Step 1: Confirm Contract Value": [
+   "src/pages/Agreements/Builder.tsx"
+  ],
+  "Quotation": [
+   "src/pages/Agreements/Builder.tsx",
+   "src/pages/Quotations/Builder.tsx"
+  ],
+  "Client": [
+   "src/pages/Agreements/Builder.tsx",
+   "src/pages/Customers/CustomerDetails.tsx",
+   "src/pages/Quotations/Builder.tsx",
+   "src/pages/Quotations/QuotationTree.tsx"
+  ],
+  "Site": [
+   "src/pages/Agreements/Builder.tsx",
+   "src/pages/Attendance/PersonBreakdown.tsx",
+   "src/pages/Vendors/VendorDetail.tsx"
+  ],
+  "Quotation Value": [
+   "src/pages/Agreements/Builder.tsx"
+  ],
+  "Rates Based (No fixed total)": [
+   "src/pages/Agreements/Builder.tsx"
+  ],
+  "Final Contract Value (₹)": [
+   "src/pages/Agreements/Builder.tsx"
+  ],
+  "💡 Since this is a Labour Quotation based on rates, please calculate the total amount based on the total built-up area and enter it here.": [
+   "src/pages/Agreements/Builder.tsx"
+  ],
+  "Next →": [
+   "src/pages/Agreements/Builder.tsx"
+  ],
+  "Step 2: Payment Schedule": [
+   "src/pages/Agreements/Builder.tsx"
+  ],
+  "Contract:": [
+   "src/pages/Agreements/Builder.tsx"
+  ],
+  "Add Stage": [
+   "src/pages/Agreements/Builder.tsx"
+  ],
+  "Contract Value": [
+   "src/pages/Agreements/Builder.tsx",
+   "src/pages/Projects/ProjectDetails.tsx"
+  ],
+  "Scheduled Total": [
+   "src/pages/Agreements/Builder.tsx"
+  ],
+  "Total %": [
+   "src/pages/Agreements/Builder.tsx"
+  ],
+  "Difference": [
+   "src/pages/Agreements/Builder.tsx",
+   "src/pages/Vendors/VendorDetail.tsx"
+  ],
+  "Add payment milestones above.": [
+   "src/pages/Agreements/Builder.tsx"
+  ],
+  ") : scheduleValidation.isValid ? (": [
+   "src/pages/Agreements/Builder.tsx"
+  ],
+  "VALID": [
+   "src/pages/Agreements/Builder.tsx"
+  ],
+  "← Back": [
+   "src/pages/Agreements/Builder.tsx"
+  ],
+  "Step 3: Review & Generate": [
+   "src/pages/Agreements/Builder.tsx"
+  ],
+  "Confirmed Contract Value": [
+   "src/pages/Agreements/Builder.tsx"
+  ],
+  "Payment Stages": [
+   "src/pages/Agreements/Builder.tsx"
+  ],
+  "Warning:": [
+   "src/pages/Agreements/Builder.tsx"
+  ],
+  "Error: Agreement version not found.": [
+   "src/pages/Agreements/Builder.tsx"
+  ],
+  "Loading agreement...": [
+   "src/pages/Agreements/Builder.tsx"
+  ],
+  "setActiveVersion(": [
+   "src/pages/Agreements/Builder.tsx"
+  ],
+  "Edit Agreement": [
+   "src/pages/Agreements/Builder.tsx"
+  ],
+  "Agreement Details": [
+   "src/pages/Agreements/Builder.tsx"
+  ],
+  "Subject": [
+   "src/pages/Agreements/Builder.tsx",
+   "src/pages/Quotations/Builder.tsx"
+  ],
+  "Quotation was": [
+   "src/pages/Agreements/Builder.tsx"
+  ],
+  "Append Digital Signature to PDF": [
+   "src/pages/Agreements/Builder.tsx",
+   "src/pages/Quotations/Builder.tsx"
+  ],
+  "Add Milestone": [
+   "src/pages/Agreements/Builder.tsx"
+  ],
+  "Total:": [
+   "src/pages/Agreements/Builder.tsx",
+   "src/pages/Attendance/AttendanceDashboard.tsx"
+  ],
+  "Diff:": [
+   "src/pages/Agreements/Builder.tsx"
+  ],
+  "Scope of Work (Compiled)": [
+   "src/pages/Agreements/Builder.tsx"
+  ],
+  "Stamp Paper": [
+   "src/pages/Agreements/Builder.tsx"
+  ],
+  "View or download": [
+   "src/pages/Agreements/Builder.tsx"
+  ],
+  "Uploaded": [
+   "src/pages/Agreements/Builder.tsx"
+  ],
+  "onChange(": [
+   "src/pages/Agreements/Builder.tsx"
+  ],
+  "Letter-pad Agreement": [
+   "src/pages/Agreements/Builder.tsx"
+  ],
+  "Client Name": [
+   "src/pages/Agreements/Builder.tsx"
+  ],
+  "Place / Site": [
+   "src/pages/Agreements/Builder.tsx"
+  ],
+  "Subject (optional)": [
+   "src/pages/Agreements/Builder.tsx"
+  ],
+  "Heading above the table": [
+   "src/pages/Agreements/Builder.tsx",
+   "src/pages/Quotations/Builder.tsx"
+  ],
+  "Table": [
+   "src/pages/Agreements/Builder.tsx"
+  ],
+  "Summary line (optional)": [
+   "src/pages/Agreements/Builder.tsx",
+   "src/pages/Quotations/Builder.tsx"
+  ],
+  "setSchedule([...schedule,": [
+   "src/pages/Agreements/Builder.tsx"
+  ],
+  "+ Add line": [
+   "src/pages/Agreements/Builder.tsx",
+   "src/pages/Quotations/Builder.tsx"
+  ],
+  "The percentages should add up to 100%.": [
+   "src/pages/Agreements/Builder.tsx",
+   "src/pages/Quotations/Builder.tsx"
+  ],
+  "Terms & Conditions (optional)": [
+   "src/pages/Agreements/Builder.tsx"
+  ],
+  "Print my signature on this agreement": [
+   "src/pages/Agreements/Builder.tsx"
+  ],
+  "Agreement Preview": [
+   "src/pages/Agreements/Builder.tsx"
+  ],
+  "Delete Agreement": [
+   "src/pages/Agreements/index.tsx"
+  ],
+  "Agreements": [
+   "src/pages/Agreements/index.tsx",
+   "src/pages/Customers/CustomerDetails.tsx"
+  ],
+  "New Letter-pad Agreement": [
+   "src/pages/Agreements/index.tsx"
+  ],
+  "New from Quotation": [
+   "src/pages/Agreements/index.tsx"
+  ],
+  "Agreement No.": [
+   "src/pages/Agreements/index.tsx"
+  ],
+  "Customer": [
+   "src/pages/Agreements/index.tsx",
+   "src/pages/Finance/Breakdown.tsx",
+   "src/pages/Finance/PaymentDetails.tsx",
+   "src/pages/Projects/ProjectList.tsx",
+   "src/pages/Projects/ProjectModal.tsx"
+  ],
+  "Date": [
+   "src/pages/Agreements/index.tsx",
+   "src/pages/Attendance/AttendanceDashboard.tsx",
+   "src/pages/Attendance/WageCalculator.tsx",
+   "src/pages/Finance/AddPaymentModal.tsx",
+   "src/pages/Finance/Breakdown.tsx",
+   "src/pages/Finance/ExpenseModal.tsx",
+   "src/pages/Finance/ExpensesList.tsx",
+   "src/pages/Finance/FinanceDashboard.tsx",
+   "src/pages/Finance/PaymentDetails.tsx",
+   "src/pages/Finance/PaymentsList.tsx",
+   "src/pages/Projects/ProjectDetails.tsx",
+   "src/pages/Purchases/PayShopModal.tsx",
+   "src/pages/Vendors/VendorDetail.tsx",
+   "src/pages/Workforce/SupervisorAccessPanel.tsx",
+   "src/pages/Workforce/WorkforceDetail.tsx"
+  ],
+  "Status": [
+   "src/pages/Agreements/index.tsx",
+   "src/pages/Attendance/AttendanceDashboard.tsx",
+   "src/pages/Finance/Breakdown.tsx",
+   "src/pages/Projects/ProjectDetails.tsx",
+   "src/pages/Projects/ProjectList.tsx",
+   "src/pages/Projects/ProjectModal.tsx",
+   "src/pages/Purchases/PurchasesDashboard.tsx",
+   "src/pages/Workforce/WorkforceDetail.tsx",
+   "src/pages/Workforce/WorkforceModal.tsx"
+  ],
+  "Actions": [
+   "src/pages/Agreements/index.tsx",
+   "src/pages/Customers/CustomerList.tsx",
+   "src/pages/Projects/ProjectList.tsx",
+   "src/pages/Purchases/PurchasesDashboard.tsx"
+  ],
+  "Loading...": [
+   "src/pages/Agreements/index.tsx",
+   "src/pages/Quotations/QuotationTree.tsx",
+   "src/pages/Workforce/WorkforceDetail.tsx"
+  ],
+  "No agreements found.": [
+   "src/pages/Agreements/index.tsx"
+  ],
+  "navigate(`/agreements/$": [
+   "src/pages/Agreements/index.tsx"
+  ],
+  "Edit / View": [
+   "src/pages/Agreements/index.tsx"
+  ],
+  "See what each person is owed and pay them": [
+   "src/pages/Attendance/AttendanceDashboard.tsx"
+  ],
+  "Previous day": [
+   "src/pages/Attendance/AttendanceDashboard.tsx"
+  ],
+  "Next day": [
+   "src/pages/Attendance/AttendanceDashboard.tsx"
+  ],
+  "He has one day, and today it belongs to another site": [
+   "src/pages/Attendance/AttendanceDashboard.tsx"
+  ],
+  "He has a day recorded here but nobody put him on this site": [
+   "src/pages/Attendance/AttendanceDashboard.tsx"
+  ],
+  "Cash given to this person today — reduces what": [
+   "src/pages/Attendance/AttendanceDashboard.tsx"
+  ],
+  "e.g. 500": [
+   "src/pages/Attendance/AttendanceDashboard.tsx"
+  ],
+  "Attendance": [
+   "src/pages/Attendance/AttendanceDashboard.tsx",
+   "src/pages/Workforce/WorkforceDetail.tsx"
+  ],
+  "Track staff and coolie attendance company-wide": [
+   "src/pages/Attendance/AttendanceDashboard.tsx"
+  ],
+  "Wages Owed": [
+   "src/pages/Attendance/AttendanceDashboard.tsx",
+   "src/pages/Attendance/WageCalculator.tsx"
+  ],
+  "Daily Entry": [
+   "src/pages/Attendance/AttendanceDashboard.tsx"
+  ],
+  "History & Filters": [
+   "src/pages/Attendance/AttendanceDashboard.tsx"
+  ],
+  "Working at site:": [
+   "src/pages/Attendance/AttendanceDashboard.tsx"
+  ],
+  "-- Not linked to a project --": [
+   "src/pages/Attendance/AttendanceDashboard.tsx"
+  ],
+  "Only the people put on this site": [
+   "src/pages/Attendance/AttendanceDashboard.tsx"
+  ],
+  "add someone": [
+   "src/pages/Attendance/AttendanceDashboard.tsx"
+  ],
+  "Nobody is on": [
+   "src/pages/Attendance/AttendanceDashboard.tsx"
+  ],
+  "yet.": [
+   "src/pages/Attendance/AttendanceDashboard.tsx"
+  ],
+  "Open the site": [
+   "src/pages/Attendance/AttendanceDashboard.tsx"
+  ],
+  "No staff or coolies found. Add them in the Workforce tab first.": [
+   "src/pages/Attendance/AttendanceDashboard.tsx"
+  ],
+  "marked at": [
+   "src/pages/Attendance/AttendanceDashboard.tsx"
+  ],
+  "not on this site": [
+   "src/pages/Attendance/AttendanceDashboard.tsx"
+  ],
+  "Present": [
+   "src/pages/Attendance/AttendanceDashboard.tsx"
+  ],
+  "Half-day": [
+   "src/pages/Attendance/AttendanceDashboard.tsx"
+  ],
+  "Absent": [
+   "src/pages/Attendance/AttendanceDashboard.tsx"
+  ],
+  "Wage for this day (₹)": [
+   "src/pages/Attendance/AttendanceDashboard.tsx"
+  ],
+  "Overtime (₹)": [
+   "src/pages/Attendance/AttendanceDashboard.tsx"
+  ],
+  "No usual rate — type the amount": [
+   "src/pages/Attendance/AttendanceDashboard.tsx"
+  ],
+  "+ Advance": [
+   "src/pages/Attendance/AttendanceDashboard.tsx"
+  ],
+  "Start Date": [
+   "src/pages/Attendance/AttendanceDashboard.tsx"
+  ],
+  "End Date": [
+   "src/pages/Attendance/AttendanceDashboard.tsx"
+  ],
+  "Workforce Type": [
+   "src/pages/Attendance/AttendanceDashboard.tsx"
+  ],
+  "All Types": [
+   "src/pages/Attendance/AttendanceDashboard.tsx"
+  ],
+  "Coolie": [
+   "src/pages/Attendance/AttendanceDashboard.tsx",
+   "src/pages/Workforce/WorkforceModal.tsx"
+  ],
+  "Permanent Employee": [
+   "src/pages/Attendance/AttendanceDashboard.tsx",
+   "src/pages/Workforce/WorkforceModal.tsx"
+  ],
+  "Site Staff": [
+   "src/pages/Attendance/AttendanceDashboard.tsx",
+   "src/pages/Workforce/WorkforceModal.tsx"
+  ],
+  "All Statuses": [
+   "src/pages/Attendance/AttendanceDashboard.tsx"
+  ],
+  "Name": [
+   "src/pages/Attendance/AttendanceDashboard.tsx",
+   "src/pages/Customers/CustomerList.tsx",
+   "src/pages/Leads/index.tsx",
+   "src/pages/Projects/ProjectDetails.tsx",
+   "src/pages/Reports/LabourWeek.tsx",
+   "src/pages/Settlements/index.tsx",
+   "src/pages/Settlements/SettlementList.tsx",
+   "src/pages/Vendors/VendorModal.tsx"
+  ],
+  "Type / Trade": [
+   "src/pages/Attendance/AttendanceDashboard.tsx"
+  ],
+  "Wages (₹)": [
+   "src/pages/Attendance/AttendanceDashboard.tsx"
+  ],
+  "Loading history...": [
+   "src/pages/Attendance/AttendanceDashboard.tsx"
+  ],
+  "No attendance records found for this period.": [
+   "src/pages/Attendance/AttendanceDashboard.tsx"
+  ],
+  "Advance to": [
+   "src/pages/Attendance/AttendanceDashboard.tsx"
+  ],
+  "Cash given on": [
+   "src/pages/Attendance/AttendanceDashboard.tsx"
+  ],
+  "personDayLines(": [
+   "src/pages/Attendance/PersonBreakdown.tsx"
+  ],
+  "No days or payments recorded for": [
+   "src/pages/Attendance/PersonBreakdown.tsx"
+  ],
+  "Day": [
+   "src/pages/Attendance/PersonBreakdown.tsx"
+  ],
+  "What": [
+   "src/pages/Attendance/PersonBreakdown.tsx",
+   "src/pages/Vendors/VendorDetail.tsx"
+  ],
+  "…and": [
+   "src/pages/Attendance/PersonBreakdown.tsx"
+  ],
+  "See what this figure is made of": [
+   "src/pages/Attendance/WageCalculator.tsx",
+   "src/pages/Settlements/index.tsx",
+   "src/pages/Settlements/SettlementList.tsx"
+  ],
+  "Cash handed over mid-week, already counted against wages": [
+   "src/pages/Attendance/WageCalculator.tsx"
+  ],
+  "Paid more than earned so far": [
+   "src/pages/Attendance/WageCalculator.tsx"
+  ],
+  "Previous week": [
+   "src/pages/Attendance/WageCalculator.tsx",
+   "src/pages/Reports/LabourWeek.tsx"
+  ],
+  "Next week": [
+   "src/pages/Attendance/WageCalculator.tsx",
+   "src/pages/Reports/LabourWeek.tsx"
+  ],
+  "e.g. part payment, rest on Saturday": [
+   "src/pages/Attendance/WageCalculator.tsx"
+  ],
+  "buildWageBalances(": [
+   "src/pages/Attendance/WageCalculator.tsx",
+   "src/pages/Finance/Breakdown.tsx",
+   "src/pages/Settlements/index.tsx",
+   "src/pages/Settlements/SettlementList.tsx"
+  ],
+  "(owedLookup.get(b.workforceId)?.owed ?? 0)": [
+   "src/pages/Attendance/WageCalculator.tsx"
+  ],
+  "profile": [
+   "src/pages/Attendance/WageCalculator.tsx"
+  ],
+  "Worked at": [
+   "src/pages/Attendance/WageCalculator.tsx"
+  ],
+  "incl. ₹": [
+   "src/pages/Attendance/WageCalculator.tsx",
+   "src/pages/Settlements/SettlementList.tsx"
+  ],
+  ") : owed": [
+   "src/pages/Attendance/WageCalculator.tsx"
+  ],
+  "Settled": [
+   "src/pages/Attendance/WageCalculator.tsx"
+  ],
+  "some days have no amount": [
+   "src/pages/Attendance/WageCalculator.tsx",
+   "src/pages/Settlements/index.tsx",
+   "src/pages/Settlements/SettlementList.tsx"
+  ],
+  "Pay": [
+   "src/pages/Attendance/WageCalculator.tsx",
+   "src/pages/Purchases/PayShopModal.tsx"
+  ],
+  "Pay any amount, any day — whatever is left stays owed": [
+   "src/pages/Attendance/WageCalculator.tsx"
+  ],
+  "Total owed to workers": [
+   "src/pages/Attendance/WageCalculator.tsx"
+  ],
+  "All time": [
+   "src/pages/Attendance/WageCalculator.tsx"
+  ],
+  "By week": [
+   "src/pages/Attendance/WageCalculator.tsx"
+  ],
+  "this week": [
+   "src/pages/Attendance/WageCalculator.tsx"
+  ],
+  "Staff / Coolie": [
+   "src/pages/Attendance/WageCalculator.tsx"
+  ],
+  "Days": [
+   "src/pages/Attendance/WageCalculator.tsx",
+   "src/pages/Projects/schedule/ScheduleTab.tsx",
+   "src/pages/Settlements/index.tsx",
+   "src/pages/Settlements/SettlementList.tsx"
+  ],
+  "Earned": [
+   "src/pages/Attendance/WageCalculator.tsx",
+   "src/pages/Settlements/SettlementList.tsx"
+  ],
+  "Paid": [
+   "src/pages/Attendance/WageCalculator.tsx",
+   "src/pages/Projects/SiteShopSpend.tsx",
+   "src/pages/Reports/LabourWeek.tsx",
+   "src/pages/Settlements/SettlementList.tsx",
+   "src/pages/Vendors/VendorDetail.tsx"
+  ],
+  "Still Owed": [
+   "src/pages/Attendance/WageCalculator.tsx"
+  ],
+  "all time": [
+   "src/pages/Attendance/WageCalculator.tsx"
+  ],
+  "Action": [
+   "src/pages/Attendance/WageCalculator.tsx",
+   "src/pages/Finance/ExpensesList.tsx",
+   "src/pages/Projects/ProjectDetails.tsx"
+  ],
+  "Nothing outstanding": [
+   "src/pages/Attendance/WageCalculator.tsx"
+  ],
+  "Recent Wage Payments": [
+   "src/pages/Attendance/WageCalculator.tsx"
+  ],
+  "Paid To": [
+   "src/pages/Attendance/WageCalculator.tsx",
+   "src/pages/Finance/Breakdown.tsx",
+   "src/pages/Finance/ExpensesList.tsx"
+  ],
+  "Method": [
+   "src/pages/Attendance/WageCalculator.tsx",
+   "src/pages/Finance/ExpenseModal.tsx"
+  ],
+  "Already paid": [
+   "src/pages/Attendance/WageCalculator.tsx"
+  ],
+  "Owed": [
+   "src/pages/Attendance/WageCalculator.tsx",
+   "src/pages/Settlements/index.tsx",
+   "src/pages/Settlements/SettlementList.tsx"
+  ],
+  "Amount paying now (₹)": [
+   "src/pages/Attendance/WageCalculator.tsx"
+  ],
+  "Pay full ₹": [
+   "src/pages/Attendance/WageCalculator.tsx"
+  ],
+  "Paid by": [
+   "src/pages/Attendance/WageCalculator.tsx",
+   "src/pages/Purchases/PurchaseModal.tsx"
+  ],
+  "Cash": [
+   "src/pages/Attendance/WageCalculator.tsx",
+   "src/pages/Finance/AddPaymentModal.tsx",
+   "src/pages/Finance/ExpenseModal.tsx",
+   "src/pages/Projects/ContractorDashboard.tsx",
+   "src/pages/Purchases/PaymentModal.tsx",
+   "src/pages/Purchases/PayShopModal.tsx",
+   "src/pages/Purchases/PurchaseModal.tsx"
+  ],
+  "UPI": [
+   "src/pages/Attendance/WageCalculator.tsx",
+   "src/pages/Finance/AddPaymentModal.tsx",
+   "src/pages/Finance/ExpenseModal.tsx",
+   "src/pages/Projects/ContractorDashboard.tsx",
+   "src/pages/Purchases/PaymentModal.tsx",
+   "src/pages/Purchases/PayShopModal.tsx",
+   "src/pages/Purchases/PurchaseModal.tsx"
+  ],
+  "Bank Transfer": [
+   "src/pages/Attendance/WageCalculator.tsx",
+   "src/pages/Finance/AddPaymentModal.tsx",
+   "src/pages/Finance/ExpenseModal.tsx",
+   "src/pages/Projects/ContractorDashboard.tsx",
+   "src/pages/Purchases/PaymentModal.tsx",
+   "src/pages/Purchases/PurchaseModal.tsx"
+  ],
+  "Cheque": [
+   "src/pages/Attendance/WageCalculator.tsx",
+   "src/pages/Finance/AddPaymentModal.tsx",
+   "src/pages/Finance/ExpenseModal.tsx",
+   "src/pages/Projects/ContractorDashboard.tsx",
+   "src/pages/Purchases/PaymentModal.tsx",
+   "src/pages/Purchases/PayShopModal.tsx",
+   "src/pages/Purchases/PurchaseModal.tsx"
+  ],
+  "Against project": [
+   "src/pages/Attendance/WageCalculator.tsx"
+  ],
+  "-- Not specific --": [
+   "src/pages/Attendance/WageCalculator.tsx"
+  ],
+  "Note (optional)": [
+   "src/pages/Attendance/WageCalculator.tsx"
+  ],
+  "Search case studies...": [
+   "src/pages/CaseStudies/index.tsx"
+  ],
+  "Copy link": [
+   "src/pages/CaseStudies/index.tsx"
+  ],
+  "Preview on website": [
+   "src/pages/CaseStudies/index.tsx"
+  ],
+  "Open the project this came from": [
+   "src/pages/CaseStudies/index.tsx"
+  ],
+  "Case Studies": [
+   "src/pages/CaseStudies/index.tsx"
+  ],
+  "Your best work, published to the website and ready to share with prospects.": [
+   "src/pages/CaseStudies/index.tsx"
+  ],
+  "View public portfolio": [
+   "src/pages/CaseStudies/index.tsx"
+  ],
+  "Loading case studies...": [
+   "src/pages/CaseStudies/index.tsx"
+  ],
+  "Location:": [
+   "src/pages/CaseStudies/index.tsx"
+  ],
+  "Area:": [
+   "src/pages/CaseStudies/index.tsx"
+  ],
+  "Duration:": [
+   "src/pages/CaseStudies/index.tsx"
+  ],
+  "Share": [
+   "src/pages/CaseStudies/index.tsx"
+  ],
+  "Loading customer profile...": [
+   "src/pages/Customers/CustomerDetails.tsx"
+  ],
+  "Contact Information": [
+   "src/pages/Customers/CustomerDetails.tsx"
+  ],
+  "Phone:": [
+   "src/pages/Customers/CustomerDetails.tsx"
+  ],
+  "Email:": [
+   "src/pages/Customers/CustomerDetails.tsx"
+  ],
+  "Billing Address:": [
+   "src/pages/Customers/CustomerDetails.tsx"
+  ],
+  "Projects History": [
+   "src/pages/Customers/CustomerDetails.tsx"
+  ],
+  "No projects found.": [
+   "src/pages/Customers/CustomerDetails.tsx",
+   "src/pages/Projects/ProjectList.tsx"
+  ],
+  "Quotations Issued": [
+   "src/pages/Customers/CustomerDetails.tsx"
+  ],
+  "No quotations found.": [
+   "src/pages/Customers/CustomerDetails.tsx"
+  ],
+  "Some quotations aren't linked to any customer. Open the quotation and choose this customer in the": [
+   "src/pages/Customers/CustomerDetails.tsx"
+  ],
+  "box to make it appear here.": [
+   "src/pages/Customers/CustomerDetails.tsx"
+  ],
+  "View all": [
+   "src/pages/Customers/CustomerDetails.tsx"
+  ],
+  "No agreements yet.": [
+   "src/pages/Customers/CustomerDetails.tsx"
+  ],
+  "Payments & Receipts": [
+   "src/pages/Customers/CustomerDetails.tsx"
+  ],
+  "No payments recorded.": [
+   "src/pages/Customers/CustomerDetails.tsx",
+   "src/pages/Finance/Breakdown.tsx"
+  ],
+  "Search customers...": [
+   "src/pages/Customers/CustomerList.tsx"
+  ],
+  "Loading customers...": [
+   "src/pages/Customers/CustomerList.tsx"
+  ],
+  "Customers": [
+   "src/pages/Customers/CustomerList.tsx",
+   "src/pages/Quotations/QuotationTree.tsx"
+  ],
+  "New Customer": [
+   "src/pages/Customers/CustomerList.tsx"
+  ],
+  "Contact": [
+   "src/pages/Customers/CustomerList.tsx"
+  ],
+  "Billing Address": [
+   "src/pages/Customers/CustomerList.tsx"
+  ],
+  "View Profile": [
+   "src/pages/Customers/CustomerList.tsx"
+  ],
+  "No customers found.": [
+   "src/pages/Customers/CustomerList.tsx"
+  ],
+  "Add New Customer": [
+   "src/pages/Customers/CustomerList.tsx"
+  ],
+  "Phone": [
+   "src/pages/Customers/CustomerList.tsx",
+   "src/pages/Leads/index.tsx",
+   "src/pages/Vendors/VendorModal.tsx"
+  ],
+  "Email (optional)": [
+   "src/pages/Customers/CustomerList.tsx"
+  ],
+  "Loading dashboard...": [
+   "src/pages/Dashboard.tsx",
+   "src/pages/Projects/ContractorDashboard.tsx"
+  ],
+  "Dashboard": [
+   "src/pages/Dashboard.tsx"
+  ],
+  "Total Amount Collected": [
+   "src/pages/Dashboard.tsx"
+  ],
+  "Total Amount Pending": [
+   "src/pages/Dashboard.tsx"
+  ],
+  "Overall Contract Revenue": [
+   "src/pages/Dashboard.tsx"
+  ],
+  "Active Projects": [
+   "src/pages/Dashboard.tsx"
+  ],
+  "New Leads": [
+   "src/pages/Dashboard.tsx"
+  ],
+  "Quick Actions": [
+   "src/pages/Dashboard.tsx"
+  ],
+  "Add New Lead": [
+   "src/pages/Dashboard.tsx",
+   "src/pages/Leads/index.tsx"
+  ],
+  "Create Quotation": [
+   "src/pages/Dashboard.tsx"
+  ],
+  "Record Expense": [
+   "src/pages/Dashboard.tsx",
+   "src/pages/Finance/ExpenseModal.tsx"
+  ],
+  "Record Payment": [
+   "src/pages/Dashboard.tsx",
+   "src/pages/Finance/FinanceDashboard.tsx",
+   "src/pages/Projects/ContractorDashboard.tsx"
+  ],
+  "Action Needed & Alerts": [
+   "src/pages/Dashboard.tsx"
+  ],
+  "You're all caught up! No pending alerts.": [
+   "src/pages/Dashboard.tsx"
+  ],
+  "Remove this line": [
+   "src/pages/Finance/AddPaymentModal.tsx"
+  ],
+  "Payment saved": [
+   "src/pages/Finance/AddPaymentModal.tsx"
+  ],
+  "Receipt": [
+   "src/pages/Finance/AddPaymentModal.tsx"
+  ],
+  "Download": [
+   "src/pages/Finance/AddPaymentModal.tsx",
+   "src/pages/Finance/PaymentDetails.tsx"
+  ],
+  "Send receipt on WhatsApp": [
+   "src/pages/Finance/AddPaymentModal.tsx"
+  ],
+  "Done": [
+   "src/pages/Finance/AddPaymentModal.tsx",
+   "src/pages/Reports/ProgressReport.tsx"
+  ],
+  "Record Inbound Payment": [
+   "src/pages/Finance/AddPaymentModal.tsx"
+  ],
+  "Project / Customer": [
+   "src/pages/Finance/AddPaymentModal.tsx"
+  ],
+  "-- Select Project --": [
+   "src/pages/Finance/AddPaymentModal.tsx"
+  ],
+  "Amount Received (₹)": [
+   "src/pages/Finance/AddPaymentModal.tsx"
+  ],
+  "Payment Mode": [
+   "src/pages/Finance/AddPaymentModal.tsx",
+   "src/pages/Finance/PaymentDetails.tsx",
+   "src/pages/Projects/ContractorDashboard.tsx",
+   "src/pages/Purchases/PaymentModal.tsx"
+  ],
+  "What is this payment for?": [
+   "src/pages/Finance/AddPaymentModal.tsx"
+  ],
+  "Split into parts": [
+   "src/pages/Finance/AddPaymentModal.tsx"
+  ],
+  "Part": [
+   "src/pages/Finance/AddPaymentModal.tsx"
+  ],
+  "updateAlloc(a.id,": [
+   "src/pages/Finance/AddPaymentModal.tsx"
+  ],
+  "Amount for this part (₹)": [
+   "src/pages/Finance/AddPaymentModal.tsx"
+  ],
+  "Which stage?": [
+   "src/pages/Finance/AddPaymentModal.tsx"
+  ],
+  "-- Choose a stage --": [
+   "src/pages/Finance/AddPaymentModal.tsx"
+  ],
+  "No stages set up for this project yet": [
+   "src/pages/Finance/AddPaymentModal.tsx"
+  ],
+  "Add another part": [
+   "src/pages/Finance/AddPaymentModal.tsx"
+  ],
+  "Lines add up ✓": [
+   "src/pages/Finance/AddPaymentModal.tsx"
+  ],
+  "Over by ₹": [
+   "src/pages/Finance/AddPaymentModal.tsx"
+  ],
+  "Search…": [
+   "src/pages/Finance/Breakdown.tsx",
+   "src/pages/Settlements/SettlementList.tsx"
+  ],
+  "Loading…": [
+   "src/pages/Finance/Breakdown.tsx",
+   "src/pages/Settlements/SettlementList.tsx"
+  ],
+  "Project": [
+   "src/pages/Finance/Breakdown.tsx",
+   "src/pages/Finance/ExpenseModal.tsx",
+   "src/pages/Finance/ExpensesList.tsx",
+   "src/pages/Finance/FinanceDashboard.tsx",
+   "src/pages/Finance/PaymentDetails.tsx",
+   "src/pages/Finance/PaymentsList.tsx",
+   "src/pages/Purchases/PurchaseModal.tsx",
+   "src/pages/Quotations/Builder.tsx",
+   "src/pages/Settlements/SettlementList.tsx",
+   "src/pages/Workforce/WorkforceDetail.tsx"
+  ],
+  "Mode": [
+   "src/pages/Finance/Breakdown.tsx",
+   "src/pages/Finance/FinanceDashboard.tsx",
+   "src/pages/Finance/PaymentsList.tsx",
+   "src/pages/Projects/ProjectDetails.tsx"
+  ],
+  "navigate(`/finance/payments/$": [
+   "src/pages/Finance/Breakdown.tsx",
+   "src/pages/Finance/FinanceDashboard.tsx",
+   "src/pages/Finance/PaymentsList.tsx"
+  ],
+  "General": [
+   "src/pages/Finance/Breakdown.tsx",
+   "src/pages/Finance/ExpensesList.tsx"
+  ],
+  "No expenses recorded.": [
+   "src/pages/Finance/Breakdown.tsx"
+  ],
+  "Agreed": [
+   "src/pages/Finance/Breakdown.tsx",
+   "src/pages/Settlements/index.tsx",
+   "src/pages/Settlements/SettlementList.tsx"
+  ],
+  "Collected": [
+   "src/pages/Finance/Breakdown.tsx"
+  ],
+  "Outstanding": [
+   "src/pages/Finance/Breakdown.tsx"
+  ],
+  "navigate(`/projects/$": [
+   "src/pages/Finance/Breakdown.tsx",
+   "src/pages/Projects/ContractorDashboard.tsx",
+   "src/pages/Projects/ProjectContractorsTab.tsx",
+   "src/pages/Projects/ProjectList.tsx"
+  ],
+  "No projects yet.": [
+   "src/pages/Finance/Breakdown.tsx"
+  ],
+  "Money collected": [
+   "src/pages/Finance/Breakdown.tsx"
+  ],
+  "Money spent": [
+   "src/pages/Finance/Breakdown.tsx"
+  ],
+  "Cash position": [
+   "src/pages/Finance/Breakdown.tsx"
+  ],
+  "Pending to Pay": [
+   "src/pages/Finance/Breakdown.tsx",
+   "src/pages/Finance/FinanceDashboard.tsx",
+   "src/pages/Workforce/WorkforceDetail.tsx"
+  ],
+  "Name of who was paid": [
+   "src/pages/Finance/ExpenseModal.tsx"
+  ],
+  "e.g. Cement bags (50x)": [
+   "src/pages/Finance/ExpenseModal.tsx"
+  ],
+  "This expense was paid to": [
+   "src/pages/Finance/ExpenseModal.tsx"
+  ],
+  "-- Select person --": [
+   "src/pages/Finance/ExpenseModal.tsx"
+  ],
+  "-- Select shop --": [
+   "src/pages/Finance/ExpenseModal.tsx",
+   "src/pages/Purchases/PurchaseModal.tsx"
+  ],
+  "-- General Business Expense --": [
+   "src/pages/Finance/ExpenseModal.tsx"
+  ],
+  "Project Stage (Optional)": [
+   "src/pages/Finance/ExpenseModal.tsx",
+   "src/pages/Projects/ContractorDashboard.tsx"
+  ],
+  "-- Unassigned to Stage --": [
+   "src/pages/Finance/ExpenseModal.tsx"
+  ],
+  "Materials": [
+   "src/pages/Finance/ExpenseModal.tsx"
+  ],
+  "Labour/Contractor": [
+   "src/pages/Finance/ExpenseModal.tsx"
+  ],
+  "Salary": [
+   "src/pages/Finance/ExpenseModal.tsx"
+  ],
+  "Equipment": [
+   "src/pages/Finance/ExpenseModal.tsx"
+  ],
+  "Fuel/Travel": [
+   "src/pages/Finance/ExpenseModal.tsx"
+  ],
+  "Office/Admin": [
+   "src/pages/Finance/ExpenseModal.tsx"
+  ],
+  "Other": [
+   "src/pages/Finance/ExpenseModal.tsx",
+   "src/pages/Projects/PlansIdeasTab.tsx"
+  ],
+  "Paid By": [
+   "src/pages/Finance/ExpenseModal.tsx"
+  ],
+  "Company Cash": [
+   "src/pages/Finance/ExpenseModal.tsx"
+  ],
+  "Company Bank": [
+   "src/pages/Finance/ExpenseModal.tsx"
+  ],
+  "Owner Personally": [
+   "src/pages/Finance/ExpenseModal.tsx"
+  ],
+  "Staff Personally": [
+   "src/pages/Finance/ExpenseModal.tsx"
+  ],
+  "Save changes": [
+   "src/pages/Finance/ExpensesList.tsx"
+  ],
+  "Correct this expense": [
+   "src/pages/Finance/ExpensesList.tsx"
+  ],
+  "Delete this expense": [
+   "src/pages/Finance/ExpensesList.tsx"
+  ],
+  "Expenses History": [
+   "src/pages/Finance/ExpensesList.tsx"
+  ],
+  "From Date": [
+   "src/pages/Finance/ExpensesList.tsx",
+   "src/pages/Finance/PaymentsList.tsx",
+   "src/pages/Projects/ProjectList.tsx"
+  ],
+  "To Date": [
+   "src/pages/Finance/ExpensesList.tsx",
+   "src/pages/Finance/PaymentsList.tsx",
+   "src/pages/Projects/ProjectList.tsx"
+  ],
+  "Clear Filters": [
+   "src/pages/Finance/ExpensesList.tsx",
+   "src/pages/Finance/PaymentsList.tsx",
+   "src/pages/Projects/ProjectList.tsx"
+  ],
+  ") : isEditing ? (": [
+   "src/pages/Finance/ExpensesList.tsx"
+  ],
+  "No expenses found.": [
+   "src/pages/Finance/ExpensesList.tsx",
+   "src/pages/Finance/FinanceDashboard.tsx"
+  ],
+  "Download/Share Receipt": [
+   "src/pages/Finance/FinanceDashboard.tsx",
+   "src/pages/Finance/PaymentsList.tsx"
+  ],
+  "Finance Dashboard": [
+   "src/pages/Finance/FinanceDashboard.tsx"
+  ],
+  "Add Expense": [
+   "src/pages/Finance/FinanceDashboard.tsx"
+  ],
+  "Contracted Value": [
+   "src/pages/Finance/FinanceDashboard.tsx"
+  ],
+  "Amount Collected": [
+   "src/pages/Finance/FinanceDashboard.tsx"
+  ],
+  "Actual Expenses": [
+   "src/pages/Finance/FinanceDashboard.tsx"
+  ],
+  "Cash Position": [
+   "src/pages/Finance/FinanceDashboard.tsx"
+  ],
+  "Recent Payments": [
+   "src/pages/Finance/FinanceDashboard.tsx"
+  ],
+  "View Full List": [
+   "src/pages/Finance/FinanceDashboard.tsx"
+  ],
+  "No payments found.": [
+   "src/pages/Finance/FinanceDashboard.tsx",
+   "src/pages/Finance/PaymentsList.tsx"
+  ],
+  "Recent Expenses": [
+   "src/pages/Finance/FinanceDashboard.tsx"
+  ],
+  "Sends the receipt PDF itself - choose WhatsApp from the list": [
+   "src/pages/Finance/PaymentDetails.tsx"
+  ],
+  "Receipt Preview": [
+   "src/pages/Finance/PaymentDetails.tsx"
+  ],
+  "setReceiptError(`Could not build the receipt: $": [
+   "src/pages/Finance/PaymentDetails.tsx"
+  ],
+  "Loading payment details...": [
+   "src/pages/Finance/PaymentDetails.tsx"
+  ],
+  "Payment Details": [
+   "src/pages/Finance/PaymentDetails.tsx"
+  ],
+  "Amount Received": [
+   "src/pages/Finance/PaymentDetails.tsx"
+  ],
+  "Receipt Number": [
+   "src/pages/Finance/PaymentDetails.tsx"
+  ],
+  "Reference Number": [
+   "src/pages/Finance/PaymentDetails.tsx"
+  ],
+  "Notes": [
+   "src/pages/Finance/PaymentDetails.tsx",
+   "src/pages/Leads/index.tsx"
+  ],
+  "What this payment settles": [
+   "src/pages/Finance/PaymentDetails.tsx",
+   "src/pages/Purchases/PayShopModal.tsx"
+  ],
+  "Payments Collected": [
+   "src/pages/Finance/PaymentsList.tsx"
+  ],
+  "Loading leads...": [
+   "src/pages/Leads/index.tsx"
+  ],
+  "Leads Pipeline": [
+   "src/pages/Leads/index.tsx"
+  ],
+  "Add Lead": [
+   "src/pages/Leads/index.tsx"
+  ],
+  "Website": [
+   "src/pages/Leads/index.tsx"
+  ],
+  "Move to:": [
+   "src/pages/Leads/index.tsx"
+  ],
+  "Email": [
+   "src/pages/Leads/index.tsx"
+  ],
+  "CRM Portal": [
+   "src/pages/Login.tsx"
+  ],
+  "Sign in to your account": [
+   "src/pages/Login.tsx"
+  ],
+  "That sign-in worked, but no CRM account is set up for it. Ask the owner to invite you, or check you used the right email.": [
+   "src/pages/Login.tsx"
+  ],
+  "Could not reach the server.": [
+   "src/pages/Login.tsx"
+  ],
+  "Email address": [
+   "src/pages/Login.tsx"
+  ],
+  "Password": [
+   "src/pages/Login.tsx"
+  ],
+  "e.g. 5": [
+   "src/pages/Projects/ContractorDashboard.tsx"
+  ],
+  "Dashboard & Logs for:": [
+   "src/pages/Projects/ContractorDashboard.tsx"
+  ],
+  "Assignment Scope": [
+   "src/pages/Projects/ContractorDashboard.tsx"
+  ],
+  "Agreed Value": [
+   "src/pages/Projects/ContractorDashboard.tsx",
+   "src/pages/Projects/ProjectContractorsTab.tsx",
+   "src/pages/Workforce/WorkforceDetail.tsx"
+  ],
+  "Total Paid": [
+   "src/pages/Projects/ContractorDashboard.tsx",
+   "src/pages/Projects/ProjectContractorsTab.tsx",
+   "src/pages/Projects/ProjectDetails.tsx",
+   "src/pages/Purchases/PurchasesDashboard.tsx"
+  ],
+  "Balance Payable": [
+   "src/pages/Projects/ContractorDashboard.tsx"
+  ],
+  "Payment vs Work Progress": [
+   "src/pages/Projects/ContractorDashboard.tsx"
+  ],
+  "Actual Work Completed": [
+   "src/pages/Projects/ContractorDashboard.tsx"
+  ],
+  "Payments Disbursed": [
+   "src/pages/Projects/ContractorDashboard.tsx"
+  ],
+  "Activity Logs": [
+   "src/pages/Projects/ContractorDashboard.tsx"
+  ],
+  "Log Activity": [
+   "src/pages/Projects/ContractorDashboard.tsx"
+  ],
+  "No activities logged yet.": [
+   "src/pages/Projects/ContractorDashboard.tsx"
+  ],
+  "Payment History": [
+   "src/pages/Projects/ContractorDashboard.tsx",
+   "src/pages/Workforce/WorkforceDetail.tsx"
+  ],
+  "No payments recorded yet.": [
+   "src/pages/Projects/ContractorDashboard.tsx",
+   "src/pages/Workforce/WorkforceDetail.tsx"
+  ],
+  "Ref:": [
+   "src/pages/Projects/ContractorDashboard.tsx"
+  ],
+  "Log Daily Activity": [
+   "src/pages/Projects/ContractorDashboard.tsx"
+  ],
+  "-- General / Unassigned --": [
+   "src/pages/Projects/ContractorDashboard.tsx"
+  ],
+  "What work was done?": [
+   "src/pages/Projects/ContractorDashboard.tsx"
+  ],
+  "Add to Overall Progress (%)": [
+   "src/pages/Projects/ContractorDashboard.tsx"
+  ],
+  "Current progress is": [
+   "src/pages/Projects/ContractorDashboard.tsx"
+  ],
+  "Save Activity": [
+   "src/pages/Projects/ContractorDashboard.tsx"
+  ],
+  "Record Payment to Contractor": [
+   "src/pages/Projects/ContractorDashboard.tsx"
+  ],
+  "Reference / Txn No.": [
+   "src/pages/Projects/ContractorDashboard.tsx"
+  ],
+  "Save Payment": [
+   "src/pages/Projects/ContractorDashboard.tsx"
+  ],
+  "e.g. Living Room False Ceiling Option 1": [
+   "src/pages/Projects/PlansIdeasTab.tsx"
+  ],
+  "Pending Approval": [
+   "src/pages/Projects/PlansIdeasTab.tsx"
+  ],
+  "Approved": [
+   "src/pages/Projects/PlansIdeasTab.tsx"
+  ],
+  "Rejected": [
+   "src/pages/Projects/PlansIdeasTab.tsx"
+  ],
+  "Plans & Ideas Workspace": [
+   "src/pages/Projects/PlansIdeasTab.tsx"
+  ],
+  "Upload and approve floor plans, 3D elevations, and interior design references.": [
+   "src/pages/Projects/PlansIdeasTab.tsx"
+  ],
+  "Add New": [
+   "src/pages/Projects/PlansIdeasTab.tsx"
+  ],
+  "Title": [
+   "src/pages/Projects/PlansIdeasTab.tsx"
+  ],
+  "Floor Plan": [
+   "src/pages/Projects/PlansIdeasTab.tsx"
+  ],
+  "3D Elevation": [
+   "src/pages/Projects/PlansIdeasTab.tsx"
+  ],
+  "Interior Design": [
+   "src/pages/Projects/PlansIdeasTab.tsx"
+  ],
+  "Exterior Design": [
+   "src/pages/Projects/PlansIdeasTab.tsx"
+  ],
+  "Reference Image": [
+   "src/pages/Projects/PlansIdeasTab.tsx"
+  ],
+  "Description / Notes": [
+   "src/pages/Projects/PlansIdeasTab.tsx"
+  ],
+  "Upload File (Optional)": [
+   "src/pages/Projects/PlansIdeasTab.tsx"
+  ],
+  "Upload File": [
+   "src/pages/Projects/PlansIdeasTab.tsx"
+  ],
+  "No plans or ideas added yet.": [
+   "src/pages/Projects/PlansIdeasTab.tsx"
+  ],
+  "PDF": [
+   "src/pages/Projects/PlansIdeasTab.tsx",
+   "src/pages/Reports/LabourWeek.tsx"
+  ],
+  "Document File": [
+   "src/pages/Projects/PlansIdeasTab.tsx"
+  ],
+  "View File": [
+   "src/pages/Projects/PlansIdeasTab.tsx"
+  ],
+  "Pending": [
+   "src/pages/Projects/PlansIdeasTab.tsx",
+   "src/pages/Workforce/WorkforceDetail.tsx"
+  ],
+  "e.g. Electrical wiring for first floor": [
+   "src/pages/Projects/ProjectContractorsTab.tsx"
+  ],
+  "Assigned Contractors": [
+   "src/pages/Projects/ProjectContractorsTab.tsx"
+  ],
+  "Assign Contractor": [
+   "src/pages/Projects/ProjectContractorsTab.tsx"
+  ],
+  "Assign New Contractor": [
+   "src/pages/Projects/ProjectContractorsTab.tsx"
+  ],
+  "Select Contractor": [
+   "src/pages/Projects/ProjectContractorsTab.tsx"
+  ],
+  "setFormData(": [
+   "src/pages/Projects/ProjectContractorsTab.tsx",
+   "src/pages/Purchases/PaymentModal.tsx",
+   "src/pages/Settings/index.tsx"
+  ],
+  "-- Choose --": [
+   "src/pages/Projects/ProjectContractorsTab.tsx"
+  ],
+  "Compensation Model": [
+   "src/pages/Projects/ProjectContractorsTab.tsx"
+  ],
+  "Fixed Lumpsum": [
+   "src/pages/Projects/ProjectContractorsTab.tsx"
+  ],
+  "Per Sq.ft": [
+   "src/pages/Projects/ProjectContractorsTab.tsx"
+  ],
+  "Daily Wages": [
+   "src/pages/Projects/ProjectContractorsTab.tsx"
+  ],
+  "Payment Method": [
+   "src/pages/Projects/ProjectContractorsTab.tsx"
+  ],
+  "Full Payment at End of Job": [
+   "src/pages/Projects/ProjectContractorsTab.tsx"
+  ],
+  "Milestone Based (Mini-contract)": [
+   "src/pages/Projects/ProjectContractorsTab.tsx"
+  ],
+  "Assigned Scope / Description": [
+   "src/pages/Projects/ProjectContractorsTab.tsx"
+  ],
+  "Agreed Value (₹)": [
+   "src/pages/Projects/ProjectContractorsTab.tsx",
+   "src/pages/Projects/ProjectModal.tsx"
+  ],
+  "Confirm Assignment": [
+   "src/pages/Projects/ProjectContractorsTab.tsx"
+  ],
+  "No contractors assigned to this project yet.": [
+   "src/pages/Projects/ProjectContractorsTab.tsx"
+  ],
+  "Assigned Scope": [
+   "src/pages/Projects/ProjectContractorsTab.tsx"
+  ],
+  "Work Progress": [
+   "src/pages/Projects/ProjectContractorsTab.tsx"
+  ],
+  "Dashboard & Logs": [
+   "src/pages/Projects/ProjectContractorsTab.tsx"
+  ],
+  "Record a payment or expense for this person on this project": [
+   "src/pages/Projects/ProjectDetails.tsx"
+  ],
+  "Remove from project": [
+   "src/pages/Projects/ProjectDetails.tsx"
+  ],
+  "Loading or Project not found...": [
+   "src/pages/Projects/ProjectDetails.tsx"
+  ],
+  "Customer:": [
+   "src/pages/Projects/ProjectDetails.tsx"
+  ],
+  "Quotations": [
+   "src/pages/Projects/ProjectDetails.tsx",
+   "src/pages/Quotations/QuotationTree.tsx"
+  ],
+  "Share Case Study": [
+   "src/pages/Projects/ProjectDetails.tsx"
+  ],
+  "Overview & Staff": [
+   "src/pages/Projects/ProjectDetails.tsx"
+  ],
+  "Schedule": [
+   "src/pages/Projects/ProjectDetails.tsx"
+  ],
+  "Stages": [
+   "src/pages/Projects/ProjectDetails.tsx",
+   "src/pages/Projects/ProjectStagesTab.tsx"
+  ],
+  "Plans & Ideas": [
+   "src/pages/Projects/ProjectDetails.tsx"
+  ],
+  "Finances": [
+   "src/pages/Projects/ProjectDetails.tsx"
+  ],
+  "Contractor Management": [
+   "src/pages/Projects/ProjectDetails.tsx"
+  ],
+  "Overview": [
+   "src/pages/Projects/ProjectDetails.tsx"
+  ],
+  "Progress": [
+   "src/pages/Projects/ProjectDetails.tsx",
+   "src/pages/Projects/ProjectList.tsx",
+   "src/pages/Settlements/index.tsx",
+   "src/pages/Settlements/SettlementList.tsx"
+  ],
+  "Original ₹": [
+   "src/pages/Projects/ProjectDetails.tsx"
+  ],
+  "Total Collected": [
+   "src/pages/Projects/ProjectDetails.tsx"
+  ],
+  "Pending Amount": [
+   "src/pages/Projects/ProjectDetails.tsx"
+  ],
+  "Payment Received": [
+   "src/pages/Projects/ProjectDetails.tsx"
+  ],
+  "Total Expenses": [
+   "src/pages/Projects/ProjectDetails.tsx"
+  ],
+  "Net (Collected − Spent)": [
+   "src/pages/Projects/ProjectDetails.tsx"
+  ],
+  "Profitability": [
+   "src/pages/Projects/ProjectDetails.tsx"
+  ],
+  "Only you see this": [
+   "src/pages/Projects/ProjectDetails.tsx"
+  ],
+  "Agreed value (customer pays)": [
+   "src/pages/Projects/ProjectDetails.tsx"
+  ],
+  "Allocated budget (to build)": [
+   "src/pages/Projects/ProjectDetails.tsx"
+  ],
+  "Planned profit": [
+   "src/pages/Projects/ProjectDetails.tsx"
+  ],
+  "Spent so far": [
+   "src/pages/Projects/ProjectDetails.tsx"
+  ],
+  "Budget used": [
+   "src/pages/Projects/ProjectDetails.tsx"
+  ],
+  "Budget remaining": [
+   "src/pages/Projects/ProjectDetails.tsx"
+  ],
+  "Spending has passed the budget you set aside. Every rupee over this now comes out of your profit.": [
+   "src/pages/Projects/ProjectDetails.tsx"
+  ],
+  "Set an": [
+   "src/pages/Projects/ProjectDetails.tsx"
+  ],
+  "Allocated amount": [
+   "src/pages/Projects/ProjectDetails.tsx"
+  ],
+  "People working at this site": [
+   "src/pages/Projects/ProjectDetails.tsx"
+  ],
+  "-- Select Person --": [
+   "src/pages/Projects/ProjectDetails.tsx"
+  ],
+  "Add": [
+   "src/pages/Projects/ProjectDetails.tsx",
+   "src/pages/Projects/schedule/ActivityEditor.tsx"
+  ],
+  "Role": [
+   "src/pages/Projects/ProjectDetails.tsx"
+  ],
+  "setExpenseModalTarget(": [
+   "src/pages/Projects/ProjectDetails.tsx"
+  ],
+  "Record Pay": [
+   "src/pages/Projects/ProjectDetails.tsx"
+  ],
+  "No staff assigned yet.": [
+   "src/pages/Projects/ProjectDetails.tsx"
+  ],
+  "Inbound Payments (From Customer)": [
+   "src/pages/Projects/ProjectDetails.tsx"
+  ],
+  "Stage": [
+   "src/pages/Projects/ProjectDetails.tsx",
+   "src/pages/Projects/schedule/ActivityEditor.tsx"
+  ],
+  "No payments collected yet.": [
+   "src/pages/Projects/ProjectDetails.tsx"
+  ],
+  "Project Expenses": [
+   "src/pages/Projects/ProjectDetails.tsx"
+  ],
+  "Payee": [
+   "src/pages/Projects/ProjectDetails.tsx"
+  ],
+  "Stage/Desc": [
+   "src/pages/Projects/ProjectDetails.tsx"
+  ],
+  "No expenses recorded yet.": [
+   "src/pages/Projects/ProjectDetails.tsx",
+   "src/pages/Reports/FinanceReport.tsx"
+  ],
+  "Search projects...": [
+   "src/pages/Projects/ProjectList.tsx"
+  ],
+  "Edit Project": [
+   "src/pages/Projects/ProjectList.tsx"
+  ],
+  "Loading projects...": [
+   "src/pages/Projects/ProjectList.tsx"
+  ],
+  "Projects": [
+   "src/pages/Projects/ProjectList.tsx"
+  ],
+  "New Project": [
+   "src/pages/Projects/ProjectList.tsx"
+  ],
+  "Project Title": [
+   "src/pages/Projects/ProjectList.tsx",
+   "src/pages/Projects/ProjectModal.tsx"
+  ],
+  "Type": [
+   "src/pages/Projects/ProjectList.tsx",
+   "src/pages/Workforce/SupervisorAccessPanel.tsx",
+   "src/pages/Workforce/WorkforceDetail.tsx",
+   "src/pages/Workforce/WorkforceModal.tsx"
+  ],
+  "Value": [
+   "src/pages/Projects/ProjectList.tsx"
+  ],
+  "Missing": [
+   "src/pages/Projects/ProjectList.tsx"
+  ],
+  "e.g. Skyline Villa": [
+   "src/pages/Projects/ProjectModal.tsx"
+  ],
+  "Full site location...": [
+   "src/pages/Projects/ProjectModal.tsx"
+  ],
+  "e.g. Added first-floor balcony slope work": [
+   "src/pages/Projects/ProjectModal.tsx"
+  ],
+  "-- Select a Customer --": [
+   "src/pages/Projects/ProjectModal.tsx"
+  ],
+  "No customers found. Please create a customer first.": [
+   "src/pages/Projects/ProjectModal.tsx"
+  ],
+  "Site Address": [
+   "src/pages/Projects/ProjectModal.tsx"
+  ],
+  "Project Type": [
+   "src/pages/Projects/ProjectModal.tsx"
+  ],
+  "Renovation": [
+   "src/pages/Projects/ProjectModal.tsx"
+  ],
+  "What the customer pays you.": [
+   "src/pages/Projects/ProjectModal.tsx"
+  ],
+  "Why is the agreed value changing?": [
+   "src/pages/Projects/ProjectModal.tsx"
+  ],
+  "Was ₹": [
+   "src/pages/Projects/ProjectModal.tsx"
+  ],
+  "Allocated Amount (₹)": [
+   "src/pages/Projects/ProjectModal.tsx"
+  ],
+  "Planning": [
+   "src/pages/Projects/ProjectModal.tsx"
+  ],
+  "Not Started": [
+   "src/pages/Projects/ProjectModal.tsx"
+  ],
+  "In Progress": [
+   "src/pages/Projects/ProjectModal.tsx"
+  ],
+  "On Hold": [
+   "src/pages/Projects/ProjectModal.tsx"
+  ],
+  "Delayed": [
+   "src/pages/Projects/ProjectModal.tsx",
+   "src/pages/Projects/ProjectStagesTab.tsx"
+  ],
+  "Completed": [
+   "src/pages/Projects/ProjectModal.tsx"
+  ],
+  "Cancelled": [
+   "src/pages/Projects/ProjectModal.tsx"
+  ],
+  "Progress (%)": [
+   "src/pages/Projects/ProjectModal.tsx"
+  ],
+  "Handover": [
+   "src/pages/Projects/ProjectStagesTab.tsx"
+  ],
+  "Stages running late": [
+   "src/pages/Projects/ProjectStagesTab.tsx"
+  ],
+  "e.g. Foundation": [
+   "src/pages/Projects/ProjectStagesTab.tsx"
+  ],
+  "Click to rename": [
+   "src/pages/Projects/ProjectStagesTab.tsx"
+  ],
+  "Contains work with no slack — any delay here moves the handover date": [
+   "src/pages/Projects/ProjectStagesTab.tsx"
+  ],
+  "Share progress": [
+   "src/pages/Projects/ProjectStagesTab.tsx"
+  ],
+  "Add stage": [
+   "src/pages/Projects/ProjectStagesTab.tsx"
+  ],
+  "Save": [
+   "src/pages/Projects/ProjectStagesTab.tsx"
+  ],
+  "No stages yet. Add one to group the work on this site.": [
+   "src/pages/Projects/ProjectStagesTab.tsx"
+  ],
+  "updateStage(projectId, stage.id,": [
+   "src/pages/Projects/ProjectStagesTab.tsx"
+  ],
+  "No activities scheduled under this stage yet": [
+   "src/pages/Projects/ProjectStagesTab.tsx"
+  ],
+  "Slack": [
+   "src/pages/Projects/ProjectStagesTab.tsx",
+   "src/pages/Projects/schedule/ScheduleTab.tsx"
+  ],
+  "vs plan": [
+   "src/pages/Projects/ProjectStagesTab.tsx"
+  ],
+  "Critical": [
+   "src/pages/Projects/ProjectStagesTab.tsx"
+  ],
+  "milestone": [
+   "src/pages/Projects/ProjectStagesTab.tsx"
+  ],
+  "e.g. Ground floor slab pour": [
+   "src/pages/Projects/schedule/ActivityEditor.tsx"
+  ],
+  "e.g. 118000": [
+   "src/pages/Projects/schedule/ActivityEditor.tsx"
+  ],
+  "Extra days to wait (or overlap, if negative)": [
+   "src/pages/Projects/schedule/ActivityEditor.tsx"
+  ],
+  "e.g. Rain — no pour possible for four days": [
+   "src/pages/Projects/schedule/ActivityEditor.tsx"
+  ],
+  "Promise": [
+   "src/pages/Projects/schedule/ActivityEditor.tsx"
+  ],
+  "Currently scheduled": [
+   "src/pages/Projects/schedule/ActivityEditor.tsx"
+  ],
+  "Activity": [
+   "src/pages/Projects/schedule/ActivityEditor.tsx",
+   "src/pages/Projects/schedule/ScheduleTab.tsx"
+  ],
+  "— No stage —": [
+   "src/pages/Projects/schedule/ActivityEditor.tsx"
+  ],
+  "Duration (working days)": [
+   "src/pages/Projects/schedule/ActivityEditor.tsx"
+  ],
+  "Progress (": [
+   "src/pages/Projects/schedule/ActivityEditor.tsx"
+  ],
+  "Budget (₹, optional)": [
+   "src/pages/Projects/schedule/ActivityEditor.tsx"
+  ],
+  "Waits for": [
+   "src/pages/Projects/schedule/ActivityEditor.tsx"
+  ],
+  "Nothing — this can start as soon as the project does.": [
+   "src/pages/Projects/schedule/ActivityEditor.tsx"
+  ],
+  "gap": [
+   "src/pages/Projects/schedule/ActivityEditor.tsx"
+  ],
+  "Reason for delay (optional)": [
+   "src/pages/Projects/schedule/ActivityEditor.tsx"
+  ],
+  "Shows against the activity, so the answer to “why is it late” is recorded when it happens.": [
+   "src/pages/Projects/schedule/ActivityEditor.tsx"
+  ],
+  "Delete": [
+   "src/pages/Projects/schedule/ActivityEditor.tsx",
+   "src/pages/Purchases/PurchasesDashboard.tsx",
+   "src/pages/Reports/SavedReports.tsx"
+  ],
+  "Today": [
+   "src/pages/Projects/schedule/GanttChart.tsx"
+  ],
+  "fromX + 2)": [
+   "src/pages/Projects/schedule/GanttChart.tsx"
+  ],
+  "Forecast handover": [
+   "src/pages/Projects/schedule/ScheduleTab.tsx"
+  ],
+  "Against the plan": [
+   "src/pages/Projects/schedule/ScheduleTab.tsx"
+  ],
+  "Critical activities": [
+   "src/pages/Projects/schedule/ScheduleTab.tsx"
+  ],
+  "Work complete": [
+   "src/pages/Projects/schedule/ScheduleTab.tsx"
+  ],
+  "Freeze today": [
+   "src/pages/Projects/schedule/ScheduleTab.tsx"
+  ],
+  "Double-click to edit": [
+   "src/pages/Projects/schedule/ScheduleTab.tsx"
+  ],
+  "On the critical path": [
+   "src/pages/Projects/schedule/ScheduleTab.tsx"
+  ],
+  "Zoom out": [
+   "src/pages/Projects/schedule/ScheduleTab.tsx"
+  ],
+  "Zoom in": [
+   "src/pages/Projects/schedule/ScheduleTab.tsx"
+  ],
+  "out.push(": [
+   "src/pages/Projects/schedule/ScheduleTab.tsx"
+  ],
+  "0 ? 'bad' : slip": [
+   "src/pages/Projects/schedule/ScheduleTab.tsx"
+  ],
+  "Baseline": [
+   "src/pages/Projects/schedule/ScheduleTab.tsx"
+  ],
+  "Links": [
+   "src/pages/Projects/schedule/ScheduleTab.tsx"
+  ],
+  "Critical path only": [
+   "src/pages/Projects/schedule/ScheduleTab.tsx"
+  ],
+  "Start": [
+   "src/pages/Projects/schedule/ScheduleTab.tsx",
+   "src/pages/Reports/ProgressReport.tsx"
+  ],
+  "Finish": [
+   "src/pages/Projects/schedule/ScheduleTab.tsx",
+   "src/pages/Reports/ProgressReport.tsx"
+  ],
+  "On schedule": [
+   "src/pages/Projects/schedule/ScheduleTab.tsx"
+  ],
+  "Critical — no slack": [
+   "src/pages/Projects/schedule/ScheduleTab.tsx"
+  ],
+  "Finished": [
+   "src/pages/Projects/schedule/ScheduleTab.tsx"
+  ],
+  "Original plan": [
+   "src/pages/Projects/schedule/ScheduleTab.tsx"
+  ],
+  "Milestone": [
+   "src/pages/Projects/schedule/ScheduleTab.tsx"
+  ],
+  "No schedule yet": [
+   "src/pages/Projects/schedule/ScheduleTab.tsx"
+  ],
+  "Add the first activity": [
+   "src/pages/Projects/schedule/ScheduleTab.tsx"
+  ],
+  "Materials bought for this site": [
+   "src/pages/Projects/SiteShopSpend.tsx"
+  ],
+  "No material bills recorded against this site yet.": [
+   "src/pages/Projects/SiteShopSpend.tsx"
+  ],
+  "Shop": [
+   "src/pages/Projects/SiteShopSpend.tsx",
+   "src/pages/Settlements/index.tsx",
+   "src/pages/Settlements/SettlementList.tsx"
+  ],
+  "Billed": [
+   "src/pages/Projects/SiteShopSpend.tsx",
+   "src/pages/Purchases/PurchasesDashboard.tsx",
+   "src/pages/Vendors/VendorDetail.tsx"
+  ],
+  "Still to pay": [
+   "src/pages/Projects/SiteShopSpend.tsx",
+   "src/pages/Vendors/VendorDetail.tsx"
+  ],
+  "· not in the shops list": [
+   "src/pages/Projects/SiteShopSpend.tsx"
+  ],
+  "All shops, this site": [
+   "src/pages/Projects/SiteShopSpend.tsx"
+  ],
+  "Optional": [
+   "src/pages/Purchases/PaymentModal.tsx",
+   "src/pages/Purchases/PurchaseModal.tsx"
+  ],
+  "balance)": [
+   "src/pages/Purchases/PaymentModal.tsx"
+  ],
+  "Log Payment": [
+   "src/pages/Purchases/PaymentModal.tsx",
+   "src/pages/Purchases/PurchaseModal.tsx",
+   "src/pages/Purchases/PurchasesDashboard.tsx"
+  ],
+  "Paying to": [
+   "src/pages/Purchases/PaymentModal.tsx"
+  ],
+  "Total Bill: ₹": [
+   "src/pages/Purchases/PaymentModal.tsx"
+  ],
+  "Balance: ₹": [
+   "src/pages/Purchases/PaymentModal.tsx"
+  ],
+  "Payment Amount (₹)": [
+   "src/pages/Purchases/PaymentModal.tsx"
+  ],
+  "Payment Date": [
+   "src/pages/Purchases/PaymentModal.tsx"
+  ],
+  "Paid from": [
+   "src/pages/Purchases/PaymentModal.tsx",
+   "src/pages/Purchases/PayShopModal.tsx"
+  ],
+  "Company bank": [
+   "src/pages/Purchases/PaymentModal.tsx",
+   "src/pages/Purchases/PayShopModal.tsx"
+  ],
+  "Company cash": [
+   "src/pages/Purchases/PaymentModal.tsx",
+   "src/pages/Purchases/PayShopModal.tsx"
+  ],
+  "Company UPI": [
+   "src/pages/Purchases/PaymentModal.tsx",
+   "src/pages/Purchases/PayShopModal.tsx"
+  ],
+  "Owner personally": [
+   "src/pages/Purchases/PaymentModal.tsx",
+   "src/pages/Purchases/PayShopModal.tsx"
+  ],
+  "Reference Number / UTR": [
+   "src/pages/Purchases/PaymentModal.tsx"
+  ],
+  "cheque / UPI no.": [
+   "src/pages/Purchases/PayShopModal.tsx"
+  ],
+  "One amount — it comes off the oldest bills first": [
+   "src/pages/Purchases/PayShopModal.tsx"
+  ],
+  "They are owed": [
+   "src/pages/Purchases/PayShopModal.tsx"
+  ],
+  "Pay it all": [
+   "src/pages/Purchases/PayShopModal.tsx"
+  ],
+  "Nothing is outstanding with": [
+   "src/pages/Purchases/PayShopModal.tsx"
+  ],
+  "How much are you paying?": [
+   "src/pages/Purchases/PayShopModal.tsx"
+  ],
+  "How": [
+   "src/pages/Purchases/PayShopModal.tsx"
+  ],
+  "Bank transfer": [
+   "src/pages/Purchases/PayShopModal.tsx"
+  ],
+  "Reference": [
+   "src/pages/Purchases/PayShopModal.tsx"
+  ],
+  "(optional)": [
+   "src/pages/Purchases/PayShopModal.tsx"
+  ],
+  "Note": [
+   "src/pages/Purchases/PayShopModal.tsx"
+  ],
+  "Bill": [
+   "src/pages/Purchases/PayShopModal.tsx",
+   "src/pages/Purchases/PurchasesDashboard.tsx",
+   "src/pages/Vendors/VendorDetail.tsx"
+  ],
+  "Owed now": [
+   "src/pages/Purchases/PayShopModal.tsx"
+  ],
+  "This payment": [
+   "src/pages/Purchases/PayShopModal.tsx"
+  ],
+  "Left on it": [
+   "src/pages/Purchases/PayShopModal.tsx"
+  ],
+  "· due": [
+   "src/pages/Purchases/PayShopModal.tsx"
+  ],
+  "closed": [
+   "src/pages/Purchases/PayShopModal.tsx",
+   "src/pages/Vendors/VendorDetail.tsx"
+  ],
+  "That is": [
+   "src/pages/Purchases/PayShopModal.tsx"
+  ],
+  "more than": [
+   "src/pages/Purchases/PayShopModal.tsx"
+  ],
+  "One payment, recorded against each bill it settles. Each site keeps its own cost.": [
+   "src/pages/Purchases/PayShopModal.tsx"
+  ],
+  "New shop name, e.g. SRK Cements": [
+   "src/pages/Purchases/PurchaseModal.tsx"
+  ],
+  "e.g. Cement and steel for first floor slab": [
+   "src/pages/Purchases/PurchaseModal.tsx"
+  ],
+  "Item": [
+   "src/pages/Purchases/PurchaseModal.tsx"
+  ],
+  "Qty": [
+   "src/pages/Purchases/PurchaseModal.tsx"
+  ],
+  "Unit": [
+   "src/pages/Purchases/PurchaseModal.tsx"
+  ],
+  "Remove item": [
+   "src/pages/Purchases/PurchaseModal.tsx"
+  ],
+  "Shop / Supplier": [
+   "src/pages/Purchases/PurchaseModal.tsx"
+  ],
+  "+ New shop (type below)": [
+   "src/pages/Purchases/PurchaseModal.tsx"
+  ],
+  "-- General / not project-specific --": [
+   "src/pages/Purchases/PurchaseModal.tsx"
+  ],
+  "Purchased by": [
+   "src/pages/Purchases/PurchaseModal.tsx"
+  ],
+  "-- Not recorded --": [
+   "src/pages/Purchases/PurchaseModal.tsx"
+  ],
+  "Who physically bought this, for site accountability.": [
+   "src/pages/Purchases/PurchaseModal.tsx"
+  ],
+  "What was purchased": [
+   "src/pages/Purchases/PurchaseModal.tsx"
+  ],
+  "updateLine(li.id,": [
+   "src/pages/Purchases/PurchaseModal.tsx"
+  ],
+  "Add item": [
+   "src/pages/Purchases/PurchaseModal.tsx"
+  ],
+  "Total amount (₹)": [
+   "src/pages/Purchases/PurchaseModal.tsx"
+  ],
+  "Purchase date": [
+   "src/pages/Purchases/PurchaseModal.tsx"
+  ],
+  "Payment due date": [
+   "src/pages/Purchases/PurchaseModal.tsx"
+  ],
+  "You'll be reminded 3 days, 1 day and 1 hour before.": [
+   "src/pages/Purchases/PurchaseModal.tsx"
+  ],
+  "Payments cannot be changed here.": [
+   "src/pages/Purchases/PurchaseModal.tsx"
+  ],
+  "Already paid on this bill:": [
+   "src/pages/Purchases/PurchaseModal.tsx"
+  ],
+  "on the row.": [
+   "src/pages/Purchases/PurchaseModal.tsx"
+  ],
+  "How is this being paid?": [
+   "src/pages/Purchases/PurchaseModal.tsx"
+  ],
+  "Amount paid now (₹)": [
+   "src/pages/Purchases/PurchaseModal.tsx"
+  ],
+  "Reference no.": [
+   "src/pages/Purchases/PurchaseModal.tsx"
+  ],
+  "Total ₹": [
+   "src/pages/Purchases/PurchaseModal.tsx"
+  ],
+  "· Paid ₹": [
+   "src/pages/Purchases/PurchaseModal.tsx"
+  ],
+  "Open this shop": [
+   "src/pages/Purchases/PurchasesDashboard.tsx",
+   "src/pages/Settlements/index.tsx",
+   "src/pages/Settlements/SettlementList.tsx"
+  ],
+  "Edit this bill": [
+   "src/pages/Purchases/PurchasesDashboard.tsx"
+  ],
+  "Delete this bill": [
+   "src/pages/Purchases/PurchasesDashboard.tsx"
+  ],
+  "Track future expenses and vendor bills": [
+   "src/pages/Purchases/PurchasesDashboard.tsx"
+  ],
+  "Add Purchase / Bill": [
+   "src/pages/Purchases/PurchasesDashboard.tsx"
+  ],
+  "Total Unpaid (Future Expenses)": [
+   "src/pages/Purchases/PurchasesDashboard.tsx"
+  ],
+  "Date / Due": [
+   "src/pages/Purchases/PurchasesDashboard.tsx"
+  ],
+  "Bill Amount": [
+   "src/pages/Purchases/PurchasesDashboard.tsx"
+  ],
+  "Balance": [
+   "src/pages/Purchases/PurchasesDashboard.tsx",
+   "src/pages/Settlements/index.tsx",
+   "src/pages/Settlements/SettlementList.tsx",
+   "src/pages/Vendors/VendorDetail.tsx"
+  ],
+  "No purchases logged yet.": [
+   "src/pages/Purchases/PurchasesDashboard.tsx"
+  ],
+  "Due": [
+   "src/pages/Purchases/PurchasesDashboard.tsx",
+   "src/pages/Settlements/index.tsx",
+   "src/pages/Settlements/SettlementList.tsx"
+  ],
+  "Edit": [
+   "src/pages/Purchases/PurchasesDashboard.tsx",
+   "src/pages/Vendors/VendorDetail.tsx"
+  ],
+  "Back to this quotation": [
+   "src/pages/Quotations/Builder.tsx"
+  ],
+  "Translation may be outdated": [
+   "src/pages/Quotations/Builder.tsx"
+  ],
+  "Auto-translate to Tamil": [
+   "src/pages/Quotations/Builder.tsx"
+  ],
+  "Name as it should appear on the quotation": [
+   "src/pages/Quotations/Builder.tsx"
+  ],
+  "Site name as it should appear on the quotation": [
+   "src/pages/Quotations/Builder.tsx"
+  ],
+  "e.g. S. Manikanda Prabhu": [
+   "src/pages/Quotations/Builder.tsx"
+  ],
+  "e.g. Ground Floor": [
+   "src/pages/Quotations/Builder.tsx"
+  ],
+  "Rate (₹)": [
+   "src/pages/Quotations/Builder.tsx"
+  ],
+  "Inline measurement (optional) e.g. 6": [
+   "src/pages/Quotations/Builder.tsx"
+  ],
+  "Specification Name (e.g. RCC FOOTING)": [
+   "src/pages/Quotations/Builder.tsx"
+  ],
+  "Remove this column from the quotation": [
+   "src/pages/Quotations/Builder.tsx"
+  ],
+  "Remove this item": [
+   "src/pages/Quotations/Builder.tsx"
+  ],
+  "Type the area/volume directly, or fill L/W/H above to calculate it": [
+   "src/pages/Quotations/Builder.tsx"
+  ],
+  "normalizeMeasurementGroups([": [
+   "src/pages/Quotations/Builder.tsx"
+  ],
+  "1 ? `Rev$": [
+   "src/pages/Quotations/Builder.tsx"
+  ],
+  "1 ? ` of $": [
+   "src/pages/Quotations/Builder.tsx"
+  ],
+  "You are looking at": [
+   "src/pages/Quotations/Builder.tsx"
+  ],
+  "version": [
+   "src/pages/Quotations/Builder.tsx"
+  ],
+  "Save as new version": [
+   "src/pages/Quotations/Builder.tsx"
+  ],
+  "- it becomes version": [
+   "src/pages/Quotations/Builder.tsx"
+  ],
+  "navigate(`/quotations/$": [
+   "src/pages/Quotations/Builder.tsx",
+   "src/pages/Quotations/QuotationTree.tsx"
+  ],
+  "Open the latest version": [
+   "src/pages/Quotations/Builder.tsx"
+  ],
+  "EN": [
+   "src/pages/Quotations/Builder.tsx"
+  ],
+  "TA": [
+   "src/pages/Quotations/Builder.tsx"
+  ],
+  "Editor": [
+   "src/pages/Quotations/Builder.tsx"
+  ],
+  "Live Preview": [
+   "src/pages/Quotations/Builder.tsx"
+  ],
+  "General Details": [
+   "src/pages/Quotations/Builder.tsx"
+  ],
+  "Quotation Type": [
+   "src/pages/Quotations/Builder.tsx"
+  ],
+  "Type A: Labour Quotation": [
+   "src/pages/Quotations/Builder.tsx"
+  ],
+  "Type B: Full Specification": [
+   "src/pages/Quotations/Builder.tsx"
+  ],
+  "Type C: Measurement Bill": [
+   "src/pages/Quotations/Builder.tsx"
+  ],
+  "Type D: Letter-pad (free-form)": [
+   "src/pages/Quotations/Builder.tsx"
+  ],
+  "-- Not linked to a customer --": [
+   "src/pages/Quotations/Builder.tsx"
+  ],
+  "Not linked to a customer — this quotation won't appear on any customer's page.": [
+   "src/pages/Quotations/Builder.tsx"
+  ],
+  "-- No project yet --": [
+   "src/pages/Quotations/Builder.tsx"
+  ],
+  "No project picked - it will be filed under \"Not linked to a project yet\" for this customer.": [
+   "src/pages/Quotations/Builder.tsx"
+  ],
+  "Contractor Name (Optional, used in Type B)": [
+   "src/pages/Quotations/Builder.tsx"
+  ],
+  "Labour Rates (Per Floor)": [
+   "src/pages/Quotations/Builder.tsx"
+  ],
+  "setLabourItems([...labourItems,": [
+   "src/pages/Quotations/Builder.tsx"
+  ],
+  "+ Add Floor": [
+   "src/pages/Quotations/Builder.tsx"
+  ],
+  "setLabourScope([...labourScope,": [
+   "src/pages/Quotations/Builder.tsx"
+  ],
+  "+ Add Item": [
+   "src/pages/Quotations/Builder.tsx"
+  ],
+  "Pricing": [
+   "src/pages/Quotations/Builder.tsx"
+  ],
+  "All-inclusive Rate (per sq.ft)": [
+   "src/pages/Quotations/Builder.tsx"
+  ],
+  "Specifications List": [
+   "src/pages/Quotations/Builder.tsx"
+  ],
+  "setFullSpecItems([...fullSpecItems,": [
+   "src/pages/Quotations/Builder.tsx"
+  ],
+  "+ Add Specification": [
+   "src/pages/Quotations/Builder.tsx"
+  ],
+  "Mix Ratio / Grade (Optional)": [
+   "src/pages/Quotations/Builder.tsx"
+  ],
+  "Brand Options (Optional)": [
+   "src/pages/Quotations/Builder.tsx"
+  ],
+  "Max Rate Cap ₹ (Optional)": [
+   "src/pages/Quotations/Builder.tsx"
+  ],
+  "Measurement Bill Details": [
+   "src/pages/Quotations/Builder.tsx"
+  ],
+  "setMeasurementGroups([...measurementGroups,": [
+   "src/pages/Quotations/Builder.tsx"
+  ],
+  "+ Add Group (Floor/Phase)": [
+   "src/pages/Quotations/Builder.tsx"
+  ],
+  "Extra columns": [
+   "src/pages/Quotations/Builder.tsx"
+  ],
+  "+ Add column": [
+   "src/pages/Quotations/Builder.tsx"
+  ],
+  "No extra columns. The bill shows Desc/Tag, L, W, H/D, Nos, Qty.": [
+   "src/pages/Quotations/Builder.tsx"
+  ],
+  "Saved:": [
+   "src/pages/Quotations/Builder.tsx"
+  ],
+  "[...cols,": [
+   "src/pages/Quotations/Builder.tsx"
+  ],
+  "+ Add Line Item": [
+   "src/pages/Quotations/Builder.tsx"
+  ],
+  "Unit Rate (₹)": [
+   "src/pages/Quotations/Builder.tsx"
+  ],
+  "Desc/Tag": [
+   "src/pages/Quotations/Builder.tsx"
+  ],
+  "Nos": [
+   "src/pages/Quotations/Builder.tsx"
+  ],
+  "Qty (auto)": [
+   "src/pages/Quotations/Builder.tsx"
+  ],
+  "+ Add Dimension Row": [
+   "src/pages/Quotations/Builder.tsx"
+  ],
+  "Total Qty:": [
+   "src/pages/Quotations/Builder.tsx"
+  ],
+  "Amount:": [
+   "src/pages/Quotations/Builder.tsx"
+  ],
+  "Letter-pad (free-form) quotation": [
+   "src/pages/Quotations/Builder.tsx"
+  ],
+  "Payment schedule": [
+   "src/pages/Quotations/Builder.tsx"
+  ],
+  "Notes & Terms": [
+   "src/pages/Quotations/Builder.tsx"
+  ],
+  "Live A4 Preview": [
+   "src/pages/Quotations/Builder.tsx"
+  ],
+  "Updates as you type": [
+   "src/pages/Quotations/Builder.tsx"
+  ],
+  "Loading preview...": [
+   "src/pages/Quotations/Builder.tsx"
+  ],
+  "Preview isn't shown on phones": [
+   "src/pages/Quotations/Builder.tsx"
+  ],
+  "Chrome on Android won't display a PDF inside the page. Use": [
+   "src/pages/Quotations/Builder.tsx"
+  ],
+  "Download PDF": [
+   "src/pages/Quotations/Builder.tsx"
+  ],
+  "Breadcrumb": [
+   "src/pages/Quotations/QuotationTree.tsx"
+  ],
+  "Search a customer, phone, quotation number or site": [
+   "src/pages/Quotations/QuotationTree.tsx"
+  ],
+  "Not linked to a customer": [
+   "src/pages/Quotations/QuotationTree.tsx"
+  ],
+  "Not linked to a project yet": [
+   "src/pages/Quotations/QuotationTree.tsx"
+  ],
+  "Delete this quotation": [
+   "src/pages/Quotations/QuotationTree.tsx"
+  ],
+  "Could not load the quotations:": [
+   "src/pages/Quotations/QuotationTree.tsx"
+  ],
+  "Pick a customer to see his projects and every quotation made for him.": [
+   "src/pages/Quotations/QuotationTree.tsx"
+  ],
+  "No quotations yet. Create one to get started.": [
+   "src/pages/Quotations/QuotationTree.tsx"
+  ],
+  "Matching quotations": [
+   "src/pages/Quotations/QuotationTree.tsx"
+  ],
+  "No customer matches \"": [
+   "src/pages/Quotations/QuotationTree.tsx"
+  ],
+  "Show all": [
+   "src/pages/Quotations/QuotationTree.tsx"
+  ],
+  "customer page": [
+   "src/pages/Quotations/QuotationTree.tsx"
+  ],
+  "These were saved without choosing a customer, so they appear on nobody's page. Open one and pick the customer in the": [
+   "src/pages/Quotations/QuotationTree.tsx"
+  ],
+  "box to move it there.": [
+   "src/pages/Quotations/QuotationTree.tsx"
+  ],
+  "No quotations for this customer yet.": [
+   "src/pages/Quotations/QuotationTree.tsx"
+  ],
+  "project page": [
+   "src/pages/Quotations/QuotationTree.tsx"
+  ],
+  "These look like they belong to a project - the site name typed on them matches. Link them?": [
+   "src/pages/Quotations/QuotationTree.tsx"
+  ],
+  "says \"": [
+   "src/pages/Quotations/QuotationTree.tsx"
+  ],
+  "Link to": [
+   "src/pages/Quotations/QuotationTree.tsx"
+  ],
+  "Reading": [
+   "src/pages/Quotations/QuotationTree.tsx"
+  ],
+  "None of this kind here.": [
+   "src/pages/Quotations/QuotationTree.tsx"
+  ],
+  "Back to": [
+   "src/pages/Quotations/QuotationTree.tsx"
+  ],
+  "Open latest": [
+   "src/pages/Quotations/QuotationTree.tsx"
+  ],
+  "Create agreement": [
+   "src/pages/Quotations/QuotationTree.tsx"
+  ],
+  "Link to a project:": [
+   "src/pages/Quotations/QuotationTree.tsx"
+  ],
+  "Choose...": [
+   "src/pages/Quotations/QuotationTree.tsx"
+  ],
+  "Versions": [
+   "src/pages/Quotations/QuotationTree.tsx"
+  ],
+  "Could not read the versions:": [
+   "src/pages/Quotations/QuotationTree.tsx"
+  ],
+  ") : !vs ? (": [
+   "src/pages/Quotations/QuotationTree.tsx"
+  ],
+  "Version": [
+   "src/pages/Quotations/QuotationTree.tsx"
+  ],
+  "latest": [
+   "src/pages/Quotations/QuotationTree.tsx"
+  ],
+  "Financial Summary": [
+   "src/pages/Reports/FinanceReport.tsx"
+  ],
+  "All Time": [
+   "src/pages/Reports/FinanceReport.tsx"
+  ],
+  "This Month": [
+   "src/pages/Reports/FinanceReport.tsx"
+  ],
+  "This Year": [
+   "src/pages/Reports/FinanceReport.tsx"
+  ],
+  "Export CSV": [
+   "src/pages/Reports/FinanceReport.tsx"
+  ],
+  "Customer payments": [
+   "src/pages/Reports/FinanceReport.tsx"
+  ],
+  "Expenses": [
+   "src/pages/Reports/FinanceReport.tsx"
+  ],
+  "Expenses by Category": [
+   "src/pages/Reports/FinanceReport.tsx"
+  ],
+  "Money in and out, and the week's labour sheet.": [
+   "src/pages/Reports/index.tsx"
+  ],
+  "Financial Overview": [
+   "src/pages/Reports/index.tsx"
+  ],
+  "Project Progress": [
+   "src/pages/Reports/index.tsx"
+  ],
+  "Labour — the week": [
+   "src/pages/Reports/index.tsx",
+   "src/pages/Reports/LabourWeek.tsx"
+  ],
+  "Saved Reports": [
+   "src/pages/Reports/index.tsx",
+   "src/pages/Reports/SavedReports.tsx"
+  ],
+  "Men on site": [
+   "src/pages/Reports/LabourWeek.tsx"
+  ],
+  "Days worked": [
+   "src/pages/Reports/LabourWeek.tsx"
+  ],
+  "Labour this week": [
+   "src/pages/Reports/LabourWeek.tsx"
+  ],
+  "Balance this week": [
+   "src/pages/Reports/LabourWeek.tsx"
+  ],
+  "For this week only - what each man is owed in total is on the Wages screen": [
+   "src/pages/Reports/LabourWeek.tsx"
+  ],
+  "startOfWeek(new Date(),": [
+   "src/pages/Reports/LabourWeek.tsx"
+  ],
+  "buildLabourSheet(": [
+   "src/pages/Reports/LabourWeek.tsx"
+  ],
+  "adv": [
+   "src/pages/Reports/LabourWeek.tsx"
+  ],
+  "Every man, every day, with the site and the sum written out": [
+   "src/pages/Reports/LabourWeek.tsx"
+  ],
+  "All sites": [
+   "src/pages/Reports/LabourWeek.tsx",
+   "src/pages/Vendors/VendorDetail.tsx"
+  ],
+  "Print": [
+   "src/pages/Reports/LabourWeek.tsx"
+  ],
+  "Nobody was marked present in this week": [
+   "src/pages/Reports/LabourWeek.tsx"
+  ],
+  "Calculation": [
+   "src/pages/Reports/LabourWeek.tsx"
+  ],
+  "a day has no amount": [
+   "src/pages/Reports/LabourWeek.tsx"
+  ],
+  "TOTAL —": [
+   "src/pages/Reports/LabourWeek.tsx"
+  ],
+  "Sites:": [
+   "src/pages/Reports/LabourWeek.tsx"
+  ],
+  "By line of work": [
+   "src/pages/Reports/LabourWeek.tsx"
+  ],
+  "each box is how many men of that trade were on site that day": [
+   "src/pages/Reports/LabourWeek.tsx"
+  ],
+  "Project Progress Tracking": [
+   "src/pages/Reports/ProgressReport.tsx"
+  ],
+  "Overview of active project stages and completion status.": [
+   "src/pages/Reports/ProgressReport.tsx"
+  ],
+  "Currently at:": [
+   "src/pages/Reports/ProgressReport.tsx"
+  ],
+  "No stages defined yet": [
+   "src/pages/Reports/ProgressReport.tsx"
+  ],
+  "No Active Projects": [
+   "src/pages/Reports/ProgressReport.tsx"
+  ],
+  "There are currently no active projects to track.": [
+   "src/pages/Reports/ProgressReport.tsx"
+  ],
+  "Print / PDF": [
+   "src/pages/Reports/SavedReports.tsx"
+  ],
+  "Loading saved reports...": [
+   "src/pages/Reports/SavedReports.tsx"
+  ],
+  "Access previously generated financial and progress report snapshots.": [
+   "src/pages/Reports/SavedReports.tsx"
+  ],
+  "Print Preview:": [
+   "src/pages/Reports/SavedReports.tsx"
+  ],
+  "Print / Save as PDF": [
+   "src/pages/Reports/SavedReports.tsx"
+  ],
+  "Close Preview": [
+   "src/pages/Reports/SavedReports.tsx"
+  ],
+  "No Reports Saved": [
+   "src/pages/Reports/SavedReports.tsx"
+  ],
+  "Generate and save a report to see it here.": [
+   "src/pages/Reports/SavedReports.tsx"
+  ],
+  "Raw Data": [
+   "src/pages/Reports/SavedReports.tsx"
+  ],
+  "You do not have permission to access Settings.": [
+   "src/pages/Settings/index.tsx"
+  ],
+  "Settings": [
+   "src/pages/Settings/index.tsx"
+  ],
+  "Business Information": [
+   "src/pages/Settings/index.tsx"
+  ],
+  "Company Name": [
+   "src/pages/Settings/index.tsx"
+  ],
+  "Proprietor Name": [
+   "src/pages/Settings/index.tsx"
+  ],
+  "Mobile Numbers": [
+   "src/pages/Settings/index.tsx"
+  ],
+  "Address": [
+   "src/pages/Settings/index.tsx"
+  ],
+  "Digital Signature": [
+   "src/pages/Settings/index.tsx"
+  ],
+  "Upload a transparent PNG of the proprietor's signature.": [
+   "src/pages/Settings/index.tsx"
+  ],
+  "Upload Image": [
+   "src/pages/Settings/index.tsx"
+  ],
+  "When to print it": [
+   "src/pages/Settings/index.tsx"
+  ],
+  "Sign new quotations": [
+   "src/pages/Settings/index.tsx"
+  ],
+  "A quotation is sent as it stands, so this is normally on.": [
+   "src/pages/Settings/index.tsx"
+  ],
+  "Sign new agreements": [
+   "src/pages/Settings/index.tsx"
+  ],
+  "Usually off — an agreement is signed in person, not sent already signed.": [
+   "src/pages/Settings/index.tsx"
+  ],
+  "Working out what's owed…": [
+   "src/pages/Settlements/index.tsx"
+  ],
+  "Settlements": [
+   "src/pages/Settlements/index.tsx"
+  ],
+  "Everything still to be paid — settle any of it now, or use this to plan the week's payments.": [
+   "src/pages/Settlements/index.tsx"
+  ],
+  "Total to pay": [
+   "src/pages/Settlements/index.tsx"
+  ],
+  "Our people": [
+   "src/pages/Settlements/index.tsx"
+  ],
+  "Contractors": [
+   "src/pages/Settlements/index.tsx"
+  ],
+  "of shop bills falls due within the next 7 days.": [
+   "src/pages/Settlements/index.tsx"
+  ],
+  "Pay wages": [
+   "src/pages/Settlements/index.tsx"
+  ],
+  "Everyone is fully paid.": [
+   "src/pages/Settlements/index.tsx"
+  ],
+  "Last worked": [
+   "src/pages/Settlements/index.tsx",
+   "src/pages/Settlements/SettlementList.tsx"
+  ],
+  "Open": [
+   "src/pages/Settlements/index.tsx",
+   "src/pages/Settlements/SettlementList.tsx"
+  ],
+  "View full list — all": [
+   "src/pages/Settlements/index.tsx"
+  ],
+  "Pay shops": [
+   "src/pages/Settlements/index.tsx"
+  ],
+  "No unpaid bills.": [
+   "src/pages/Settlements/index.tsx"
+  ],
+  "navigate(b.vendorId ? `/vendors/$": [
+   "src/pages/Settlements/index.tsx",
+   "src/pages/Settlements/SettlementList.tsx"
+  ],
+  "No due date": [
+   "src/pages/Settlements/index.tsx",
+   "src/pages/Settlements/SettlementList.tsx"
+  ],
+  "Nothing outstanding on any contract.": [
+   "src/pages/Settlements/index.tsx"
+  ],
+  "Contractor": [
+   "src/pages/Settlements/index.tsx",
+   "src/pages/Settlements/SettlementList.tsx",
+   "src/pages/Workforce/WorkforceModal.tsx"
+  ],
+  "Scope": [
+   "src/pages/Settlements/index.tsx",
+   "src/pages/Settlements/SettlementList.tsx"
+  ],
+  "navigate(`/workforce/$": [
+   "src/pages/Settlements/index.tsx",
+   "src/pages/Settlements/SettlementList.tsx",
+   "src/pages/Workforce/WorkforceList.tsx"
+  ],
+  "Nothing outstanding.": [
+   "src/pages/Settlements/SettlementList.tsx"
+  ],
+  "Unavailable": [
+   "src/pages/SharedProjectStagesView.tsx"
+  ],
+  "Project Progress Tracker": [
+   "src/pages/SharedProjectStagesView.tsx"
+  ],
+  "Overall Completion": [
+   "src/pages/SharedProjectStagesView.tsx"
+  ],
+  "Project Timeline": [
+   "src/pages/SharedProjectStagesView.tsx"
+  ],
+  "No stages tracked for this project yet.": [
+   "src/pages/SharedProjectStagesView.tsx"
+  ],
+  "START:": [
+   "src/pages/SharedProjectStagesView.tsx"
+  ],
+  "No tasks tracked for this stage.": [
+   "src/pages/SharedProjectStagesView.tsx"
+  ],
+  "Work Logs": [
+   "src/pages/SharedProjectStagesView.tsx"
+  ],
+  "No logs available.": [
+   "src/pages/SharedProjectStagesView.tsx"
+  ],
+  "TARGET END:": [
+   "src/pages/SharedProjectStagesView.tsx"
+  ],
+  "e.g. Auto fare for material pickup": [
+   "src/pages/SupervisorView.tsx"
+  ],
+  "Site Supervisor": [
+   "src/pages/SupervisorView.tsx"
+  ],
+  "Sign out": [
+   "src/pages/SupervisorView.tsx"
+  ],
+  "Cash In Hand": [
+   "src/pages/SupervisorView.tsx"
+  ],
+  "Log Spending": [
+   "src/pages/SupervisorView.tsx"
+  ],
+  "You're not assigned to any project yet — ask the office to assign you before logging spending.": [
+   "src/pages/SupervisorView.tsx"
+  ],
+  "Which project?": [
+   "src/pages/SupervisorView.tsx"
+  ],
+  "-- Select project --": [
+   "src/pages/SupervisorView.tsx"
+  ],
+  "What was it for?": [
+   "src/pages/SupervisorView.tsx"
+  ],
+  "History": [
+   "src/pages/SupervisorView.tsx"
+  ],
+  "Nothing recorded yet.": [
+   "src/pages/SupervisorView.tsx"
+  ],
+  "Pay this one bill on its own": [
+   "src/pages/Vendors/VendorDetail.tsx"
+  ],
+  "Put every bill back and take the money out of the expenses": [
+   "src/pages/Vendors/VendorDetail.tsx"
+  ],
+  "vendorTotals(": [
+   "src/pages/Vendors/VendorDetail.tsx"
+  ],
+  "vendorStatement(": [
+   "src/pages/Vendors/VendorDetail.tsx"
+  ],
+  "That shop is not in the list.": [
+   "src/pages/Vendors/VendorDetail.tsx"
+  ],
+  "Credit:": [
+   "src/pages/Vendors/VendorDetail.tsx",
+   "src/pages/Vendors/VendorList.tsx"
+  ],
+  "Pay this shop": [
+   "src/pages/Vendors/VendorDetail.tsx"
+  ],
+  "From": [
+   "src/pages/Vendors/VendorDetail.tsx"
+  ],
+  "To": [
+   "src/pages/Vendors/VendorDetail.tsx"
+  ],
+  "Clear": [
+   "src/pages/Vendors/VendorDetail.tsx"
+  ],
+  "Print statement": [
+   "src/pages/Vendors/VendorDetail.tsx"
+  ],
+  "Nothing outstanding with": [
+   "src/pages/Vendors/VendorDetail.tsx"
+  ],
+  "Bill amount": [
+   "src/pages/Vendors/VendorDetail.tsx"
+  ],
+  "Still owed": [
+   "src/pages/Vendors/VendorDetail.tsx"
+  ],
+  "· oldest, paid first": [
+   "src/pages/Vendors/VendorDetail.tsx"
+  ],
+  "overdue": [
+   "src/pages/Vendors/VendorDetail.tsx"
+  ],
+  "Pay just this": [
+   "src/pages/Vendors/VendorDetail.tsx"
+  ],
+  "No payments recorded for": [
+   "src/pages/Vendors/VendorDetail.tsx"
+  ],
+  "on": [
+   "src/pages/Vendors/VendorDetail.tsx"
+  ],
+  "Nothing recorded for": [
+   "src/pages/Vendors/VendorDetail.tsx"
+  ],
+  "Owed before this period": [
+   "src/pages/Vendors/VendorDetail.tsx"
+  ],
+  "Search shops…": [
+   "src/pages/Vendors/VendorList.tsx"
+  ],
+  "Tap a shop to see its account — what it billed, what is paid, what is left.": [
+   "src/pages/Vendors/VendorList.tsx"
+  ],
+  "Owed to all shops": [
+   "src/pages/Vendors/VendorList.tsx"
+  ],
+  "Add Shop": [
+   "src/pages/Vendors/VendorList.tsx"
+  ],
+  "Loading shops…": [
+   "src/pages/Vendors/VendorList.tsx"
+  ],
+  "No shops yet — add one.": [
+   "src/pages/Vendors/VendorList.tsx"
+  ],
+  "inactive": [
+   "src/pages/Vendors/VendorList.tsx"
+  ],
+  "still to pay": [
+   "src/pages/Vendors/VendorList.tsx"
+  ],
+  "all settled": [
+   "src/pages/Vendors/VendorList.tsx"
+  ],
+  "no bills yet": [
+   "src/pages/Vendors/VendorList.tsx"
+  ],
+  "e.g. SRK Cements": [
+   "src/pages/Vendors/VendorModal.tsx"
+  ],
+  "Cement & steel": [
+   "src/pages/Vendors/VendorModal.tsx"
+  ],
+  "0 = cash / pay immediately": [
+   "src/pages/Vendors/VendorModal.tsx"
+  ],
+  "What they supply": [
+   "src/pages/Vendors/VendorModal.tsx"
+  ],
+  "Credit period (days)": [
+   "src/pages/Vendors/VendorModal.tsx"
+  ],
+  "Used to work out when a bill from this shop falls due on the Saturday screen.": [
+   "src/pages/Vendors/VendorModal.tsx"
+  ],
+  "Address (optional)": [
+   "src/pages/Vendors/VendorModal.tsx"
+  ],
+  "GST number (optional)": [
+   "src/pages/Vendors/VendorModal.tsx"
+  ],
+  "Notes (optional)": [
+   "src/pages/Vendors/VendorModal.tsx",
+   "src/pages/Workforce/SupervisorAccessPanel.tsx"
+  ],
+  "Active (uncheck to hide a shop you no longer use)": [
+   "src/pages/Vendors/VendorModal.tsx"
+  ],
+  "name@example.com": [
+   "src/pages/Workforce/SupervisorAccessPanel.tsx"
+  ],
+  "e.g. for site cash expenses": [
+   "src/pages/Workforce/SupervisorAccessPanel.tsx"
+  ],
+  "Supervisor Access & Advances": [
+   "src/pages/Workforce/SupervisorAccessPanel.tsx"
+  ],
+  "Checking access…": [
+   "src/pages/Workforce/SupervisorAccessPanel.tsx"
+  ],
+  ") : linkedUser ? (": [
+   "src/pages/Workforce/SupervisorAccessPanel.tsx"
+  ],
+  "CRM supervisor access active — signs in as": [
+   "src/pages/Workforce/SupervisorAccessPanel.tsx"
+  ],
+  ". Can only see their own advance and assigned projects.": [
+   "src/pages/Workforce/SupervisorAccessPanel.tsx"
+  ],
+  ") : pendingInvite ? (": [
+   "src/pages/Workforce/SupervisorAccessPanel.tsx"
+  ],
+  "Invited as supervisor at": [
+   "src/pages/Workforce/SupervisorAccessPanel.tsx"
+  ],
+  "— access begins once they sign in for the first time.": [
+   "src/pages/Workforce/SupervisorAccessPanel.tsx"
+  ],
+  "Cancel invite": [
+   "src/pages/Workforce/SupervisorAccessPanel.tsx"
+  ],
+  ") : showInviteForm ? (": [
+   "src/pages/Workforce/SupervisorAccessPanel.tsx"
+  ],
+  "Supervisor's email address": [
+   "src/pages/Workforce/SupervisorAccessPanel.tsx"
+  ],
+  "Give This Person Supervisor Login Access": [
+   "src/pages/Workforce/SupervisorAccessPanel.tsx"
+  ],
+  "Total Advanced": [
+   "src/pages/Workforce/SupervisorAccessPanel.tsx"
+  ],
+  "Accounted For": [
+   "src/pages/Workforce/SupervisorAccessPanel.tsx"
+  ],
+  "Still Unaccounted / In Hand": [
+   "src/pages/Workforce/SupervisorAccessPanel.tsx"
+  ],
+  "Give Advance": [
+   "src/pages/Workforce/SupervisorAccessPanel.tsx"
+  ],
+  "Detail": [
+   "src/pages/Workforce/SupervisorAccessPanel.tsx"
+  ],
+  "No advances given yet.": [
+   "src/pages/Workforce/SupervisorAccessPanel.tsx"
+  ],
+  "Workforce member not found.": [
+   "src/pages/Workforce/WorkforceDetail.tsx"
+  ],
+  "Back to Workforce": [
+   "src/pages/Workforce/WorkforceDetail.tsx"
+  ],
+  "No longer working": [
+   "src/pages/Workforce/WorkforceDetail.tsx",
+   "src/pages/Workforce/WorkforceModal.tsx"
+  ],
+  "Joined": [
+   "src/pages/Workforce/WorkforceDetail.tsx"
+  ],
+  "Monthly Salary: ₹": [
+   "src/pages/Workforce/WorkforceDetail.tsx",
+   "src/pages/Workforce/WorkforceList.tsx"
+  ],
+  "Usual Daily Wage: ₹": [
+   "src/pages/Workforce/WorkforceDetail.tsx"
+  ],
+  "No daily wage set — wages can't be worked out until this is filled in": [
+   "src/pages/Workforce/WorkforceDetail.tsx"
+  ],
+  "view": [
+   "src/pages/Workforce/WorkforceDetail.tsx"
+  ],
+  "UPI:": [
+   "src/pages/Workforce/WorkforceDetail.tsx"
+  ],
+  "Bank:": [
+   "src/pages/Workforce/WorkforceDetail.tsx"
+  ],
+  "Edit Details": [
+   "src/pages/Workforce/WorkforceDetail.tsx"
+  ],
+  "Record Pay / Expense": [
+   "src/pages/Workforce/WorkforceDetail.tsx",
+   "src/pages/Workforce/WorkforceList.tsx"
+  ],
+  "Total Paid (All Time)": [
+   "src/pages/Workforce/WorkforceDetail.tsx"
+  ],
+  "Projects Worked On": [
+   "src/pages/Workforce/WorkforceDetail.tsx"
+  ],
+  "Days Recorded": [
+   "src/pages/Workforce/WorkforceDetail.tsx"
+  ],
+  "Advances Given": [
+   "src/pages/Workforce/WorkforceDetail.tsx"
+  ],
+  "Projects & Payment Per Project": [
+   "src/pages/Workforce/WorkforceDetail.tsx"
+  ],
+  "Paid on This Project": [
+   "src/pages/Workforce/WorkforceDetail.tsx"
+  ],
+  "No projects recorded yet.": [
+   "src/pages/Workforce/WorkforceDetail.tsx"
+  ],
+  "Work Log": [
+   "src/pages/Workforce/WorkforceDetail.tsx"
+  ],
+  "Work record — wages here are settled through Expenses below, not paid twice": [
+   "src/pages/Workforce/WorkforceDetail.tsx"
+  ],
+  "Wages Accrued": [
+   "src/pages/Workforce/WorkforceDetail.tsx"
+  ],
+  "Search by name or trade...": [
+   "src/pages/Workforce/WorkforceList.tsx"
+  ],
+  "Workforce": [
+   "src/pages/Workforce/WorkforceList.tsx"
+  ],
+  "Add Staff/Contractor": [
+   "src/pages/Workforce/WorkforceList.tsx"
+  ],
+  "Loading workforce...": [
+   "src/pages/Workforce/WorkforceList.tsx"
+  ],
+  "No workforce members found.": [
+   "src/pages/Workforce/WorkforceList.tsx"
+  ],
+  "Daily Wage: ₹": [
+   "src/pages/Workforce/WorkforceList.tsx"
+  ],
+  "e.g. Ramesh": [
+   "src/pages/Workforce/WorkforceModal.tsx"
+  ],
+  "e.g. Mason, Electrician, Supervisor": [
+   "src/pages/Workforce/WorkforceModal.tsx"
+  ],
+  "Current monthly salary": [
+   "src/pages/Workforce/WorkforceModal.tsx"
+  ],
+  "e.g. 1200": [
+   "src/pages/Workforce/WorkforceModal.tsx"
+  ],
+  "name@bank": [
+   "src/pages/Workforce/WorkforceModal.tsx"
+  ],
+  "Full Name": [
+   "src/pages/Workforce/WorkforceModal.tsx"
+  ],
+  "Phone Number": [
+   "src/pages/Workforce/WorkforceModal.tsx"
+  ],
+  "Subcontractor": [
+   "src/pages/Workforce/WorkforceModal.tsx"
+  ],
+  "— paid per day worked.": [
+   "src/pages/Workforce/WorkforceModal.tsx"
+  ],
+  "— regular site person on a monthly salary, e.g. a supervisor.": [
+   "src/pages/Workforce/WorkforceModal.tsx"
+  ],
+  "Trade / Skill": [
+   "src/pages/Workforce/WorkforceModal.tsx"
+  ],
+  "Address (Optional)": [
+   "src/pages/Workforce/WorkforceModal.tsx"
+  ],
+  "Joined On (Optional)": [
+   "src/pages/Workforce/WorkforceModal.tsx"
+  ],
+  "Currently working": [
+   "src/pages/Workforce/WorkforceModal.tsx"
+  ],
+  "Monthly Salary (₹) (Optional)": [
+   "src/pages/Workforce/WorkforceModal.tsx"
+  ],
+  "Usual Daily Wage (₹) (Optional)": [
+   "src/pages/Workforce/WorkforceModal.tsx"
+  ],
+  "Used to pre-fill each day's amount. The actual amount can be changed per day when marking attendance.": [
+   "src/pages/Workforce/WorkforceModal.tsx"
+  ],
+  "ID Proof": [
+   "src/pages/Workforce/WorkforceModal.tsx"
+  ],
+  "-- None --": [
+   "src/pages/Workforce/WorkforceModal.tsx"
+  ],
+  "Number": [
+   "src/pages/Workforce/WorkforceModal.tsx"
+  ],
+  "Photo of document (Optional)": [
+   "src/pages/Workforce/WorkforceModal.tsx"
+  ],
+  "Bank / UPI": [
+   "src/pages/Workforce/WorkforceModal.tsx"
+  ],
+  "UPI ID": [
+   "src/pages/Workforce/WorkforceModal.tsx"
+  ],
+  "Account Holder": [
+   "src/pages/Workforce/WorkforceModal.tsx"
+  ],
+  "IFSC": [
+   "src/pages/Workforce/WorkforceModal.tsx"
+  ],
+  "Account Number": [
+   "src/pages/Workforce/WorkforceModal.tsx"
+  ],
+  "Notes (Optional)": [
+   "src/pages/Workforce/WorkforceModal.tsx"
+  ]
+ }
+}

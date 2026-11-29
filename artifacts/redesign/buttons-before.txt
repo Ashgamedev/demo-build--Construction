@@ -1,0 +1,40 @@
+pages/Agreements/Builder.tsx: { if (confirmedContractValue Next → | Add Stage | …); }} className="text-red-400 hover:text-red-600" >
+pages/Agreements/index.tsx: New Letter-pad Agreement | navigate(`/agreements/$…/edit`)}>Edit / View | handleDelete(agreement.id)} title="Delete Agreement">
+pages/Attendance/AttendanceDashboard.tsx: Wages Owed | add someone | Open the site | … Record Advance
+pages/Attendance/WageCalculator.tsx: profile | some days have no amount | setView('all')} className=…`} > All time | setView('week')} className=…`} > By week | … Record Payment
+pages/CaseStudies/index.tsx: setFilter(c)} className=…`} > …
+pages/Customers/CustomerDetails.tsx: … … | View all … by project | …`} … …` : ''} … )} … ) : null} … | ₹… ……` : ''} | View all … payments
+pages/Customers/CustomerList.tsx: View Profile
+pages/Dashboard.tsx: Total Amount Collected ₹… | Active Projects … | New Leads … | Add New Lead | Create Quotation | Record Expense | Record Payment
+pages/Finance/AddPaymentModal.tsx: Done | Split into parts | Add another part | Cancel
+pages/Finance/Breakdown.tsx: … … outstanding ₹… | Money collected … payments from customers +₹… | Money spent … expenses recorded −₹… | Pending to Pay
+pages/Finance/ExpenseModal.tsx: setPayeeType(value)} disabled=… className=…`} > … | Cancel
+pages/Finance/FinanceDashboard.tsx: Pending to Pay ₹… | Contracted Value ₹… | Amount Collected ₹… | Actual Expenses ₹… | Cash Position ₹… | View Full List
+pages/Finance/PaymentDetails.tsx: Download
+pages/Projects/ContractorDashboard.tsx: Save Activity | Save Payment
+pages/Projects/PlansIdeasTab.tsx: …} className="text-gray-400 hover:text-red-500">
+pages/Projects/ProjectContractorsTab.tsx: Confirm Assignment
+pages/Projects/ProjectDetails.tsx: setActiveTab('overview')} className=…`} > Overview & Staff | setActiveTab('schedule')} className=…`} > Schedule | setActiveTab('stages')} className=…`} > Stages | setActiveTab('plans')} className=…`} > Plans & Ideas | setActiveTab('finances')} className=…`} > Finances | Add
+pages/Projects/ProjectList.tsx: New Project | …} title="Edit Project" >
+pages/Projects/ProjectModal.tsx: Cancel
+pages/Projects/ProjectStagesTab.tsx: Share progress | Save
+pages/Projects/schedule/ActivityEditor.tsx: Cancel
+pages/Projects/schedule/ScheduleTab.tsx: Add the first activity
+pages/Purchases/PaymentModal.tsx: Cancel | … Record Payment
+pages/Purchases/PayShopModal.tsx: Cancel | … Pay …
+pages/Purchases/PurchaseModal.tsx: setSettlement(value)} className=…`} > … … | Cancel | … …
+pages/Quotations/Builder.tsx: setLanguage('en')} className=…`} > EN | setLanguage('ta')} className=…`} > TA … | setMobileView('editor')} > Editor | setMobileView('preview')} > Live Preview
+pages/Quotations/QuotationTree.tsx: … … … } … } | … … | customer page | project page | Back to … | Version … … … … …
+pages/Reports/FinanceReport.tsx: Export CSV
+pages/Reports/index.tsx: navigate('/reports')} className=…`} > Financial Overview | navigate('/reports/saved')} className=…`} > Saved Reports
+pages/Reports/LabourWeek.tsx: PDF
+pages/Reports/SavedReports.tsx: Print / Save as PDF
+pages/Settlements/index.tsx: Pay wages | Open …'s profile | View full list — all … people | Pay shops | View full list — all … bills | View full list — all … contracts
+pages/Settlements/SettlementList.tsx: Open …'s profile
+pages/Vendors/VendorDetail.tsx: Back to Shops &amp; Suppliers | Shops &amp; Suppliers | setPaying(true)} disabled={live.outstanding Pay this shop | Print statement | setTab(key)} className=…`} > … (…)
+pages/Vendors/VendorModal.tsx: Cancel
+pages/Workforce/WorkforceModal.tsx: Cancel | … …
+components/FreeformTableEditor.tsx: Auto-fit widths | Reset
+components/Header.tsx: Mark all read
+components/PublishToWebsiteModal.tsx: Share on WhatsApp | … … | Unpublish | Cancel
+components/Sidebar.tsx: closeSidebar()} className=… > …

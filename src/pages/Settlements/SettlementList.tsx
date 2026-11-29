@@ -1,21 +1,21 @@
-import { Fragment, useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
 import { useAttendanceStore } from '../../store/attendanceStore';
 import { useWorkforceStore } from '../../store/workforceStore';
 import { useBillStore } from '../../store/billStore';
 import { useContractorStore } from '../../store/contractorStore';
 import { useVendorStore } from '../../store/vendorStore';
 import { useProjectStore } from '../../store/projectStore';
-import { ArrowLeft, Search, AlertTriangle, Loader2, HardHat, ShoppingCart, Briefcase } from 'lucide-react';
+import { Search, AlertTriangle, Loader2, HardHat, ShoppingCart, Briefcase } from 'lucide-react';
 import { format, isBefore, startOfDay } from 'date-fns';
 import { buildWageBalances } from '../../lib/ledger';
-import { PersonBreakdown } from '../Attendance/PersonBreakdown';
+import { PageTitle, BarAction } from '../../ui';
 
 type Group = 'people' | 'vendors' | 'contractors';
 
 const META: Record<Group, { title: string; icon: typeof HardHat; accent: string; payLink?: string; payLabel?: string }> = {
   people:      { title: 'Our People — Coolies & Staff', icon: HardHat,      accent: 'text-orange-500', payLink: '/attendance/wages', payLabel: 'Pay wages' },
-  vendors:     { title: 'Shops & Vendors',              icon: ShoppingCart, accent: 'text-blue-500',   payLink: '/purchases',        payLabel: 'Pay bills' },
+  vendors:     { title: 'Shops & Vendors',              icon: ShoppingCart, accent: 'text-navy-500',   payLink: '/purchases',        payLabel: 'Pay bills' },
   contractors: { title: 'Contractors & Subcontractors', icon: Briefcase,    accent: 'text-purple-500' },
 };
 
@@ -31,8 +31,6 @@ export function SettlementList() {
   const group: Group = rawGroup && rawGroup in META ? (rawGroup as Group) : 'people';
   const navigate = useNavigate();
   const [search, setSearch] = useState('');
-  /** A person opened in place into his dated lines (checklist K10). */
-  const [openPerson, setOpenPerson] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
   const { records, wagePayments, subscribeByDateRange, subscribeWagePayments } = useAttendanceStore();
@@ -103,25 +101,12 @@ export function SettlementList() {
 
   return (
     <div className="space-y-6 pb-10">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <Link to="/settlements" className="p-2 bg-white border border-gray-200 rounded-md hover:bg-gray-50 text-gray-600">
-            <ArrowLeft className="w-5 h-5" />
-          </Link>
-          <div className="flex items-center gap-2">
-            <Icon className={`w-5 h-5 ${meta.accent}`} />
-            <div>
-              <h1 className="text-2xl font-semibold text-gray-900">{meta.title}</h1>
-              <p className="text-sm text-gray-500">{count} outstanding · ₹{total.toLocaleString('en-IN')} total</p>
-            </div>
-          </div>
-        </div>
-        {meta.payLink && (
-          <Link to={meta.payLink} className="px-4 py-2 bg-blue-600 text-white rounded-md text-sm font-medium hover:bg-blue-700 shrink-0">
-            {meta.payLabel}
-          </Link>
-        )}
-      </div>
+      <PageTitle
+        title={meta.title}
+        subtitle={`${count} outstanding · ₹${total.toLocaleString('en-IN')} total`}
+        backTo="/settlements"
+        actions={meta.payLink ? <BarAction icon={Icon} label={meta.payLabel || 'Pay'} to={meta.payLink} showLabel="always" /> : undefined}
+      />
 
       <div className="bg-white p-4 rounded-lg shadow-sm border border-gray-200">
         <div className="relative max-w-sm">
@@ -159,7 +144,7 @@ export function SettlementList() {
                       const overdue = b.dueDate && isBefore(b.dueDate, today);
                       const vendor = vendors.find(v => v.id === b.vendorId);
                       return (
-                        <tr key={b.id} className={rowCls} onClick={() => navigate(b.vendorId ? `/vendors/${b.vendorId}` : '/purchases')} title="Open this shop's account">
+                        <tr key={b.id} className={rowCls} onClick={() => navigate('/purchases')}>
                           <td className="px-3 sm:px-6 py-3 font-medium text-gray-900">
                             {b.vendorName}
                             {vendor?.category && <div className="text-xs text-gray-500">{vendor.category}</div>}
@@ -173,7 +158,7 @@ export function SettlementList() {
                               </span>
                             ) : <span className="text-gray-300">No due date</span>}
                           </td>
-                          <td className="px-3 sm:px-6 py-3 text-right font-bold text-blue-700">₹{b.balance.toLocaleString('en-IN')}</td>
+                          <td className="px-3 sm:px-6 py-3 text-right font-bold text-navy-700">₹{b.balance.toLocaleString('en-IN')}</td>
                         </tr>
                       );
                     })}
@@ -223,10 +208,9 @@ export function SettlementList() {
                   </thead>
                   <tbody className="divide-y divide-gray-100">
                     {people.map(b => (
-                      <Fragment key={b.workforceId}>
-                      <tr className={rowCls} onClick={() => setOpenPerson(openPerson === b.workforceId ? null : b.workforceId)} title="See what this figure is made of">
+                      <tr key={b.workforceId} className={rowCls} onClick={() => navigate(`/workforce/${b.workforceId}`)}>
                         <td className="px-3 sm:px-6 py-3">
-                          <div className="font-medium text-gray-900">{openPerson === b.workforceId ? '▾' : '▸'} {b.name}</div>
+                          <div className="font-medium text-gray-900">{b.name}</div>
                           <div className="text-xs text-gray-500">{b.type} • {b.trade}</div>
                           {b.hasUnratedDays && (
                             <div className="flex items-center gap-1 text-xs text-amber-700 mt-0.5">
@@ -245,25 +229,6 @@ export function SettlementList() {
                         </td>
                         <td className="px-3 sm:px-6 py-3 text-right font-bold text-orange-600">₹{b.owed.toLocaleString('en-IN')}</td>
                       </tr>
-                      {openPerson === b.workforceId && (
-                        <tr>
-                          <td colSpan={6} className="p-0">
-                            <PersonBreakdown
-                              personId={b.workforceId}
-                              name={b.name}
-                              records={records}
-                              wagePayments={wagePayments}
-                              projects={projects}
-                              from={0}
-                              to={Date.now() + 86400000}
-                            />
-                            <div className="px-4 pb-3 text-xs">
-                              <Link to={`/workforce/${b.workforceId}`} className="text-blue-600 hover:underline">Open {b.name}'s profile</Link>
-                            </div>
-                          </td>
-                        </tr>
-                      )}
-                      </Fragment>
                     ))}
                     {people.length === 0 && <tr><td colSpan={6} className="px-3 sm:px-6 py-8 text-center text-gray-500">Nothing outstanding.</td></tr>}
                   </tbody>

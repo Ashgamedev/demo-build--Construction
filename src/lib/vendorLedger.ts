@@ -12,17 +12,12 @@
  * kept in one place so the shop's page, the payment screen, the site page and
  * the printed statement can never disagree about a balance.
  *
- * MONEY IS COUNTED ONCE. In M P Industries a bill counts as money OUT on the
- * day it is PAID (the Payments screen totals expenses; a bill raised but unpaid
- * is only "outstanding"). So one handover of three lakhs produces exactly three
+ * MONEY IS COUNTED ONCE. One handover of three lakhs produces exactly three
  * lakhs of expense records - one per bill it touched, because bills belong to
  * different sites and a site's cost must stay right - all carrying the same
  * `paymentBatchId`, so the screens can show them as the single payment it was.
- * Ported 13 Oct 2026 from JB Builders, which counts bills the same way
- * (Jimmy's copy writes no expenses because Jimmy counts a bill when RAISED).
- * _core/UPGRADES.md entry 4.
  */
-import { VendorBill } from '../types';
+import { MaterialReturn, VendorBill } from '../types';
 
 /** A bill still carrying money, and how much. */
 export interface OpenBill {
@@ -143,12 +138,15 @@ export interface VendorTotals {
   outstanding: number;
   /** The part of `outstanding` whose due date has passed. */
   overdue: number;
+  /** Money the shop is holding for us - returns, and any overpayment. */
+  creditWithThem: number;
   billCount: number;
   openBillCount: number;
 }
 
 export function vendorTotals(params: {
   bills: VendorBill[];
+  returns?: MaterialReturn[];
   vendorId?: string;
   vendorName?: string;
   from?: number;
@@ -156,7 +154,7 @@ export function vendorTotals(params: {
   projectId?: string;
   now?: number;
 }): VendorTotals {
-  const { bills, vendorId, vendorName, from, to, projectId, now = Date.now() } = params;
+  const { bills, returns = [], vendorId, vendorName, from, to, projectId, now = Date.now() } = params;
   const mine = bills
     .filter((b) => matchesVendor(b, vendorId, vendorName))
     .filter((b) => (from === undefined || b.date >= from) && (to === undefined || b.date <= to))
@@ -168,11 +166,16 @@ export function vendorTotals(params: {
     .filter((b) => b.dueDate && b.dueDate < now)
     .reduce((s, b) => s + billBalance(b), 0);
 
+  const creditWithThem = returns
+    .filter((r) => !r.voided && r.settlement === 'shopCredit' && (!vendorId || r.vendorId === vendorId))
+    .reduce((s, r) => s + (r.creditRemaining ?? r.amount), 0);
+
   return {
     billed,
     paid,
     outstanding: billed - paid,
     overdue,
+    creditWithThem,
     billCount: mine.length,
     openBillCount: mine.filter((b) => billBalance(b) > 0).length,
   };

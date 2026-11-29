@@ -47,6 +47,7 @@ export function SiteShopSpend({ projectId }: { projectId: string }) {
     return [...byShop.values()].sort((a, b) => b.billed - a.billed);
   }, [bills, projectId]);
 
+  const billCount = rows.reduce((n, r) => n + r.count, 0);
   const total = rows.reduce(
     (t, r) => ({
       billed: t.billed + r.billed,
@@ -60,7 +61,7 @@ export function SiteShopSpend({ projectId }: { projectId: string }) {
     <div className="bg-white rounded-lg shadow border border-gray-200">
       <div className="px-3 sm:px-6 py-4 border-b border-gray-200 flex flex-wrap items-center justify-between gap-2">
         <h3 className="font-semibold text-gray-900 flex items-center gap-2">
-          <ShoppingCart className="w-4 h-4 text-blue-500" /> Materials bought for this site
+          <ShoppingCart className="w-4 h-4 text-navy-500" /> Materials bought for this site
         </h3>
         {total.billed > 0 && (
           <span className="text-sm text-gray-600">
@@ -83,18 +84,19 @@ export function SiteShopSpend({ projectId }: { projectId: string }) {
               <tr>
                 <th className="text-left px-4 py-2 font-medium">Shop</th>
                 <th className="text-right px-3 py-2 font-medium">Billed</th>
-                <th className="text-right px-3 py-2 font-medium">Paid</th>
+                <th className="hidden sm:table-cell text-right px-3 py-2 font-medium">Paid</th>
                 <th className="text-right px-3 py-2 font-medium">Still to pay</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
-              {rows.map(r => {
+              {/* The five biggest shops here; every bill is on its own page. */}
+              {rows.slice(0, 5).map(r => {
                 const known = !!r.vendorId && vendors.some(v => v.id === r.vendorId);
                 return (
                   <tr key={r.key} className="hover:bg-slate-50">
                     <td className="px-4 py-2.5">
                       {known ? (
-                        <Link to={`/vendors/${r.vendorId}`} className="font-medium text-blue-700 hover:underline inline-flex items-center gap-1">
+                        <Link to={`/vendors/${r.vendorId}`} className="font-medium text-navy-700 hover:underline inline-flex items-center gap-1">
                           {r.name} <ChevronRight className="w-3.5 h-3.5 text-gray-300" />
                         </Link>
                       ) : (
@@ -111,7 +113,7 @@ export function SiteShopSpend({ projectId }: { projectId: string }) {
                       </div>
                     </td>
                     <td className="px-3 py-2.5 text-right text-gray-900 whitespace-nowrap">{inr(r.billed)}</td>
-                    <td className="px-3 py-2.5 text-right text-green-700 whitespace-nowrap">{inr(r.paid)}</td>
+                    <td className="hidden sm:table-cell px-3 py-2.5 text-right text-green-700 whitespace-nowrap">{inr(r.paid)}</td>
                     <td className={`px-3 py-2.5 text-right font-semibold whitespace-nowrap ${r.outstanding > 0 ? 'text-orange-700' : 'text-green-700'}`}>
                       {r.outstanding > 0 ? inr(r.outstanding) : 'settled'}
                     </td>
@@ -121,9 +123,9 @@ export function SiteShopSpend({ projectId }: { projectId: string }) {
             </tbody>
             <tfoot className="bg-slate-50 font-semibold text-gray-900">
               <tr>
-                <td className="px-4 py-2">All shops, this site</td>
+                <td className="px-4 py-2">All {rows.length > 5 ? rows.length + ' ' : ''}shops, this site</td>
                 <td className="px-3 py-2 text-right whitespace-nowrap">{inr(total.billed)}</td>
-                <td className="px-3 py-2 text-right whitespace-nowrap">{inr(total.paid)}</td>
+                <td className="hidden sm:table-cell px-3 py-2 text-right whitespace-nowrap">{inr(total.paid)}</td>
                 <td className={`px-3 py-2 text-right whitespace-nowrap ${total.outstanding > 0 ? 'text-orange-700' : 'text-green-700'}`}>
                   {inr(total.outstanding)}
                 </td>
@@ -131,6 +133,15 @@ export function SiteShopSpend({ projectId }: { projectId: string }) {
             </tfoot>
           </table>
         </div>
+      )}
+      {billCount > 0 && (
+        <Link
+          to={`/projects/${projectId}/bills`}
+          className="flex items-center justify-center gap-1 px-4 py-3 border-t border-gray-200 text-sm font-medium text-navy-700 hover:bg-slate-50"
+          data-testid="site-bills-full"
+        >
+          {rows.length > 5 ? `+${rows.length - 5} more shops · ` : ''}View full list ({billCount} {billCount === 1 ? 'bill' : 'bills'}) <ChevronRight className="w-4 h-4" />
+        </Link>
       )}
     </div>
   );

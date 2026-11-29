@@ -2,15 +2,15 @@ import { useState, useEffect, useMemo } from 'react';
 import { usePaymentStore } from '../../store/paymentStore';
 import { useCustomerStore } from '../../store/customerStore';
 import { useProjectStore } from '../../store/projectStore';
-import { useQuotationStore } from '../../store/quotationStore';
 import { useStageStore } from '../../store/stageStore';
 import { useCompanySettingsStore } from '../../store/companySettingsStore';
-import { buildReceipt, receiptShareText, type PreparedReceipt } from '../../utils/receiptDocument';
+import { prepareReceipt, receiptShareText, type PreparedReceipt } from '../../utils/receiptDocument';
 import { sharePdf, downloadBlob } from '../../lib/share';
 import { format } from 'date-fns';
 import { currentActor } from '../../lib/audit';
 import { PaymentAllocation, PaymentPurpose } from '../../types';
 import { Plus, Trash2 } from 'lucide-react';
+import { SheetFrame } from '../../ui/SheetFrame';
 
 interface Props {
   onClose: () => void;
@@ -36,7 +36,6 @@ export function AddPaymentModal({ onClose }: Props) {
   const { recordPaymentAndGenerateReceipt, loading } = usePaymentStore();
   const { customers } = useCustomerStore();
   const { projects } = useProjectStore();
-  const { quotations } = useQuotationStore();
   const { stages, subscribeStages } = useStageStore();
   const { settings, fetchSettings } = useCompanySettingsStore();
 
@@ -128,11 +127,6 @@ export function AddPaymentModal({ onClose }: Props) {
     if (!customer) return alert('Customer not found for this project');
     if (!settings) return alert('Company settings are still loading - wait a moment and press it again.');
 
-    const quotationId =
-      project.quotationVersionId ||
-      quotations.find(q => q.customerId === customer.id)?.id ||
-      'generic-quotation';
-
     // Freeze stage names into the allocations sent to the store so a stage
     // renamed later never rewrites the printed history.
     const cleanAllocations: PaymentAllocation[] = allocations.map(a => ({
@@ -152,8 +146,10 @@ export function AddPaymentModal({ onClose }: Props) {
       !cleanAllocations[0].description;
 
     try {
+      // No quotationId. This client does not use quotations (removed 16 Sep 2026),
+      // and the old code stamped a made-up 'generic-quotation' on every payment
+      // that had none. Payments hang off the site and the customer only.
       const paymentData = {
-        quotationId,
         projectId,
         customerId: customer.id,
         amount: total,
@@ -172,22 +168,19 @@ export function AddPaymentModal({ onClose }: Props) {
       }));
 
       setSaveError(null);
-      const { receiptId, receiptNumber, remainingBalance: newBalance } = await recordPaymentAndGenerateReceipt(
+      const { paymentId, receiptId, receiptNumber } = await recordPaymentAndGenerateReceipt(
         paymentData,
         customer.name,
         project.title,
-        project.agreedValue,
         receiptAllocations
       );
 
       if (sendWhatsApp) {
-        const receipt = buildReceipt(
+        const receipt = await prepareReceipt(
           settings,
           customer,
           project,
-          { ...paymentData, id: receiptId } as any,
-          newBalance,
-          receiptNumber,
+          { ...paymentData, id: paymentId, receiptId, receiptNumber, receiptGenerated: true, createdAt: Date.now() } as any,
         );
         setReady({
           receipt,
@@ -200,19 +193,18 @@ export function AddPaymentModal({ onClose }: Props) {
       onClose();
     } catch (error: any) {
       console.error(error);
-      setSaveError(`Could not record this payment: ${error?.message || error}`);
+      setSaveError(`Could not record this income: ${error?.message || error}`);
     }
   };
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50 overflow-y-auto">
-      <div className="bg-white rounded-lg max-w-lg w-full p-4 sm:p-6 my-6 max-h-[90vh] overflow-y-auto">
+    <SheetFrame size="lg" panelClassName="p-4 sm:p-6">
         {ready ? (
           <div className="space-y-4">
-            <h2 className="text-xl font-bold">Payment saved</h2>
+            <h2 className="text-xl font-bold">Income saved</h2>
             <p className="text-sm text-gray-700">
               Receipt <strong className="font-mono">{ready.receipt.receiptNumber}</strong> is ready.
-              Balance still due on this site: <strong>₹{ready.receipt.balance.toLocaleString('en-IN')}</strong>.
+              Received on this site so far: <strong>₹{ready.receipt.history.totalReceived.toLocaleString('en-IN')}</strong>.
             </p>
             {shareNote && <div className="p-3 bg-sky-50 text-sky-900 text-sm rounded-md border border-sky-100">{shareNote}</div>}
             <div className="flex flex-wrap gap-2 justify-end">
@@ -235,7 +227,7 @@ export function AddPaymentModal({ onClose }: Props) {
           </div>
         ) : (
         <>
-        <h2 className="text-xl font-bold mb-4">Record Inbound Payment</h2>
+        <h2 className="text-xl font-bold mb-4">Record Income</h2>
         <form onSubmit={handleSubmit} className="space-y-4">
           {saveError && (
             <div className="p-3 bg-red-50 text-red-700 text-sm rounded-md border border-red-200 break-words" role="alert">{saveError}</div>
@@ -293,7 +285,7 @@ export function AddPaymentModal({ onClose }: Props) {
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-semibold text-gray-800">What is this payment for?</h3>
               {allocations.length === 1 && (
-                <button type="button" onClick={addLine} className="text-xs text-blue-600 hover:text-blue-800 font-medium flex items-center gap-1">
+                <button type="button" onClick={addLine} className="text-xs text-navy-600 hover:text-navy-800 font-medium flex items-center gap-1">
                   <Plus className="w-3.5 h-3.5" /> Split into parts
                 </button>
               )}
@@ -388,7 +380,7 @@ export function AddPaymentModal({ onClose }: Props) {
 
             {allocations.length > 1 && (
               <div className="flex items-center justify-between gap-3">
-                <button type="button" onClick={addLine} className="text-xs text-blue-600 hover:text-blue-800 font-medium flex items-center gap-1">
+                <button type="button" onClick={addLine} className="text-xs text-navy-600 hover:text-navy-800 font-medium flex items-center gap-1">
                   <Plus className="w-3.5 h-3.5" /> Add another part
                 </button>
                 <div className={`text-sm font-semibold ${splitValid ? 'text-green-700' : 'text-orange-600'}`}>
@@ -410,7 +402,7 @@ export function AddPaymentModal({ onClose }: Props) {
               id="sendWa"
               checked={sendWhatsApp}
               onChange={e => setSendWhatsApp(e.target.checked)}
-              className="mr-2 h-4 w-4 text-blue-600 rounded border-gray-300 focus:ring-blue-500"
+              className="mr-2 h-4 w-4 text-navy-600 rounded border-gray-300 focus:ring-brand-500"
             />
             <label htmlFor="sendWa" className="text-sm text-gray-700">Generate &amp; Share PDF Receipt</label>
           </div>
@@ -423,13 +415,12 @@ export function AddPaymentModal({ onClose }: Props) {
               title={!splitValid ? 'The line amounts must add up to the amount received.' : undefined}
               className="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              {loading ? 'Saving…' : 'Record Payment'}
+              {loading ? 'Saving…' : 'Record Income'}
             </button>
           </div>
         </form>
         </>
         )}
-      </div>
-    </div>
+    </SheetFrame>
   );
 }

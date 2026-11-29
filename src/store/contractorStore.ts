@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { db } from '../lib/firebase';
 import { collection, query, where, getDocs, onSnapshot, doc, runTransaction, serverTimestamp } from 'firebase/firestore';
 import { setDocSafe as setDoc, updateDocSafe as updateDoc, stripUndefined } from '../lib/firestoreSafe';
-import { currentActor } from '../lib/audit';
+import { currentActor, replacedExpenseFields } from '../lib/audit';
 import { ContractorAssignment, ContractorActivity, ContractorPayment, Expense } from '../types';
 
 interface ContractorState {
@@ -14,6 +14,8 @@ interface ContractorState {
   /** All contractor assignments company-wide, live - used for the Finance overview's pending total. */
   allAssignments: ContractorAssignment[];
   subscribeAllAssignments: () => () => void;
+  /** True once every contract has arrived (the site's cost waits for it). */
+  allAssignmentsLoaded: boolean;
   fetchProjectContractors: (projectId: string) => Promise<void>;
   /** One-off, cross-project fetch for a single workforce member's contractor history. Does not touch the shared per-project state above. */
   fetchWorkforceHistory: (workforceId: string) => Promise<{
@@ -25,8 +27,9 @@ interface ContractorState {
   updateAssignment: (id: string, updates: Partial<ContractorAssignment>) => Promise<void>;
   addActivity: (activity: ContractorActivity) => Promise<void>;
   /** Writes the payment, its Finance expense and the contract total together. */
-  addPayment: (payment: ContractorPayment, contractorName: string) => Promise<void>;
-  voidContractorPayment: (expense: Expense) => Promise<void>;
+  /** `replaces`: a loose expense this payment re-records - voided in the same write. */
+  addPayment: (payment: ContractorPayment, contractorName: string, replaces?: Expense) => Promise<void>;
+  voidContractorPayment: (expense: Expense, reason: string) => Promise<void>;
 }
 
 export const useContractorStore = create<ContractorState>((set, get) => ({
@@ -34,6 +37,7 @@ export const useContractorStore = create<ContractorState>((set, get) => ({
   activities: [],
   payments: [],
   allAssignments: [],
+  allAssignmentsLoaded: false,
   loading: false,
   error: null,
 
@@ -41,7 +45,7 @@ export const useContractorStore = create<ContractorState>((set, get) => ({
     const unsubscribe = onSnapshot(
       collection(db, 'contractorAssignments'),
       (snapshot) => {
-        set({ allAssignments: snapshot.docs.map((d) => ({ id: d.id, ...d.data() })) as ContractorAssignment[] });
+        set({ allAssignments: snapshot.docs.map((d) => ({ id: d.id, ...d.data() })) as ContractorAssignment[], allAssignmentsLoaded: true });
       },
       (error) => console.error('Error subscribing to all contractor assignments:', error)
     );
@@ -120,7 +124,7 @@ export const useContractorStore = create<ContractorState>((set, get) => ({
     set({ loading: true, error: null });
     try {
       await setDoc(doc(db, 'contractorActivities', activity.id), activity);
-      
+
       // If progress added, update the assignment
       if (activity.progressAdded > 0) {
         const assignment = get().assignments.find(a => a.id === activity.assignmentId);
@@ -150,7 +154,7 @@ export const useContractorStore = create<ContractorState>((set, get) => ({
    * profit all left it out. The total is read from the server inside the
    * transaction (it was the screen's copy, which a second device could have moved).
    */
-  addPayment: async (payment: ContractorPayment, contractorName: string) => {
+  addPayment: async (payment: ContractorPayment, contractorName: string, replaces?: Expense) => {
     set({ loading: true, error: null });
     try {
       const actor = currentActor();
@@ -187,6 +191,7 @@ export const useContractorStore = create<ContractorState>((set, get) => ({
           updatedByName: actor.name,
         }));
         tx.update(assignmentRef, { totalPaid: newTotalPaid });
+        if (replaces) tx.update(doc(db, 'expenses', replaces.id), replacedExpenseFields(replaces, actor));
       });
 
       set(state => ({
@@ -202,11 +207,15 @@ export const useContractorStore = create<ContractorState>((set, get) => ({
   },
 
   /**
-   * Undo one contractor payment, from its Expense (deleted on the Expenses list).
+   * Cancel one contractor payment, from its Expense on the money screen.
    * The payment, the expense and the contract's total paid change together, so
    * Settlements can never say "paid" while Finance says it was not.
+   *
+   * Deepthi's version (31 Oct 2026) deletes the expense. This system cancels money
+   * by VOIDING - the line stays, struck through, with who cancelled it and why -
+   * so the expense is voided here and only the contract-side payment is removed.
    */
-  voidContractorPayment: async (expense: Expense) => {
+  voidContractorPayment: async (expense: Expense, reason: string) => {
     const paymentId = expense.contractorPaymentId;
     if (!paymentId) throw new Error('This expense is not a contractor payment.');
     await runTransaction(db, async (tx) => {
@@ -220,7 +229,19 @@ export const useContractorStore = create<ContractorState>((set, get) => ({
         tx.update(assignmentRef, { totalPaid: Math.max(0, (aSnap.data().totalPaid || 0) - expense.amount) });
       }
       if (paySnap.exists()) tx.delete(payRef);
-      tx.delete(doc(db, 'expenses', expense.id));
+      const actor = currentActor();
+      tx.update(doc(db, 'expenses', expense.id), {
+        voided: true,
+        voidReason: reason.trim(),
+        voidedAt: Date.now(),
+        voidedBy: actor.id,
+        voidedByName: actor.name,
+        originalAmount: expense.originalAmount ?? expense.amount,
+        amount: 0,
+        updatedAt: serverTimestamp(),
+        updatedBy: actor.id,
+        updatedByName: actor.name,
+      });
     });
     set(state => ({
       payments: state.payments.filter(p => p.id !== paymentId),

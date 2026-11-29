@@ -20,6 +20,7 @@ import { useBillStore } from '../../store/billStore';
 import { useProjectStore } from '../../store/projectStore';
 import { allocatePayment, openBills } from '../../lib/vendorLedger';
 import { Vendor } from '../../types';
+import { SheetFrame } from '../../ui/SheetFrame';
 
 const inr = (n: number) => '₹' + n.toLocaleString('en-IN');
 
@@ -88,8 +89,7 @@ export function PayShopModal({ vendor, onClose, onDone }: Props) {
   const field = 'mt-1 w-full border border-gray-300 rounded-md p-2 text-sm';
 
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-start sm:items-center justify-center p-3 z-50 overflow-y-auto">
-      <div className="bg-white rounded-lg w-full max-w-3xl shadow-xl my-4">
+    <SheetFrame size="2xl">
         <div className="flex items-center justify-between px-4 py-3 border-b border-gray-200">
           <div>
             <h2 className="text-lg font-bold text-gray-900">Pay {vendor.name}</h2>
@@ -100,7 +100,7 @@ export function PayShopModal({ vendor, onClose, onDone }: Props) {
           <button onClick={onClose} className="text-gray-400 hover:text-gray-600"><X className="w-5 h-5" /></button>
         </div>
 
-        <div className="px-4 py-3 bg-blue-50 border-b border-blue-100 flex flex-wrap items-baseline justify-between gap-2">
+        <div className="px-4 py-3 bg-navy-50 border-b border-navy-100 flex flex-wrap items-baseline justify-between gap-2">
           <span className="text-sm text-gray-700">
             They are owed <strong className="text-gray-900">{inr(outstanding)}</strong>
             {' '}across {open.length} {open.length === 1 ? 'bill' : 'bills'}
@@ -109,7 +109,7 @@ export function PayShopModal({ vendor, onClose, onDone }: Props) {
             <button
               type="button"
               onClick={() => setAmount(String(outstanding))}
-              className="text-xs font-medium text-blue-700 hover:underline"
+              className="text-xs font-medium text-navy-700 hover:underline"
             >
               Pay it all
             </button>
@@ -268,7 +268,6 @@ export function PayShopModal({ vendor, onClose, onDone }: Props) {
             </button>
           </div>
         </div>
-      </div>
-    </div>
+    </SheetFrame>
   );
 }

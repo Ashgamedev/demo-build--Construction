@@ -1,17 +1,18 @@
 import { useEffect, useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { useContractorStore } from '../../store/contractorStore';
 import { useWorkforceStore } from '../../store/workforceStore';
 import { useProjectStore } from '../../store/projectStore';
 import { useStageStore } from '../../store/stageStore';
-import { ArrowLeft, Activity, IndianRupee, Clock, CheckCircle } from 'lucide-react';
+import { Activity, IndianRupee, Clock, CheckCircle } from 'lucide-react';
 import { format } from 'date-fns';
 import { ContractorActivity, ContractorPayment } from '../../types';
 import { currentActor } from '../../lib/audit';
+import { PageTitle } from '../../ui';
+import { SheetFrame } from '../../ui/SheetFrame';
 
 export function ContractorDashboard() {
   const { projectId, assignmentId } = useParams<{ projectId: string, assignmentId: string }>();
-  const navigate = useNavigate();
   
   const { assignments, activities, payments, fetchProjectContractors, addActivity, addPayment } = useContractorStore();
   const { workforce, subscribeWorkforce } = useWorkforceStore();
@@ -123,19 +124,15 @@ export function ContractorDashboard() {
   };
 
   return (
-    <div className="space-y-6 pb-20 p-6 md:p-8 max-w-7xl mx-auto">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center space-x-4">
-          <button onClick={() => navigate(`/projects/${projectId}`)} className="p-2 bg-white border border-gray-200 rounded-md hover:bg-gray-50 text-gray-600">
-            <ArrowLeft className="w-5 h-5" />
-          </button>
-          <div>
-            <h1 className="text-2xl font-semibold text-gray-900">{contractor.name}</h1>
-            <p className="text-gray-500 text-sm">Dashboard & Logs for: {project.title}</p>
-          </div>
-        </div>
-        <div className="flex space-x-2">
-          <span className="px-3 py-1 bg-blue-100 text-blue-800 rounded-full text-sm font-medium border border-blue-200">
+    <div className="space-y-6 pb-20">
+      <PageTitle
+        title={contractor.name}
+        subtitle={'Dashboard & Logs for: ' + project.title}
+        backTo={`/projects/${projectId}?tab=contractors`}
+      />
+      <div className="flex items-center justify-end">
+        <div className="flex flex-wrap gap-2">
+          <span className="px-3 py-1 bg-navy-100 text-navy-800 rounded-full text-sm font-medium border border-navy-200">
             {assignment.compensationModel.toUpperCase()}
           </span>
           <span className="px-3 py-1 bg-gray-100 text-gray-800 rounded-full text-sm font-medium border border-gray-200">
@@ -177,14 +174,14 @@ export function ContractorDashboard() {
             <div>
               <div className="flex justify-between items-center mb-2">
                 <span className="font-medium text-gray-700 flex items-center">
-                  <Activity className="w-4 h-4 mr-2 text-blue-500" />
+                  <Activity className="w-4 h-4 mr-2 text-navy-500" />
                   Actual Work Completed
                 </span>
-                <span className="font-bold text-blue-600">{progressPercent.toFixed(1)}%</span>
+                <span className="font-bold text-navy-600">{progressPercent.toFixed(1)}%</span>
               </div>
               <div className="w-full bg-gray-200 rounded-full h-4">
                 <div 
-                  className="bg-blue-500 h-4 rounded-full transition-all duration-500" 
+                  className="bg-navy-500 h-4 rounded-full transition-all duration-500" 
                   style={{ width: `${Math.min(100, progressPercent)}%` }}
                 />
               </div>
@@ -241,8 +238,8 @@ export function ContractorDashboard() {
           <div className="flex-1 overflow-y-auto p-4 space-y-4">
             {assignmentActivities.length === 0 && <p className="text-gray-500 text-center py-4 text-sm">No activities logged yet.</p>}
             {assignmentActivities.map(act => (
-              <div key={act.id} className="border-l-2 border-blue-200 pl-4 py-1 relative">
-                <div className="absolute w-3 h-3 bg-blue-500 rounded-full -left-[7px] top-2" />
+              <div key={act.id} className="border-l-2 border-navy-200 pl-4 py-1 relative">
+                <div className="absolute w-3 h-3 bg-navy-500 rounded-full -left-[7px] top-2" />
                 <div className="flex justify-between items-start">
                   <p className="text-xs text-gray-500 mb-1">{format(act.createdAt, 'dd MMM yyyy, p')}</p>
                   {act.stageId && (
@@ -253,7 +250,7 @@ export function ContractorDashboard() {
                 </div>
                 <p className="text-sm font-medium text-gray-900">{act.description}</p>
                 {act.progressAdded > 0 && (
-                  <span className="inline-block mt-1 bg-blue-100 text-blue-800 text-xs px-2 py-0.5 rounded">
+                  <span className="inline-block mt-1 bg-navy-100 text-navy-800 text-xs px-2 py-0.5 rounded">
                     +{act.progressAdded}% Progress
                   </span>
                 )}
@@ -297,8 +294,7 @@ export function ContractorDashboard() {
 
       {/* Activity Modal */}
       {showActivityModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-lg p-4 sm:p-6 max-w-md w-full max-h-[90vh] overflow-y-auto">
+        <SheetFrame size="md" panelClassName="p-4 sm:p-6">
             <h2 className="text-lg font-semibold mb-4">Log Daily Activity</h2>
             <div className="space-y-4">
               <div>
@@ -337,16 +333,14 @@ export function ContractorDashboard() {
             </div>
             <div className="mt-6 flex justify-end space-x-3">
               <button onClick={() => setShowActivityModal(false)} className="text-gray-600">Cancel</button>
-              <button onClick={handleAddActivity} className="bg-blue-600 text-white px-4 py-2 rounded">Save Activity</button>
+              <button onClick={handleAddActivity} className="bg-navy-600 text-white px-4 py-2 rounded">Save Activity</button>
             </div>
-          </div>
-        </div>
+        </SheetFrame>
       )}
 
       {/* Payment Modal */}
       {showPaymentModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-lg p-4 sm:p-6 max-w-md w-full max-h-[90vh] overflow-y-auto">
+        <SheetFrame size="md" panelClassName="p-4 sm:p-6">
             <h2 className="text-lg font-semibold mb-4">Record Payment to Contractor</h2>
             <div className="space-y-4">
               <div>
@@ -398,8 +392,7 @@ export function ContractorDashboard() {
               <button onClick={() => setShowPaymentModal(false)} className="text-gray-600">Cancel</button>
               <button onClick={handleAddPayment} className="bg-green-600 text-white px-4 py-2 rounded">Save Payment</button>
             </div>
-          </div>
-        </div>
+        </SheetFrame>
       )}
     </div>
   );

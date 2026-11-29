@@ -5,52 +5,60 @@
  * Before 13 Oct 2026 each screen built it itself, and two of the three got the
  * balance wrong the same way: `agreedValue - thisPayment`, which ignores every
  * earlier payment (the JVJ bug, checklist F6). They also printed the record's
- * internal id instead of the MP/R/... number on the customer's copy.
+ * internal id instead of the JVJ/R/... number on the customer's copy.
  */
 import { CompanySettings, Customer, CustomerPayment, Project } from '../types';
 import { usePaymentStore } from '../store/paymentStore';
 import { generateReceiptPDF, receiptFileName } from './pdfGenerator';
-import { balanceAsAt } from './receiptBalance';
+import { receiptHistory, type ReceiptHistory } from './receiptHistory';
 
 export interface PreparedReceipt {
   blob: Blob;
   fileName: string;
-  /** The printed number, e.g. MP/R/2026/0007. Empty for an old payment with no receipt record. */
+  /** The printed number, e.g. AE/R/2026/0007. Empty for an old payment with no receipt record. */
   receiptNumber: string;
-  /** What the customer still owed on the site after this payment. */
-  balance: number;
+  /** Earlier payments and the total received, as printed. */
+  history: ReceiptHistory;
 }
 
 /**
- * Build a receipt for a payment already saved. The receipt record's own number
- * and balance win (that is what the customer's copy says); only a payment with
- * no receipt record falls back to counting every payment up to this one.
+ * Build a receipt for a payment already saved. The site's payments are read
+ * fresh from the database every time - never a screen's copy, which may not hold
+ * them all (or the one just recorded) - and the earlier ones shown carry their
+ * own printed receipt numbers.
  */
 export async function prepareReceipt(
   settings: CompanySettings,
   customer: Customer,
   project: Project,
   payment: CustomerPayment,
-  allPayments: CustomerPayment[],
 ): Promise<PreparedReceipt> {
-  const info = payment.receiptId
-    ? await usePaymentStore.getState().getReceiptInfo(payment.receiptId)
-    : { receiptNumber: '', remainingBalance: null };
-  const balance = info.remainingBalance ?? balanceAsAt(project, allPayments, payment);
-  return buildReceipt(settings, customer, project, payment, balance, info.receiptNumber);
+  const store = usePaymentStore.getState();
+  const [info, sitePayments] = await Promise.all([
+    payment.receiptId ? store.getReceiptInfo(payment.receiptId) : Promise.resolve({ receiptNumber: '', remainingBalance: null }),
+    store.fetchProjectPayments(payment.projectId),
+  ]);
+  const all = sitePayments.some((p) => p.id === payment.id) ? sitePayments : [...sitePayments, payment];
+  const history = receiptHistory(payment, all);
+  // The two earlier payments printed by name: their own receipt numbers.
+  history.shown = await Promise.all(history.shown.map(async (p) => (
+    p.receiptNumber || !p.receiptId ? p : { ...p, receiptNumber: (await store.getReceiptInfo(p.receiptId)).receiptNumber }
+  )));
+  const receiptNumber = (payment as { receiptNumber?: string }).receiptNumber || info.receiptNumber;
+  return buildReceipt(settings, customer, project, payment, history, receiptNumber);
 }
 
-/** Build a receipt when the number and balance are already known (just recorded). */
+/** Build a receipt when the number and history are already known. */
 export function buildReceipt(
   settings: CompanySettings,
   customer: Customer,
   project: Project,
   payment: CustomerPayment,
-  balance: number,
+  history: ReceiptHistory,
   receiptNumber: string,
 ): PreparedReceipt {
-  const blob = generateReceiptPDF(settings, customer, project, payment, balance, receiptNumber);
-  return { blob, fileName: receiptFileName(settings.name, receiptNumber, payment.date), receiptNumber, balance };
+  const blob = generateReceiptPDF(settings, customer, project, payment, history, receiptNumber);
+  return { blob, fileName: receiptFileName(settings.name, receiptNumber, payment.date), receiptNumber, history };
 }
 
 /** The line that travels with the PDF on WhatsApp. */

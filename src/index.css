@@ -38,6 +38,32 @@
 
 @layer base {
   body {
-    @apply bg-slate-50 text-slate-900;
+    @apply bg-ground text-gray-900 antialiased;
   }
+  /* A phone app does not flash a grey box on every tap (Shree Radhe style, 26 Nov 2026). */
+  a, button, input, select, textarea {
+    -webkit-tap-highlight-color: transparent;
+  }
+  /* One visible focus ring for keyboard users, in the accent (Alpha's logo blue). */
+  a:focus-visible, button:focus-visible {
+    outline: 2px solid #1d5d93;
+    outline-offset: 2px;
+  }
+}
+
+/*
+ * READABLE ON A PHONE (Ashwath, 19 Nov 2026: "my client can't even read because
+ * the wordings are so small"). Below the tablet width the small text sizes used
+ * across every screen step up one notch, so no line of real information is ever
+ * smaller than 13px. Done here, once, so every screen and every future screen gets
+ * it - rather than hunting down hundreds of individual text-xs classes.
+ */
+@media (max-width: 639px) {
+  .text-\[10px\], .text-\[11px\] { font-size: 0.8125rem !important; line-height: 1.15rem !important; }
+  .text-xs { font-size: 0.8125rem !important; line-height: 1.2rem !important; }
+  .text-sm { font-size: 0.9375rem !important; line-height: 1.35rem !important; }
+  /* Upper-case micro labels read as shouting at this size - keep them calm. */
+  .uppercase.tracking-wide, .uppercase.tracking-wider { letter-spacing: 0.02em; }
+  /* Number and date boxes: 16px stops the phone zooming the page on tap. */
+  input, select, textarea { font-size: 16px; }
 }

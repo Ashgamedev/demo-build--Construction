@@ -8,17 +8,21 @@ import { useContractorStore } from '../../store/contractorStore';
 import { useWorkforceStore } from '../../store/workforceStore';
 import { useAttendanceStore } from '../../store/attendanceStore';
 import {
-  ArrowLeft, Search, Loader2, TrendingUp, TrendingDown, IndianRupee,
+  Search, Loader2, TrendingUp, TrendingDown, IndianRupee,
   Wallet, AlertCircle, ChevronRight,
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { buildWageBalances, totalWagesOwed } from '../../lib/ledger';
+import { usePayBackStore } from '../../store/payBackStore';
+import { useWageSplit } from '../../hooks/useWageSplit';
+import { expenseParts, partsText } from '../../lib/wageSplit';
+import { PageTitle } from '../../ui';
 
 type Metric = 'pending' | 'contracted' | 'collected' | 'expenses' | 'cash';
 
 const META: Record<Metric, { title: string; blurb: string; icon: typeof Wallet; tone: string }> = {
   pending:    { title: 'Pending to Pay',     blurb: 'Everything still owed to workers, shops and contractors.', icon: AlertCircle, tone: 'text-orange-600' },
-  contracted: { title: 'Contracted Value',   blurb: 'The agreed value of every project on the books.',          icon: IndianRupee, tone: 'text-blue-600' },
+  contracted: { title: 'Contracted Value',   blurb: 'The agreed value of every project on the books.',          icon: IndianRupee, tone: 'text-navy-600' },
   collected:  { title: 'Amount Collected',   blurb: 'Every payment received from customers.',                   icon: TrendingUp,  tone: 'text-green-600' },
   expenses:   { title: 'Actual Expenses',    blurb: 'Every rupee recorded as spent.',                           icon: TrendingDown, tone: 'text-red-600' },
   cash:       { title: 'Cash Position',      blurb: 'Money collected, less money spent.',                       icon: Wallet,      tone: 'text-indigo-600' },
@@ -44,16 +48,20 @@ export function Breakdown() {
   const { allAssignments, subscribeAllAssignments } = useContractorStore();
   const { workforce, subscribeWorkforce } = useWorkforceStore();
   const { records, wagePayments, subscribeByDateRange, subscribeWagePayments } = useAttendanceStore();
+  const subscribePayBacks = usePayBackStore((s) => s.subscribe);
+  // A wage payment names the sites of the days it paid (29 Nov 2026).
+  const { split } = useWageSplit();
 
   useEffect(() => {
     const unsubs = [
       subscribeFinance(), subscribeProjects(), subscribeCustomers(), subscribeBills(),
       subscribeAllAssignments(), subscribeWorkforce(), subscribeWagePayments(),
       subscribeByDateRange(0, Date.now() + 86400000),
+      subscribePayBacks(),
     ];
     const t = setTimeout(() => setLoading(false), 1200);
     return () => { clearTimeout(t); unsubs.forEach(u => typeof u === 'function' && u()); };
-  }, [subscribeFinance, subscribeProjects, subscribeCustomers, subscribeBills, subscribeAllAssignments, subscribeWorkforce, subscribeWagePayments, subscribeByDateRange]);
+  }, [subscribeFinance, subscribeProjects, subscribeCustomers, subscribeBills, subscribeAllAssignments, subscribeWorkforce, subscribeWagePayments, subscribeByDateRange, subscribePayBacks]);
 
   // A stale bookmark or a mistyped URL used to blank this whole screen, because
   // an unrecognised name was still used to look the figure up. Anything not on
@@ -76,10 +84,10 @@ export function Breakdown() {
 
   const expenseRows = useMemo(
     () => expenses
-      .map(e => ({ ...e, project: projectName(e.projectId) }))
+      .map(e => ({ ...e, project: e.wagePaymentId && !e.voided && split.get(e.wagePaymentId) ? partsText(expenseParts(e, split), (id) => projectName(id) || 'Site removed') : projectName(e.projectId) }))
       .filter(r => !q || (r.description || '').toLowerCase().includes(q) || (r.payeeName || '').toLowerCase().includes(q) || r.project.toLowerCase().includes(q) || (r.category || '').toLowerCase().includes(q))
       .sort((a, b) => b.date - a.date),
-    [expenses, projectName, q]
+    [expenses, projectName, q, split]
   );
 
   const projectRows = useMemo(
@@ -115,19 +123,12 @@ export function Breakdown() {
 
   return (
     <div className="space-y-6 pb-10">
-      <div className="flex items-center gap-3">
-        <Link to="/finance" className="p-2 bg-white border border-gray-200 rounded-md hover:bg-gray-50 text-gray-600">
-          <ArrowLeft className="w-5 h-5" />
-        </Link>
-        <div className="flex items-center gap-3">
-          <Icon className={`w-6 h-6 ${meta.tone}`} />
-          <div>
-            <h1 className="text-2xl font-semibold text-gray-900">{meta.title}</h1>
-            <p className="text-sm text-gray-500">{meta.blurb}</p>
-          </div>
-        </div>
-        <div className="ml-auto text-right">
-          <p className="text-xs text-gray-500 uppercase tracking-wide">Total</p>
+      <PageTitle title={meta.title} backTo="/finance" />
+      <div className="flex items-center gap-3 rounded-xl border border-line bg-white p-4 shadow-card">
+        <Icon className={`w-6 h-6 shrink-0 ${meta.tone}`} />
+        <p className="text-sm text-muted">{meta.blurb}</p>
+        <div className="ml-auto shrink-0 text-right">
+          <p className="text-[13px] text-muted">Total</p>
           <p className={`text-2xl font-bold ${meta.tone}`}>₹{totals[key].toLocaleString('en-IN')}</p>
         </div>
       </div>
@@ -289,7 +290,7 @@ export function Breakdown() {
               </div>
               <p className="px-3 sm:px-6 py-3 text-xs text-gray-500">
                 This counts money actually received and actually spent. It does not include what is still
-                owed to you, or what you still owe out — see <Link to="/finance/breakdown/pending" className="text-blue-600 hover:underline">Pending to Pay</Link>.
+                owed to you, or what you still owe out — see <Link to="/finance/breakdown/pending" className="text-navy-600 hover:underline">Pending to Pay</Link>.
               </p>
             </div>
           )}

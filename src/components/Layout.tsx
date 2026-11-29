@@ -1,19 +1,33 @@
-import { useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Outlet, Navigate, useLocation } from 'react-router-dom';
+import { clsx } from 'clsx';
 import { useAuthStore } from '../store/authStore';
 import { useBillStore } from '../store/billStore';
 import { useNotificationStore } from '../store/notificationStore';
 import { billReminderCandidates } from '../lib/ledger';
-import { Sidebar } from './Sidebar';
-import { Header } from './Header';
 import { ErrorBoundary } from './ErrorBoundary';
 import { Loader2 } from 'lucide-react';
+import { TitleSlotContext, type TitleClaim } from '../ui/titleSlot';
+import { TopBar, BottomTabs, SideNav, MenuSheet } from '../app/Frame';
+import { useScrollMemory } from '../app/useScrollMemory';
 
 export function Layout() {
   const { user, loading, initialized, initialize } = useAuthStore();
   const { bills, subscribeBills } = useBillStore();
   const { createIfNotExists, subscribeNotifications } = useNotificationStore();
   const location = useLocation();
+
+  // Where a page's <PageTitle> is drawn (the top bar), and the pages that have named
+  // themselves. The last one mounted wins.
+  const [titleHost, setTitleHost] = useState<HTMLDivElement | null>(null);
+  const [claims, setClaims] = useState<TitleClaim[]>([]);
+  const claim = useCallback((c: TitleClaim) => {
+    setClaims((all) => [...all, c]);
+    return () => setClaims((all) => all.filter((x) => x !== c));
+  }, []);
+  const top = claims[claims.length - 1];
+  const [main, setMain] = useState<HTMLElement | null>(null);
+  useScrollMemory(main);
 
   useEffect(() => {
     if (!initialized) {
@@ -55,8 +69,8 @@ export function Layout() {
 
   if (loading || !initialized) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
-        <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
+      <div className="flex min-h-screen items-center justify-center bg-ground">
+        <Loader2 className="h-8 w-8 animate-spin text-accent" />
       </div>
     );
   }
@@ -67,25 +81,39 @@ export function Layout() {
 
   // A supervisor gets their own dedicated screen, never this one - not just
   // because the data would fail to load under the database rules, but so
-  // they're never shown a sidebar full of links to things they can't open.
+  // they're never shown a menu full of links to things they can't open.
   if (user.role === 'supervisor') {
     return <Navigate to="/supervisor" replace />;
   }
 
   return (
-    <div className="min-h-screen flex bg-gray-50 text-gray-900">
-      <Sidebar />
-      <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
-        <Header />
-        <main className="flex-1 overflow-y-auto overflow-x-hidden p-4 md:p-6 lg:p-8">
-          {/* Scoped to the page content so a broken screen leaves the sidebar
-              and header usable, and keyed on the route so navigating away
-              clears the error rather than staying stuck. */}
-          <ErrorBoundary variant="page" resetKey={location.pathname}>
-            <Outlet />
-          </ErrorBoundary>
-        </main>
+    // h-[100dvh] + overflow-hidden pins the frame to exactly the screen so ONLY <main>
+    // scrolls: the menu, the top bar and the phone tabs never scroll away on a long page
+    // (_core/CHECKLIST.md A8). dvh, not vh, so a phone's own address bar never hides the tabs.
+    <TitleSlotContext.Provider value={{ host: titleHost, claim }}>
+      <div className="flex h-[100dvh] overflow-hidden bg-ground text-gray-900">
+        <SideNav />
+        <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+          <TopBar setHost={setTitleHost} claimed={claims.length > 0} backTo={top?.backTo} />
+          <main ref={setMain} className="flex-1 overflow-y-auto overflow-x-hidden">
+            <div
+              className={clsx(
+                'mx-auto w-full px-4 pb-28 pt-4 sm:px-6 lg:px-8 lg:pb-12 lg:pt-6',
+                top?.wide ? 'max-w-none' : 'max-w-[1080px]',
+              )}
+            >
+              {/* Scoped to the page content so a broken screen leaves the menu and the
+                  top bar usable, and keyed on the route so navigating away clears the
+                  error rather than staying stuck. */}
+              <ErrorBoundary variant="page" resetKey={location.pathname}>
+                <Outlet />
+              </ErrorBoundary>
+            </div>
+          </main>
+          <BottomTabs />
+        </div>
+        <MenuSheet />
       </div>
-    </div>
+    </TitleSlotContext.Provider>
   );
 }

@@ -204,6 +204,12 @@ export async function setDoc(ref: DocRef, data: Record<string, any>, options?: {
   store.set(ref.path, ref.id, data);
 }
 
+/** set with { merge: true } merges into an existing document; otherwise it replaces. */
+function writeSet(ref: DocRef, data: Record<string, any>, options?: { merge?: boolean }) {
+  if (options?.merge && store.get(ref.path, ref.id)) store.update(ref.path, ref.id, data);
+  else store.set(ref.path, ref.id, data);
+}
+
 export async function updateDoc(ref: DocRef, patch: Record<string, any>) {
   store.update(ref.path, ref.id, patch);
 }
@@ -215,8 +221,8 @@ export async function deleteDoc(ref: DocRef) {
 export function writeBatch(_db?: unknown) {
   const ops: Array<() => void> = [];
   const batch = {
-    set(ref: DocRef, data: Record<string, any>) {
-      ops.push(() => store.set(ref.path, ref.id, data));
+    set(ref: DocRef, data: Record<string, any>, options?: { merge?: boolean }) {
+      ops.push(() => writeSet(ref, data, options));
       return batch;
     },
     update(ref: DocRef, patch: Record<string, any>) {
@@ -287,14 +293,14 @@ export async function runTransaction<T>(
   _db: unknown,
   updateFn: (tx: {
     get: (ref: DocRef) => Promise<ReturnType<typeof docSnap>>;
-    set: (ref: DocRef, data: Record<string, any>) => void;
+    set: (ref: DocRef, data: Record<string, any>, options?: { merge?: boolean }) => void;
     update: (ref: DocRef, patch: Record<string, any>) => void;
     delete: (ref: DocRef) => void;
   }) => Promise<T>
 ): Promise<T> {
   return updateFn({
     get: async (ref) => docSnap(ref.path, ref.id, store.get(ref.path, ref.id)),
-    set: (ref, data) => store.set(ref.path, ref.id, data),
+    set: (ref, data, options) => writeSet(ref, data, options),
     update: (ref, patch) => store.update(ref.path, ref.id, patch),
     delete: (ref) => store.remove(ref.path, ref.id),
   });
@@ -305,6 +311,11 @@ export function connectFirestoreEmulator(..._args: any[]) {}
 
 export function serverTimestamp() {
   return { [SENTINEL]: true, kind: 'serverTimestamp' } as any;
+}
+
+/** Removes the field (Alpha's screens use it to clear a value a person emptied - checklist B19). */
+export function deleteField() {
+  return { [SENTINEL]: true, kind: 'deleteField' } as any;
 }
 
 export function arrayUnion(...values: any[]) {

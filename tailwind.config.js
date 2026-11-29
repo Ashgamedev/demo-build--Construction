@@ -1,4 +1,27 @@
 /** @type {import('tailwindcss').Config} */
+
+// The Shree Radhe-style look (UPGRADES 23) in the DEMO brand's colours - Thiran Builders &
+// Developers, an INVENTED company (brand/mark.svg: a navy roof over an amber T).
+// Ashwath chose the direction on 29 Nov 2026: the top bar and side menu in the logo's navy,
+// buttons in a lighter navy-blue of the same family, and the logo's amber for highlights
+// (the open menu item, badges). Amber is never a button colour - white text on it is unreadable.
+//
+// Neutral greys: Tailwind's slate (leans slightly blue, sits with the navy). gray-* gets the
+// same scale, so the two greys the cloned screens mix stop clashing.
+const neutral = {
+  50: '#f8fafc',
+  100: '#f1f5f9',
+  200: '#e2e8f0',
+  300: '#cbd5e1',
+  400: '#94a3b8',
+  500: '#64748b',
+  600: '#475569',
+  700: '#334155',
+  800: '#1e293b',
+  900: '#0f172a',
+  950: '#020617',
+};
+
 export default {
   content: [
     "./index.html",
@@ -7,15 +30,55 @@ export default {
   theme: {
     extend: {
       colors: {
+        // `navy-600` #12324F is the logo tile's navy (bar, side menu, headings).
+        // `brand-500` #1D5D93 is the buttons' navy-blue, a lighter step of the same hue
+        // (white text on it: 6.9:1). Both are also in the three PDFs (checklist I12).
         brand: {
-          50: '#f0f6f9',
-          100: '#bbdce4',
-          400: '#548ca7',
-          500: '#246ca4',
-          600: '#265a7b',
-          900: '#1a3c54',
-        }
-      }
+          50: '#edf4fa',
+          100: '#d6e6f3',
+          400: '#4a86b8',
+          500: '#1d5d93',
+          600: '#184d7a',
+          900: '#0d2a44',
+        },
+        navy: {
+          50: '#eef3f8',
+          100: '#d5e1ec',
+          200: '#abc2d8',
+          300: '#7b9cbd',
+          400: '#4a759e',
+          500: '#275380',
+          600: '#12324f',
+          700: '#0e273e',
+          800: '#0a1c2d',
+          900: '#06121d',
+        },
+        // The logo's amber - highlights only (open menu item, badges, the Work done bar is accent).
+        highlight: '#f2a33a',
+        // The redesign's roles (Green Valley REDESIGN-PLAN.md section 2), in the demo's colours.
+        bar: '#12324f', //            top bar, side menu, chosen chip / segment
+        accent: {
+          DEFAULT: '#1d5d93', //      main button, floating button, tab underline (white text)
+          ink: '#184d7a', //          accent words and links on white
+          pale: '#edf4fa', //         pale tint behind accent icons
+        },
+        ground: '#f5f7fa', //         the page behind the cards
+        line: '#e2e8f0', //           card borders and row dividers
+        muted: '#64748b', //          small secondary text (4.8:1 on white)
+        gray: neutral,
+        slate: neutral,
+      },
+      boxShadow: {
+        sm: '0 1px 3px 0 rgba(18, 50, 79, 0.06)',
+        DEFAULT: '0 2px 7px 0 rgba(18, 50, 79, 0.07)',
+        card: '0 2px 7px 0 rgba(18, 50, 79, 0.06)',
+        tile: '0 3px 9px 0 rgba(18, 50, 79, 0.08)',
+      },
+      borderRadius: {
+        lg: '10px',
+        xl: '12px',
+        '2xl': '16px',
+      },
     },
   },
   plugins: [],

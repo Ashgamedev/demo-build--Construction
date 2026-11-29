@@ -46,7 +46,7 @@ export function SavedReports() {
             <div className="flex space-x-3">
               <button 
                 onClick={handlePrint}
-                className="bg-blue-600 text-white px-4 py-2 rounded flex items-center text-sm font-medium hover:bg-blue-700"
+                className="bg-navy-600 text-white px-4 py-2 rounded flex items-center text-sm font-medium hover:bg-navy-700"
               >
                 <Printer className="w-4 h-4 mr-2" /> Print / Save as PDF
               </button>
@@ -75,13 +75,13 @@ export function SavedReports() {
           {reports.map((report) => (
             <div key={report.id} className="bg-white border border-gray-200 rounded-xl p-5 hover:shadow-md transition-shadow flex flex-col">
               <div className="flex justify-between items-start mb-4">
-                <div className={`p-2 rounded-lg ${report.type === 'Finance' ? 'bg-green-50 text-green-600' : 'bg-blue-50 text-blue-600'}`}>
+                <div className={`p-2 rounded-lg ${report.type === 'Finance' ? 'bg-green-50 text-green-600' : 'bg-navy-50 text-navy-600'}`}>
                   <FileText className="w-6 h-6" />
                 </div>
                 <div className="flex space-x-2">
                   <button 
                     onClick={() => setPrintingReport(report)}
-                    className="text-gray-500 hover:text-blue-600 p-1"
+                    className="text-gray-500 hover:text-navy-600 p-1"
                     title="Print / PDF"
                   >
                     <Printer className="w-4 h-4" />
@@ -110,7 +110,7 @@ export function SavedReports() {
                 </div>
                 <button 
                   onClick={() => handleDownloadJSON(report)}
-                  className="flex items-center text-sm font-medium text-blue-600 hover:text-blue-800"
+                  className="flex items-center text-sm font-medium text-navy-600 hover:text-navy-800"
                 >
                   <Download className="w-4 h-4 mr-1" /> Raw Data
                 </button>

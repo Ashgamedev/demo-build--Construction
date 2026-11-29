@@ -1,76 +1,147 @@
-// Named export: correct in the browser AND in Node (scripts/make-pdf-samples.cjs).
+// Named export: correct in the browser AND in Node (UPGRADES.md, "Worth knowing before you copy either PDF").
 import { jsPDF } from 'jspdf';
+import { format } from 'date-fns';
 import autoTable from 'jspdf-autotable';
 import { CompanySettings, Project, Customer, CustomerPayment } from '../types';
+import { BRAND_LOGO_DATA_URI, BRAND_LOGO_W, BRAND_LOGO_H } from '../lib/brandLogo';
 import { DEFAULT_COMPANY_NAME } from '../lib/companyDefaults';
+import type { ReceiptHistory } from './receiptHistory';
 
 /**
  * The receipt's file name, as the customer sees it in WhatsApp:
- * `M-P-Industries-Receipt-MP-R-2026-0007.pdf`. Business first, hyphens only,
+ * `Alpha-Engineering-Receipt-AE-R-2026-0007.pdf`. Business first, hyphens only,
  * never a database record id (checklist P10, naming rule in Client projects/CLAUDE.md).
+ * Ported from M P Industries, 23 Oct 2026.
  */
 export function receiptFileName(companyName: string | undefined, receiptNumber: string | undefined, date: number): string {
   const slug = (v: string) => v.replace(/&/g, ' and ').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
   const business = slug(companyName?.trim() || DEFAULT_COMPANY_NAME);
-  const ref = receiptNumber?.trim() ? slug(receiptNumber) : new Date(date).toISOString().slice(0, 10);
+  // The local day, not UTC (toISOString named an early-morning receipt after yesterday - F8).
+  const ref = receiptNumber?.trim() ? slug(receiptNumber) : format(new Date(date), 'yyyy-MM-dd');
   return `${business}-Receipt-${ref}.pdf`;
 }
+
+/** The company's own colours, matching the app (tailwind.config.js). */
+const NAVY: [number, number, number] = [18, 50, 79]; // #12324F, the demo logo's navy (Thiran - invented brand)
+const ORANGE: [number, number, number] = [29, 93, 147]; // #1D5D93, the demo's button navy-blue; name kept from the JVJ copy
+const AMBER: [number, number, number] = [242, 163, 58]; // #F2A33A, the logo's amber - the rule under the letterhead only
+const INK: [number, number, number] = [33, 37, 41];
+const MUTED: [number, number, number] = [110, 118, 130];
 
 export function generateReceiptPDF(
   company: CompanySettings,
   customer: Customer,
   project: Project,
   payment: CustomerPayment,
-  newBalance: number,
-  /** The printed receipt number, e.g. "MP/R/2026/0007". Falls back to the record's
-   *  id only when the caller could not look it up - a receipt always carries a reference. */
+  /** Earlier payments on this site and the total received (utils/receiptHistory.ts).
+   *  NEVER the contract value or a balance - Ashwath, 19 Nov 2026. */
+  history: ReceiptHistory,
+  /** The printed receipt number, e.g. "AE/R/2026/0007". Falls back to the record's
+   *  id when a caller has not looked it up - a receipt always carries a reference. */
   receiptNumber?: string
 ): Blob {
   const doc = new jsPDF();
 
-  // Company Header
-  doc.setFontSize(20);
-  doc.setTextColor(33, 37, 41);
-  doc.text(company.name.toUpperCase(), 14, 22);
-  
-  doc.setFontSize(10);
-  doc.setTextColor(100, 100, 100);
-  const addressLines = (company.address || '').split('\n').filter(l => l.trim());
-  addressLines.forEach((line, index) => {
-    doc.text(line, 14, 30 + (index * 5));
+  // ---- Letterhead -------------------------------------------------------
+  // The client's real logo, left; his details beside it; the receipt's own
+  // reference block on the right. Sizes are in mm (jsPDF's default unit).
+  const LOGO_W = 26;
+  const LOGO_H = (LOGO_W * BRAND_LOGO_H) / BRAND_LOGO_W;
+  const TEXT_X = 14 + LOGO_W + 6;
+  try {
+    doc.addImage(BRAND_LOGO_DATA_URI, 'PNG', 14, 12, LOGO_W, LOGO_H);
+  } catch {
+    // A missing logo must never stop a customer getting his receipt.
+  }
+
+  // The name may never run into "PAYMENT RECEIPT" on the right (Alpha, 27 Nov 2026:
+  // "ALPHA ENGINEERING CONSTRUCTION" printed over it). It gets the room left of the
+  // title: 16pt if it fits, smaller down to 12pt, then two lines.
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(15);
+  const titleW = doc.getTextWidth('PAYMENT RECEIPT');
+  const nameMaxW = 196 - titleW - 6 - TEXT_X;
+  const companyName = company.name.trim().toUpperCase();
+  let nameSize = 16;
+  doc.setFontSize(nameSize);
+  while (nameSize > 12 && doc.getTextWidth(companyName) > nameMaxW) {
+    nameSize -= 0.5;
+    doc.setFontSize(nameSize);
+  }
+  const nameLines: string[] = doc.getTextWidth(companyName) > nameMaxW
+    ? doc.splitTextToSize(companyName, nameMaxW).slice(0, 2)
+    : [companyName];
+  doc.setTextColor(...NAVY);
+  nameLines.forEach((line, i) => doc.text(line, TEXT_X, 19 + i * nameSize * 0.42));
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8.5);
+  doc.setTextColor(...MUTED);
+  let y = 25 + (nameLines.length - 1) * nameSize * 0.42;
+  company.address.split('\n').filter(l => l.trim()).forEach((line) => {
+    doc.text(line, TEXT_X, y);
+    y += 4.2;
   });
-  if (company.mobileNumbers?.trim()) doc.text(`Phone: ${company.mobileNumbers.trim()}`, 14, 30 + (addressLines.length * 5));
+  // Each line only when it is set: a letterhead reading "Phone:" with nothing
+  // after it looks broken, and not every client is GST registered.
+  const contact = [
+    company.mobileNumbers?.trim() ? `Phone: ${company.mobileNumbers.trim()}` : '',
+    company.email?.trim() || '',
+  ].filter(Boolean).join('   ');
+  if (contact) { doc.text(contact, TEXT_X, y); y += 4.2; }
+  if (company.gstNumber?.trim()) {
+    doc.setTextColor(...INK);
+    doc.text(`GSTIN: ${company.gstNumber.trim()}`, TEXT_X, y);
+    y += 4.2;
+  }
 
-  // Receipt Title
-  doc.setFontSize(16);
-  doc.setTextColor(0, 0, 0);
-  doc.text('PAYMENT RECEIPT', 140, 22);
-  
-  doc.setFontSize(10);
-  doc.setTextColor(100, 100, 100);
-  doc.text(`Receipt No: ${receiptNumber?.trim() || payment.id.substring(0, 8).toUpperCase()}`, 140, 30);
+  // Receipt reference block, right-aligned against the page margin.
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(15);
+  doc.setTextColor(...ORANGE);
+  doc.text('PAYMENT RECEIPT', 196, 19, { align: 'right' });
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(9);
+  doc.setTextColor(...MUTED);
+  const ref = receiptNumber?.trim() || payment.id.substring(0, 8).toUpperCase();
+  doc.text(`Receipt No: ${ref}`, 196, 26, { align: 'right' });
   const dateStr = new Date(payment.date).toLocaleDateString('en-IN');
-  doc.text(`Date: ${dateStr}`, 140, 35);
+  doc.text(`Date: ${dateStr}`, 196, 31, { align: 'right' });
 
-  doc.line(14, 45, 196, 45); // Separator
+  // A navy rule across the page with an orange lead-in, so the letterhead reads
+  // as one band rather than text floating above the body.
+  const ruleY = Math.max(y + 3, LOGO_H + 14);
+  doc.setDrawColor(...NAVY);
+  doc.setLineWidth(0.6);
+  doc.line(14, ruleY, 196, ruleY);
+  doc.setDrawColor(...AMBER);
+  doc.setLineWidth(1.6);
+  doc.line(14, ruleY, 52, ruleY);
+  doc.setLineWidth(0.2);
+  doc.setDrawColor(0, 0, 0);
 
-  // Received From
+  // ---- Who paid, and what for -------------------------------------------
+  // Both columns hang off the rule, so a longer letterhead never collides with them.
+  const bodyTop = ruleY + 10;
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(9);
+  doc.setTextColor(...MUTED);
+  doc.text('RECEIVED FROM', 14, bodyTop);
+  doc.text('TOWARDS SITE', 110, bodyTop);
+
+  doc.setFont('helvetica', 'bold');
   doc.setFontSize(11);
-  doc.setTextColor(0, 0, 0);
-  doc.text('Received From:', 14, 55);
-  doc.setFontSize(10);
-  doc.text(customer.name, 14, 62);
-  // Phone is optional on a customer (many have none) - never print "Phone: undefined".
-  let custY = 67;
-  if (customer.phone?.trim()) { doc.text(`Phone: ${customer.phone.trim()}`, 14, custY); custY += 5; }
-  if (customer.email) doc.text(`Email: ${customer.email}`, 14, custY);
+  doc.setTextColor(...INK);
+  doc.text(customer.name, 14, bodyTop + 7);
+  doc.text(project.title, 110, bodyTop + 7);
 
-  // Towards Project
-  doc.setFontSize(11);
-  doc.text('Towards Site:', 100, 55);
-  doc.setFontSize(10);
-  doc.text(project.title, 100, 62);
-  if (project.siteAddress) doc.text(doc.splitTextToSize(project.siteAddress, 96), 100, 67);
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(9.5);
+  doc.setTextColor(...MUTED);
+  doc.text(`Phone: ${customer.phone}`, 14, bodyTop + 12.5);
+  if (customer.email) doc.text(`Email: ${customer.email}`, 14, bodyTop + 17.5);
+  doc.text(doc.splitTextToSize(project.siteAddress || '', 86), 110, bodyTop + 12.5);
 
   // Payment Details Table
   // When the payment has allocations, each is its own row and the payment mode
@@ -86,7 +157,7 @@ export function generateReceiptPDF(
   const allocations = payment.allocations || [];
   if (allocations.length > 0) {
     autoTable(doc, {
-      startY: 85,
+      startY: bodyTop + 26,
       head: [['Purpose', 'Details', 'Amount']],
       body: [
         ...allocations.map(a => {
@@ -100,34 +171,81 @@ export function generateReceiptPDF(
         ],
       ],
       theme: 'grid',
-      headStyles: { fillColor: [41, 128, 185] },
+      headStyles: { fillColor: NAVY, textColor: 255 },
     });
   } else {
     autoTable(doc, {
-      startY: 85,
+      startY: bodyTop + 26,
       head: [['Description', 'Payment Mode', 'Amount']],
       body: [
         [`Payment towards ${project.title}`, payment.paymentMode.toUpperCase(), `Rs. ${payment.amount.toLocaleString('en-IN')}`]
       ],
       theme: 'grid',
-      headStyles: { fillColor: [41, 128, 185] },
+      headStyles: { fillColor: NAVY, textColor: 255 },
     });
   }
 
-  const finalY = (doc as any).lastAutoTable.finalY + 10;
+  let finalY = (doc as any).lastAutoTable.finalY + 8;
 
-  // Balance Details
-  doc.setFontSize(10);
-  doc.text(`Total Contract Value: Rs. ${(project.agreedValue || 0).toLocaleString('en-IN')}`, 14, finalY);
-  doc.text(`Remaining Balance: Rs. ${newBalance.toLocaleString('en-IN')}`, 14, finalY + 6);
+  // ---- Earlier payments on this site, and the total received ------------
+  // Ashwath, 19 Nov 2026: no contract value and no balance on a receipt - this
+  // payment, the last two before it, and the total received so far.
+  const rs = (n: number) => `Rs. ${Math.round(n).toLocaleString('en-IN')}`;
+  const earlierRows: any[] = history.shown.map((p) => [
+    p.receiptNumber || '-',
+    new Date(p.date).toLocaleDateString('en-IN'),
+    (p.paymentMode || '').toUpperCase(),
+    rs(p.amount),
+  ]);
+  if (history.olderCount > 0) {
+    earlierRows.push([
+      { content: `${history.olderCount} earlier payment${history.olderCount === 1 ? '' : 's'}`, colSpan: 3 },
+      rs(history.olderTotal),
+    ]);
+  }
+  if (earlierRows.length > 0) {
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(9);
+    doc.setTextColor(...MUTED);
+    doc.text('EARLIER PAYMENTS ON THIS SITE', 14, finalY);
+    autoTable(doc, {
+      startY: finalY + 2.5,
+      head: [['Receipt No', 'Date', 'Mode', 'Amount']],
+      body: earlierRows,
+      theme: 'striped',
+      headStyles: { fillColor: [234, 240, 247], textColor: INK, fontStyle: 'bold', fontSize: 8.5 },
+      bodyStyles: { fontSize: 9, textColor: INK },
+      columnStyles: { 3: { halign: 'right' } },
+      // The Amount heading sits over its figures (columnStyles only reach the body).
+      didParseCell: (data: any) => { if (data.section === 'head' && data.column.index === 3) data.cell.styles.halign = 'right'; },
+      margin: { left: 14, right: 14 },
+    });
+    finalY = (doc as any).lastAutoTable.finalY + 8;
+  }
 
-  // Footer / Signature
-  doc.text(`For ${company.name || DEFAULT_COMPANY_NAME}`, 168, finalY + 25, { align: 'center' });
-  doc.line(140, finalY + 20, 196, finalY + 20); // Signature line
+  // The figure the customer looks for, in a tinted band.
+  doc.setFillColor(241, 245, 250);
+  doc.rect(14, finalY - 5, 182, 11, 'F');
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(10.5);
+  doc.setTextColor(...INK);
+  doc.text('Total received so far', 18, finalY + 2);
+  doc.setTextColor(...NAVY);
+  doc.text(rs(history.totalReceived), 192, finalY + 2, { align: 'right' });
+  finalY += 8;
+
+  // Signature
+  doc.setDrawColor(...MUTED);
+  doc.setLineWidth(0.3);
+  doc.line(140, finalY + 20, 196, finalY + 20);
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(9);
+  doc.setTextColor(...MUTED);
+  doc.text(`For ${company.name}`, 168, finalY + 26, { align: 'center' });
 
   doc.setFontSize(8);
-  doc.setTextColor(150, 150, 150);
-  doc.text('This is a computer-generated receipt.', 105, 280, { align: 'center' });
+  doc.setTextColor(160, 165, 172);
+  doc.text('This is a computer-generated receipt.', 105, 283, { align: 'center' });
 
   return doc.output('blob');
 }
