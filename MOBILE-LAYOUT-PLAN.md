@@ -63,12 +63,13 @@ looked at by eye.
 | 6 | Re-walk every page at 375, look, fix what is left (loop up to 3) | crawler, 90 pages at 375 + 430, three passes | ✅ |
 | 7 | 430 (recording size), 1024 and 1280 not broken | 1024/1280: same findings as the public copy before the change (nothing new) | ✅ |
 | 8 | `npm run verify` exit 0, inventory compare | verify exit 0 (72 tests + 9 checks); wording: only `className` lines removed in the diff | ✅ |
-| 9 | Before/after screenshots to Ashwath → his yes → push `main` → check the live copy | | |
+| 9 | Before/after screenshots to Ashwath → his yes → push `main` → check the live copy | main = `ad1c0c3`, live 22 Dec | ✅ |
 | 10 | UPGRADES 40 registered; Capabilities + WORKLOG lines | | ✅ |
 
 ## Progress log
 
 - 19 Dec 2026: plan written, steps 1–5 built.
 - 19–21 Dec: re-walk at 375 + 430 (three passes). Fixed on the way: To Pay Back dates, Log Payment, Plans "Add New", quotation labour rows, the 45% value column on list rows.
-- 22 Dec: last four pages (timed out when the laptop slept) clean at 375 + 430. Two-column team tables on Wages Owed and the settle-up put back as rows (stacking them only made them taller). The top bar now grows to two lines on a phone so a long site name shows in full ("Ramesh Residence — 3BHK", was "Ramesh Residence — 3..."). 1024 / 1280 crawled: the only findings are the same as on the public copy before any change (wide tables that scroll inside their box, the Gantt, the leads board). `npm run verify` exit 0. Typecheck clean after the last edits. Before/after pictures in `artifacts/mobile-layout/` (before = the public copy today, after = this branch). **Waiting: Ashwath's yes to push `main`.**
+- 22 Dec: last four pages (timed out when the laptop slept) clean at 375 + 430. Two-column team tables on Wages Owed and the settle-up put back as rows (stacking them only made them taller). The top bar now grows to two lines on a phone so a long site name shows in full ("Ramesh Residence — 3BHK", was "Ramesh Residence — 3..."). 1024 / 1280 crawled: the only findings are the same as on the public copy before any change (wide tables that scroll inside their box, the Gantt, the leads board). `npm run verify` exit 0. Typecheck clean after the last edits. Before/after pictures in `artifacts/mobile-layout/` (before = the public copy today, after = this branch). 
 - Still imperfect, on purpose: the Gantt, the leads board and the week labour sheet scroll sideways on a phone (a timeline and a board are swiped); not checked on a real phone, only in a 375/430 px browser.
+- 22 Dec: **PUBLISHED.** Ashwath's yes ("Yes, publish the construction demo fix" in the root chat, then "push it" here). `main` 7e53dc2 → `ad1c0c3`; Vercel rebuilt by itself in ~1 minute; the live JS and CSS are byte-identical to the local build (index.html identical apart from line endings). Live site crawled at 375 + 430 (10 key pages each): all clean; Shops list and the full site title seen on the live address.

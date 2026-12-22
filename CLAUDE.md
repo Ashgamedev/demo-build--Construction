@@ -2,7 +2,7 @@
 
 **Not a client project. Not deployed to any client. No backend.**
 
-**Public copy:** https://demo-build-construction.vercel.app — Vercel rebuilds it from GitHub `main`
+**Public copy:** https://demo-build-construction.vercel.app (live = `ad1c0c3`, the phone-layout fix, published 22 Dec 2026 on Ashwath's yes) — Vercel rebuilds it from GitHub `main`
 by itself (seen 29 Nov 2026: the push of `34588f5` was live, byte-identical to the local build, about
 two minutes later). So **pushing to `main` publishes the demo** — only on Ashwath's yes on the content.
 
@@ -254,7 +254,7 @@ Brought up to the latest builder version on 29 Nov 2026 (everything every builde
   and deleted, the receipt follows.
 - **Contractors on a job price marked present with their men**, never a wage.
 - **Readable on a phone** — no small text, cards instead of sideways tables, explanations behind "?".
-- **Every screen tidy on a phone** — names, sites and titles are written out in full instead of cut off with "...", every table becomes a card on a phone with each figure labelled, and filter buttons and dates never run off the edge or break across lines. *(19 Dec 2026, UPGRADES 40)*
+- **Every screen tidy on a phone** — names, sites and titles are written out in full instead of cut off with "...", every table becomes a card on a phone with each figure labelled, and filter buttons and dates never run off the edge or break across lines. *(19 Dec 2026, UPGRADES 40 — live 22 Dec 2026)*
 - **The schedule, stages and drawings in one "Schedule" tab** on each site, and the site's
   quotations one tap away from its top bar.
 
