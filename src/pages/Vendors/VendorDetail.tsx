@@ -227,7 +227,7 @@ export function VendorDetail() {
       )}
 
       <div className={card + ' overflow-hidden'}>
-        <div className="flex border-b border-gray-200 overflow-x-auto">
+        <div className="grid grid-cols-3 border-b border-gray-200 sm:flex sm:overflow-x-auto">
           {([
             ['open', 'Open bills', open.length],
             ['payments', 'Payments made', batches.length],
@@ -236,7 +236,7 @@ export function VendorDetail() {
             <button
               key={key}
               onClick={() => setTab(key)}
-              className={`px-4 py-2.5 text-sm font-medium border-b-2 whitespace-nowrap ${
+              className={`px-2 py-2.5 text-sm font-medium leading-tight border-b-2 sm:px-4 sm:whitespace-nowrap ${
                 tab === key ? 'border-navy-600 text-navy-700' : 'border-transparent text-gray-500 hover:text-gray-700'
               }`}
             >
@@ -253,7 +253,7 @@ export function VendorDetail() {
             </p>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-sm">
+              <table className="stack-table w-full text-sm">
                 <thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-gray-500">
                   <tr>
                     <th className="text-left px-4 py-2 font-medium">Bill</th>
@@ -379,7 +379,7 @@ export function VendorDetail() {
             <p className="px-4 py-8 text-center text-gray-500">Nothing recorded for {vendor.name} in these dates.</p>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-sm">
+              <table className="stack-table w-full text-sm">
                 <thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-gray-500">
                   <tr>
                     <th className="text-left px-4 py-2 font-medium">Date</th>

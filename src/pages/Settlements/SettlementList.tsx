@@ -128,7 +128,7 @@ export function SettlementList() {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="min-w-full text-sm divide-y divide-gray-100">
+            <table className="stack-table min-w-full text-sm divide-y divide-gray-100">
               {group === 'vendors' ? (
                 <>
                   <thead className="bg-gray-50">

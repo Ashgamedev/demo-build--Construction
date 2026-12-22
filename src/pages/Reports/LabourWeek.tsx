@@ -363,7 +363,7 @@ export function LabourWeek() {
             wire + 10 plade — 650". His words, his date, never rolled up. */}
         {sheet.extras.length > 0 && (
           <div className="border-t border-gray-200">
-            <table className="w-full text-sm">
+            <table className="stack-table w-full text-sm">
               <tbody>
                 <tr className="bg-slate-50">
                   <td className="px-4 py-1.5 font-semibold text-gray-700" colSpan={3}>

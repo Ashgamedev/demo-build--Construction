@@ -63,7 +63,7 @@ export function PlansIdeasTab({ projectId }: Props) {
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center bg-white p-4 rounded-lg shadow border border-gray-200">
+      <div className="flex flex-col gap-3 bg-white p-4 rounded-lg shadow border border-gray-200 sm:flex-row sm:justify-between sm:items-center">
         <div>
           <h3 className="font-semibold text-gray-900">Plans & Ideas Workspace</h3>
           <p className="text-sm text-gray-500">Upload and approve floor plans, 3D elevations, and interior design references.</p>
@@ -71,7 +71,7 @@ export function PlansIdeasTab({ projectId }: Props) {
         {!isAdding && (
           <button 
             onClick={() => setIsAdding(true)}
-            className="bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700 flex items-center text-sm font-medium"
+            className="self-start shrink-0 whitespace-nowrap bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700 flex items-center text-sm font-medium sm:self-auto"
           >
             <Plus className="w-4 h-4 mr-1" /> Add New
           </button>

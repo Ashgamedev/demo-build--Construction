@@ -61,7 +61,7 @@ export function TopBar({
 
   return (
     <header className="shrink-0 bg-bar pt-[env(safe-area-inset-top)] text-white">
-      <div className="flex h-14 items-center gap-1 px-1.5 sm:px-3 lg:h-16 lg:gap-2 lg:px-6">
+      <div className="flex min-h-14 items-center gap-1 px-1.5 py-1 sm:px-3 lg:h-16 lg:gap-2 lg:px-6 lg:py-0">
         {isHome ? (
           <button
             type="button"

@@ -562,7 +562,7 @@ export function AgreementBuilder() {
 
             {/* Schedule summary table */}
             {scheduleItems.length > 0 && (
-              <table className="min-w-full divide-y divide-gray-200 text-sm">
+              <table className="stack-table min-w-full divide-y divide-gray-200 text-sm">
                 <thead className="bg-gray-50">
                   <tr>
                     <th className="px-2 sm:px-4 py-2 text-left font-medium text-gray-500">
@@ -1142,7 +1142,7 @@ function FreeformAgreementEditor({
             </div>
             {schedule.length > 0 && (
               <div className="overflow-x-auto">
-                <table className="w-full text-sm">
+                <table className="stack-table w-full text-sm">
                   <thead className="text-xs text-gray-500 uppercase bg-gray-50">
                     <tr><th className="px-1 py-1 text-left">Description of Work</th><th className="px-1 py-1 w-16">%</th><th className="px-1 py-1 w-28">Amount</th><th className="px-1 py-1"></th></tr>
                   </thead>

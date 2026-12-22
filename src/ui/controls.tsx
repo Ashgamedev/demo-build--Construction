@@ -95,7 +95,7 @@ export function Chips<V extends string>({
   options,
   value,
   onChange,
-  wrap = false,
+  wrap = true,
   className,
   label,
 }: {

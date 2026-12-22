@@ -254,6 +254,7 @@ Brought up to the latest builder version on 29 Nov 2026 (everything every builde
   and deleted, the receipt follows.
 - **Contractors on a job price marked present with their men**, never a wage.
 - **Readable on a phone** — no small text, cards instead of sideways tables, explanations behind "?".
+- **Every screen tidy on a phone** — names, sites and titles are written out in full instead of cut off with "...", every table becomes a card on a phone with each figure labelled, and filter buttons and dates never run off the edge or break across lines. *(19 Dec 2026, UPGRADES 40)*
 - **The schedule, stages and drawings in one "Schedule" tab** on each site, and the site's
   quotations one tap away from its top bar.
 

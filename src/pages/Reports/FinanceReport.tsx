@@ -164,7 +164,7 @@ export function FinanceReport() {
           <p className="text-xs text-gray-500">This is exactly what the exported sheet contains.</p>
         </div>
         <div className="overflow-x-auto">
-          <table className="min-w-full text-sm">
+          <table className="stack-table min-w-full text-sm">
             <thead className="bg-gray-50 text-xs text-gray-500 uppercase tracking-wide">
               <tr>
                 <th className="text-left font-medium px-3 sm:px-5 py-2.5 whitespace-nowrap">Date</th>

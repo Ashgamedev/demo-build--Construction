@@ -162,7 +162,7 @@ export function SiteMaterials({ place, placeName, closed = false, historyHref, h
         </p>
       ) : (
         <div className="overflow-x-auto mt-4">
-          <table className="w-full text-sm">
+          <table className="stack-table w-full text-sm">
             <thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-gray-500">
               <tr>
                 <th className="text-left px-4 py-2 font-medium">Material</th>

@@ -23,6 +23,7 @@ without typing anything first. Invented brand and data only; nothing from a real
 <none>
 
 ## DONE
+- [2026-12-22] **Tidy on a phone (UPGRADES 40, plan `MOBILE-LAYOUT-PLAN.md`).** Asked 19 Dec, before the intro videos: nothing cut off with "..." below 768 px (`.truncate` wraps; `.keep-truncate` on the Gantt), 25 wide tables become labelled cards (`stack-table` + `src/lib/stackTables.ts`), top-bar titles wrap to two lines, chip rows wrap, list rows cap their value column at 45%, Shops list / Wages Owed header / Plans header / purchase buttons / quotation labour rows / To Pay Back dates fixed. Layout only - no wording, feature or data changed. Walked by a crawler at 375 and 430 (every page clean except the Gantt, the leads board and the week labour sheet, which scroll sideways on purpose) and at 1024 / 1280.
 - [2026-11-29] **Latest builder version.** Alpha Engineering `1a0bd77` taken as the base for every
   shared screen (UPGRADES 1-5, 11-26, JB's teams / helpers / To Pay Back, Green Valley's 16-23
   without check-in times); the demo's own quotations, agreements, schedule (Gantt, critical path,

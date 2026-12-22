@@ -181,7 +181,7 @@ export function PayShopModal({ vendor, onClose, onDone }: Props) {
                 What this payment settles
               </div>
               <div className="overflow-x-auto">
-                <table className="w-full text-sm">
+                <table className="stack-table w-full text-sm">
                   <thead className="text-[11px] uppercase tracking-wide text-gray-500 bg-white">
                     <tr className="border-b border-gray-200">
                       <th className="text-left px-3 py-1.5 font-medium">Bill</th>

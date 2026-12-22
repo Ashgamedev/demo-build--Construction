@@ -239,11 +239,11 @@ export function PurchasesDashboard() {
                 </div>
               </div>
 
-              <div className="flex items-center gap-2 pt-2 border-t border-gray-100">
+              <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-gray-100">
                 {bill.status !== 'Paid' && (
                   <button
                     onClick={() => setPaymentBill(bill)}
-                    className="flex-1 text-sm bg-slate-900 text-white px-3 py-2 rounded-md hover:bg-slate-800 font-medium"
+                    className="flex-1 whitespace-nowrap text-sm bg-slate-900 text-white px-3 py-2 rounded-md hover:bg-slate-800 font-medium"
                   >
                     Log Payment
                   </button>

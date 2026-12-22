@@ -87,8 +87,9 @@ export function VendorList() {
           {rows.map(({ vendor: v, totals }) => (
             <div key={v.id} className="bg-white border border-gray-200 rounded-lg hover:border-navy-300 transition-colors">
               <div className="flex items-stretch">
-                <Link to={`/vendors/${v.id}`} className="flex-1 min-w-0 p-3 flex items-start justify-between gap-3">
-                  <div className="min-w-0">
+                <Link to={`/vendors/${v.id}`} className="flex-1 min-w-0 p-3 flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
+                  {/* Phone (19 Dec 2026): the shop on top, what is owed underneath - side by side squeezed the name to one word a line. */}
+                  <div className="min-w-0 sm:flex-1">
                     <div className="flex items-center gap-2 flex-wrap">
                       <Store className="w-4 h-4 text-navy-500 shrink-0" />
                       <span className="font-medium text-gray-900">{v.name}</span>
@@ -110,7 +111,7 @@ export function VendorList() {
                       )}
                     </div>
                   </div>
-                  <div className="text-right shrink-0 flex items-center gap-2">
+                  <div className="flex items-center justify-between gap-2 border-t border-gray-100 pt-2 sm:border-0 sm:pt-0 sm:text-right sm:shrink-0">
                     <div>
                       {totals.outstanding > 0 ? (
                         <>

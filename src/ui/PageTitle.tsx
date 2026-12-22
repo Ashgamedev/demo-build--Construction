@@ -34,8 +34,8 @@ export function PageTitle({
     return createPortal(
       <div className="flex min-w-0 flex-1 items-center gap-2" data-page-title>
         <div className="min-w-0 flex-1">
-          <h1 className="truncate text-[19px] font-medium leading-tight text-white lg:text-xl">{title}</h1>
-          {subtitle && <p className="mt-0.5 truncate text-[13px] leading-tight text-white/70">{subtitle}</p>}
+          <h1 className="line-clamp-2 break-words text-[18px] font-medium leading-tight text-white lg:truncate lg:text-xl">{title}</h1>
+          {subtitle && <p className="mt-0.5 line-clamp-2 break-words text-[13px] leading-tight text-white/70 lg:truncate">{subtitle}</p>}
         </div>
         {actions && <div className="flex shrink-0 items-center gap-1">{actions}</div>}
       </div>,

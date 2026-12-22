@@ -226,7 +226,7 @@ export function WorkforceDetail() {
           <h3 className="font-semibold text-gray-900">Projects & Payment Per Project</h3>
         </div>
         <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-gray-200 text-sm">
+          <table className="stack-table min-w-full divide-y divide-gray-200 text-sm">
             <thead className="bg-gray-50">
               <tr>
                 <th className="px-3 sm:px-6 py-3 text-left font-medium text-gray-500">Project</th>
@@ -294,7 +294,7 @@ export function WorkforceDetail() {
             <span className="text-xs text-gray-400 ml-auto">Work record — wages here are settled through Expenses below, not paid twice</span>
           </div>
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-100 text-sm">
+            <table className="stack-table min-w-full divide-y divide-gray-100 text-sm">
               <thead className="bg-gray-50">
                 <tr>
                   <th className="px-3 sm:px-6 py-2 text-left font-medium text-gray-500">Date</th>
@@ -339,7 +339,7 @@ export function WorkforceDetail() {
           <h3 className="font-semibold text-gray-900">Payment History</h3>
         </div>
         <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-gray-200 text-sm">
+          <table className="stack-table min-w-full divide-y divide-gray-200 text-sm">
             <thead className="bg-gray-50">
               <tr>
                 <th className="px-3 sm:px-6 py-3 text-left font-medium text-gray-500">Date</th>

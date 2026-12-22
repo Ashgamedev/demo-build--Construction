@@ -209,7 +209,7 @@ export function PaymentDetails() {
           <div className="p-6 border-t border-gray-100">
             <p className="text-sm text-gray-500 font-medium uppercase tracking-wider mb-3">What this payment settles</p>
             <div className="overflow-x-auto">
-              <table className="w-full text-sm">
+              <table className="stack-table w-full text-sm">
                 <thead className="text-left text-xs text-gray-500 uppercase tracking-wider">
                   <tr>
                     <th className="py-2 pr-4">Purpose</th>

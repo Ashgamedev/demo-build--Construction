@@ -96,7 +96,7 @@ export function ExpenseDetails() {
             <div className="text-sm text-gray-600">{bill.description}</div>
             {bill.lineItems && bill.lineItems.length > 0 && (
               <div className="overflow-x-auto">
-                <table className="min-w-full text-sm">
+                <table className="stack-table min-w-full text-sm">
                   <thead className="text-xs text-gray-500 uppercase tracking-wide border-b border-gray-100">
                     <tr>
                       <th className="text-left py-1.5 pr-3">Item</th>

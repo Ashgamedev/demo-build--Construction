@@ -348,9 +348,9 @@ export function WageCalculator() {
           <span className="shrink-0 font-semibold">Fix →</span>
         </Link>
       )}
-      <div className="flex items-center justify-between gap-3 rounded-xl border border-line bg-white p-4 shadow-card">
+      <div className="flex flex-col-reverse gap-2 rounded-xl border border-line bg-white p-4 shadow-card sm:flex-row sm:items-center sm:justify-between sm:gap-3">
         <p className="text-sm text-muted">Pay any amount, any day — whatever is left stays owed</p>
-        <div className="shrink-0 text-right">
+        <div className="sm:shrink-0 sm:text-right">
           <p className="text-[13px] text-muted">Total owed to workers</p>
           <p className="text-2xl font-bold text-orange-700" data-testid="wages-owed-total">₹{grandTotal.toLocaleString('en-IN')}</p>
           {payBackTotal > 0 && (
@@ -465,7 +465,7 @@ export function WageCalculator() {
 
       <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
+          <table className="stack-table w-full text-left border-collapse">
             <thead>
               <tr className="bg-slate-100 border-b border-gray-200 text-sm font-semibold text-gray-600">
                 <th className="p-4">Staff / Coolie</th>
@@ -510,7 +510,7 @@ export function WageCalculator() {
             <h3 className="font-semibold text-gray-900">Recent Wage Payments</h3>
           </div>
           <div className="overflow-x-auto">
-            <table className="min-w-full text-sm divide-y divide-gray-100">
+            <table className="stack-table min-w-full text-sm divide-y divide-gray-100">
               <thead className="bg-gray-50">
                 <tr>
                   <th className="px-3 sm:px-6 py-2 text-left font-medium text-gray-500">Date</th>

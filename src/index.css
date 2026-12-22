@@ -67,3 +67,60 @@
   /* Number and date boxes: 16px stops the phone zooming the page on tap. */
   input, select, textarea { font-size: 16px; }
 }
+
+/*
+ * TIDY ON A PHONE (Ashwath, 19 Dec 2026: "wordings going outside of the screen, not
+ * compacted and put in proper place ... it looks like improper work"). Two causes, fixed
+ * here once for every screen rather than screen by screen:
+ *
+ * 1. `truncate` cut names, sites and descriptions to "Ramesh Residence — 3..." on a phone.
+ *    Below tablet width it now WRAPS onto the next line instead. A place that must stay on
+ *    one line (a Gantt bar, a schedule row lined up with the chart) says so with
+ *    `keep-truncate` on itself or on a box around it.
+ *
+ * 2. Tables wider than the phone were cut off at the right or scrolled sideways. A table
+ *    marked `stack-table` becomes one card per row on a phone: the first column (or the
+ *    cell marked `stack-title`) is the card's heading, every other cell is a line
+ *    "Column name ...... value", the name taken from the table's own header by
+ *    src/lib/stackTables.ts. Above tablet width it is the ordinary table, unchanged.
+ */
+@media (max-width: 767px) {
+  .truncate { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: break-word; }
+  .keep-truncate .truncate, .truncate.keep-truncate { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  table.stack-table { display: block; width: 100%; min-width: 0 !important; }
+  table.stack-table thead { display: none; }
+  table.stack-table tbody, table.stack-table tfoot { display: block; }
+  table.stack-table tr { display: flex; flex-direction: column; padding: 12px 16px; border-bottom: 1px solid #e2e8f0; }
+  table.stack-table tbody tr:last-child { border-bottom: 0; }
+  table.stack-table tfoot tr { background: #f8fafc; border-top: 1px solid #e2e8f0; }
+  /* A value cell: the column's name on the left, what the table showed on the right. */
+  table.stack-table td, table.stack-table th {
+    display: block; position: relative; padding: 4px 0 4px 42% !important; min-height: 28px;
+    border: 0 !important; text-align: right !important;
+    white-space: normal !important; max-width: none !important; width: auto !important;
+  }
+  table.stack-table td .flex:not(.flex-col), table.stack-table th .flex:not(.flex-col) { justify-content: flex-end; flex-wrap: wrap; }
+  table.stack-table td::before, table.stack-table th::before {
+    content: attr(data-label); position: absolute; left: 0; top: 5px; width: 40%; text-align: left;
+    font-size: 13px; line-height: 1.3; color: #64748b; font-weight: 400; text-transform: none; letter-spacing: 0;
+  }
+  table.stack-table td[data-label=""], table.stack-table th[data-label=""] { padding-left: 0 !important; }
+  table.stack-table td[data-label=""]::before, table.stack-table th[data-label=""]::before { content: none; }
+  /* The card's heading: the first cell, or the one the page marks. */
+  table.stack-table tr:not(:has(.stack-title)) > :first-child,
+  table.stack-table .stack-title {
+    order: -1; display: block; text-align: left !important; padding: 0 0 6px 0 !important;
+    font-size: 15px; font-weight: 600; color: #0f172a;
+  }
+  table.stack-table tr:not(:has(.stack-title)) > :first-child::before,
+  table.stack-table .stack-title::before { content: none; }
+  /* A cell spanning the table (a group heading, "Nothing yet") is a plain line. */
+  table.stack-table td[colspan]:not([colspan="1"]) { padding-left: 0 !important; text-align: left !important; }
+  table.stack-table td[colspan]:not([colspan="1"])::before { content: none; }
+  /* A cell with no column name holding only an arrow icon: the whole card already opens. */
+  table.stack-table td[data-label=""]:has(> svg:only-child) { display: none !important; }
+  table.stack-table td:empty, table.stack-table .hidden, table.stack-table .stack-hide { display: none !important; }
+  table.stack-table .stack-title .flex:not(.flex-col),
+  table.stack-table tr:not(:has(.stack-title)) > :first-child .flex:not(.flex-col) { justify-content: flex-start; }
+}

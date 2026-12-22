@@ -99,7 +99,7 @@ export function RecordCard({
           {sub && <div className="mt-1 text-[13px] text-muted">{sub}</div>}
         </div>
         {(amount != null || badge) && (
-          <div className="shrink-0 text-right">
+          <div className="max-w-[45%] shrink-0 text-right sm:max-w-none">
             {amount != null && <div className="whitespace-nowrap text-[16px] font-semibold tabular-nums text-gray-900">{amount}</div>}
             {amountSub && <div className="mt-0.5 text-[13px] text-muted">{amountSub}</div>}
             {badge && <div className="mt-1.5">{badge}</div>}
@@ -170,6 +170,7 @@ export function ListRow({
     muted: 'text-muted',
   }[valueTone || 'default'];
   const showChevron = chevron ?? Boolean(to || onClick);
+  // Phone (19 Dec 2026, G19): the value column takes at most ~45% of the row, so a long note under the amount wraps instead of squeezing the name.
   const inner = (
     <>
       {leading && <div className="shrink-0">{leading}</div>}
@@ -178,7 +179,7 @@ export function ListRow({
         {sub && <div className="mt-0.5 text-[13px] text-muted">{sub}</div>}
       </div>
       {(value != null || valueSub) && (
-        <div className="shrink-0 text-right">
+        <div className="max-w-[45%] shrink-0 text-right sm:max-w-none">
           {value != null && <div className={clsx('whitespace-nowrap text-[15px] font-medium tabular-nums', tone)}>{value}</div>}
           {valueSub && <div className="mt-0.5 text-[13px] text-muted">{valueSub}</div>}
         </div>

@@ -883,7 +883,7 @@ export function QuotationBuilder() {
               </div>
               <div className="space-y-4">
                 {labourItems.map((item, index) => (
-                  <div key={item.id} className="flex space-x-4 items-center">
+                  <div key={item.id} className="flex gap-2 items-center sm:gap-4">
                     <input
                       type="text"
                       placeholder="e.g. Ground Floor"
@@ -893,7 +893,7 @@ export function QuotationBuilder() {
                         newItems[index].floor = e.target.value;
                         setLabourItems(newItems);
                       }}
-                      className="flex-1 border border-gray-300 rounded-md p-2"
+                      className="min-w-0 flex-1 border border-gray-300 rounded-md p-2"
                     />
                     <input
                       type="number"
@@ -1393,7 +1393,7 @@ export function QuotationBuilder() {
                 </div>
                 {paymentSchedule.length > 0 && (
                   <div className="overflow-x-auto">
-                    <table className="w-full text-sm">
+                    <table className="stack-table w-full text-sm">
                       <thead className="text-xs text-gray-500 uppercase bg-gray-50">
                         <tr>
                           <th className="px-1 py-1 text-left">Description of Work</th>

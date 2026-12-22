@@ -155,7 +155,7 @@ export function Breakdown() {
 
           {/* ---- Money collected from customers ---- */}
           {key === 'collected' && (
-            <table className="min-w-full text-sm divide-y divide-gray-100">
+            <table className="stack-table min-w-full text-sm divide-y divide-gray-100">
               <thead className="bg-gray-50">
                 <tr>
                   <th className={th}>Date</th><th className={th}>Project</th>
@@ -181,7 +181,7 @@ export function Breakdown() {
 
           {/* ---- Money spent ---- */}
           {key === 'expenses' && (
-            <table className="min-w-full text-sm divide-y divide-gray-100">
+            <table className="stack-table min-w-full text-sm divide-y divide-gray-100">
               <thead className="bg-gray-50">
                 <tr>
                   <th className={th}>Date</th><th className={th}>Category</th>
@@ -213,7 +213,7 @@ export function Breakdown() {
 
           {/* ---- Contracted value, per project ---- */}
           {key === 'contracted' && (
-            <table className="min-w-full text-sm divide-y divide-gray-100">
+            <table className="stack-table min-w-full text-sm divide-y divide-gray-100">
               <thead className="bg-gray-50">
                 <tr>
                   <th className={th}>Project</th><th className={th}>Customer</th><th className={th}>Status</th>

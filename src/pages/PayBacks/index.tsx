@@ -290,7 +290,7 @@ export function PayBacks() {
                     {p.voided && <span className="ml-2 text-xs text-red-700 border border-red-200 bg-red-50 rounded px-2 py-0.5">Cancelled</span>}
                   </div>
                   <div className="text-sm text-gray-500">
-                    {p.workforceName} · {p.projectName || 'No site'} · {format(p.date, 'dd MMM yyyy')}
+                    {p.workforceName} · {p.projectName || 'No site'} · <span className="whitespace-nowrap">{format(p.date, 'dd MMM yyyy')}</span>
                   </div>
                   {p.voided && p.voidReason && (
                     <div className="text-xs text-red-700 mt-1">

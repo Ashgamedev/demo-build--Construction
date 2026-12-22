@@ -236,7 +236,7 @@ export function SupervisorAccessPanel({ worker }: Props) {
             )}
 
             <div className="overflow-x-auto">
-              <table className="min-w-full text-sm">
+              <table className="stack-table min-w-full text-sm">
                 <thead>
                   <tr className="text-left text-xs text-gray-500 border-b border-gray-100">
                     <th className="py-2 pr-4">Date</th>
