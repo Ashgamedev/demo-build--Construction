@@ -89,8 +89,8 @@ console.log('\n5. Starting a bill');
 const stage = b.linesFromStage({ description: 'Roof slab', percentage: 20, amount: 500000 }, 2500000);
 check('a stage: the name', stage.title, 'Roof slab');
 check('a stage: the line', stage.lines, [{ description: 'Roof slab — 20% of ₹25,00,000', quantity: 1, unit: '', rate: 500000, amount: 500000 }]);
-check('measurement', b.linesFromQuotation({ type: 'measurement', subject: 'Extra work', measurementGroups: [{ name: 'Front', items: [{ description: 'Compound wall', totalQuantity: 120, unitRate: 450 }] }] }).lines,
-  [{ description: 'Front — Compound wall', quantity: 120, unit: '', rate: 450, amount: 54000 }]);
+check('measurement', b.linesFromQuotation({ type: 'measurement', subject: 'Extra work', measurementGroups: [{ name: 'Front', items: [{ description: 'Compound wall', totalQuantity: 120, unitRate: 450, dimensions: [{ length: "24'", width: "5'", height: '' }] }] }] }).lines,
+  [{ description: 'Front — Compound wall', quantity: 120, unit: 'sq.ft', rate: 450, amount: 54000 }]);
 check('labour: the area is left for the person to type', b.linesFromQuotation({ type: 'labour', labourItems: [{ floor: 'Ground Floor', ratePerSqft: 410 }] }).lines,
   [{ description: 'Labour — Ground Floor', quantity: 0, unit: 'sq.ft', rate: 410, amount: 0 }]);
 check('letter-pad: amounts read, the total row left out', b.linesFromQuotation({

@@ -6,6 +6,7 @@ import { Leads } from './pages/Leads';
 import { Quotations } from './pages/Quotations';
 import { Agreements } from './pages/Agreements';
 import { CaseStudies } from './pages/CaseStudies';
+import CustomerBills from './pages/CustomerBills';
 import { SharedProjectStagesView } from './pages/SharedProjectStagesView';
 import { Projects } from './pages/Projects';
 import { Finance } from './pages/Finance';
@@ -65,6 +66,7 @@ function App() {
           {/* Every count and move at the company store - the full list. */}
           <Route path="/products/store" element={<MaterialHistory store />} />
           <Route path="/finance/*" element={<Finance />} />
+          <Route path="/customer-bills/*" element={<CustomerBills />} />
           <Route path="/reports/*" element={<Reports />} />
           <Route path="/settings/*" element={<Settings />} />
         </Route>

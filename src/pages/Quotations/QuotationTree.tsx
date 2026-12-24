@@ -502,6 +502,8 @@ export function TypeQuotations() {
                         className="text-sm px-3 py-1.5 rounded-md bg-blue-600 text-white hover:bg-blue-700">Open latest</button>
                       <button onClick={() => navigate(`/agreements/new?quotationId=${r.family.id}`)}
                         className="text-sm px-3 py-1.5 rounded-md border border-green-600 text-green-700 hover:bg-green-50">Create agreement</button>
+                      <button onClick={() => navigate(`/customer-bills/new?quotation=${r.family.id}`)} data-testid={`make-bill-${r.family.id}`}
+                        className="text-sm px-3 py-1.5 rounded-md border border-blue-600 text-blue-700 hover:bg-blue-50">Make bill</button>
                       <button onClick={() => handleDelete(r)} title="Delete this quotation"
                         className="text-sm px-2 py-1.5 rounded-md border border-red-200 text-red-600 hover:bg-red-50">
                         <Trash2 className="w-4 h-4" />

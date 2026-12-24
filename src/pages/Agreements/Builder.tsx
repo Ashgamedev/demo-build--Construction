@@ -6,6 +6,7 @@ import { useCustomerStore } from '../../store/customerStore';
 import { AgreementVersion, FreeformColumn, FreeformRow, PaymentScheduleLine } from '../../types';
 import { Save, Plus, Trash2, GripVertical, AlertTriangle, CheckCircle2, Upload, FileText, X } from 'lucide-react';
 import { PageTitle } from '../../ui';
+import { StageBills } from '../CustomerBills/parts';
 import { AgreementPDF } from '../../components/pdf/AgreementPDF';
 import { LivePdfPreview } from '../../components/pdf/LivePdfPreview';
 import { FreeformTableEditor } from '../../components/FreeformTableEditor';
@@ -648,6 +649,7 @@ export function AgreementBuilder() {
     return (
       <FreeformAgreementEditor
         version={activeVersion}
+        saved={id ? aggVersions[id]?.[0] : undefined}
         loading={loading}
         onChange={patch => setActiveVersion({ ...activeVersion, ...patch })}
         onSave={handleSave}
@@ -876,6 +878,8 @@ export function AgreementBuilder() {
             />
           </div>
 
+          <StageBills saved={id ? aggVersions[id]?.[0] : undefined} editing={activeVersion} />
+
           <StampPaperPanel
             agreement={activeVersion}
             onChange={patch => setActiveVersion({ ...activeVersion, ...patch })}
@@ -1062,11 +1066,14 @@ function StampPaperPanel({
  */
 function FreeformAgreementEditor({
   version,
+  saved,
   loading,
   onChange,
   onSave,
 }: {
   version: AgreementVersion;
+  /** As last saved: customer bills are made from this, not from the boxes being typed in. */
+  saved?: AgreementVersion;
   loading: boolean;
   onChange: (patch: Partial<AgreementVersion>) => void;
   onSave: () => void;
@@ -1183,6 +1190,8 @@ function FreeformAgreementEditor({
               <span className="text-sm font-medium text-gray-900">Print my signature on this agreement</span>
             </label>
           </div>
+
+          <StageBills saved={saved} editing={version} />
 
           <StampPaperPanel agreement={version} onChange={onChange} />
         </div>

@@ -17,6 +17,7 @@ import { CustomerModal } from './CustomerModal';
 import { Briefcase, IndianRupee, Pencil, FileText, FileSignature, AlertTriangle, ChevronRight } from 'lucide-react';
 import { PageTitle, BarAction } from '../../ui';
 import { TYPE_LABEL, quotationPath } from '../../lib/quotationTree';
+import { BillsBlock } from '../CustomerBills/parts';
 
 const inDate = (ts: number) => new Date(ts).toLocaleDateString('en-IN');
 
@@ -135,6 +136,9 @@ export function CustomerDetails() {
             )}
           </div>
         </div>
+
+        {/* Bills to him (demo, 24 Dec 2026) */}
+        <div className="md:col-span-2"><BillsBlock customerId={id} siteName={(pid) => projects.find(p => p.id === pid)?.title || ''} /></div>
 
         {/* Quotations (demo) */}
         <div className={card} data-testid="customer-quotations">

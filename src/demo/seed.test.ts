@@ -25,11 +25,63 @@ import { dayPayments } from '../lib/siteLabour';
 import { buildWageBalances } from '../lib/ledger';
 import { buildWageSplit } from '../lib/wageSplit';
 import { buildSiteMaterials, summariseMaterials, STORE_ID } from '../lib/siteMaterials';
+import { billState, billTotals, summariseBills } from '../lib/customerBill';
 
 beforeAll(() => seedDemoData());
 
 const all = (c: string) => store.all(c) as any[];
 const sum = (xs: any[], f: (x: any) => number) => xs.reduce((s, x) => s + f(x), 0);
+
+describe('bills to customers (24 Dec 2026)', () => {
+  const stateOf = (id: string) => billState(store.get('customerBills', id) as any, all('payments'));
+
+  it('one paid, two part paid, two just raised, one cancelled', () => {
+    expect(stateOf('cbill_ramesh_plinth')).toEqual({ status: 'paid', received: 750000, due: 0 });
+    expect(stateOf('cbill_ramesh_slab')).toEqual({ status: 'part', received: 350000, due: 400000 });
+    expect(stateOf('cbill_beena_kitchen')).toEqual({ status: 'part', received: 200000, due: 170000 });
+    expect(stateOf('cbill_jose_slab')).toEqual({ status: 'raised', received: 0, due: 1240000 });
+    expect(stateOf('cbill_kavitha_site')).toEqual({ status: 'raised', received: 0, due: 78470 });
+    expect(stateOf('cbill_sunrise_twice').status).toBe('cancelled');
+  });
+
+  it('Billed / Received / Still due over every bill', () => {
+    expect(summariseBills(all('customerBills') as any, all('payments'))).toEqual({ billed: 3888470, received: 2000000, due: 1888470, count: 6 });
+  });
+
+  it('the residence received exactly what it did before there were bills', () => {
+    expect(sum(all('payments').filter((p) => p.projectId === 'proj_site1' && !p.voided), (p) => p.amount)).toBe(2575000);
+  });
+
+  it('every bill agrees with its own latest version, and every version adds up', () => {
+    for (const b of all('customerBills')) {
+      const versions = store.all(`customerBills/${b.id}/versions`) as any[];
+      expect(versions.length).toBe(b.currentVersion);
+      expect(versions.find((v) => v.version === b.currentVersion).total).toBe(b.total);
+      for (const v of versions) expect(billTotals(v.lines, v.gstMode, v.gstRate).total).toBe(v.total);
+    }
+  });
+
+  it('a stage bill asks for what the agreement says that stage is', () => {
+    for (const b of all('customerBills').filter((x) => x.source.kind === 'stage')) {
+      const stage = all('agreementVersions').find((v) => v.agreementId === b.source.agreementId).paymentSchedule.find((s: any) => s.id === b.source.scheduleLineId);
+      const first = (store.all(`customerBills/${b.id}/versions`) as any[]).find((v) => v.version === 1);
+      expect(first.total).toBe(stage.amount);
+    }
+  });
+
+  it('numbers are unique, the counter is on the last one, and each payment is on a bill of its own site', () => {
+    const numbers = all('customerBills').map((b) => b.number);
+    expect(new Set(numbers).size).toBe(numbers.length);
+    const { id: _id, ...counters } = store.get('settings', 'customerBillCounter') as any;
+    expect(sum(Object.values(counters), (n) => n)).toBe(numbers.length);
+    for (const p of all('payments').filter((x) => x.customerBillId)) {
+      const b = store.get('customerBills', p.customerBillId) as any;
+      expect(b.projectId).toBe(p.projectId);
+      expect(p.customerBillNumber).toBe(b.number);
+      expect(p.allocations[0].description).toContain(b.number);
+    }
+  });
+});
 
 describe('every screen opens with data', () => {
   it.each([

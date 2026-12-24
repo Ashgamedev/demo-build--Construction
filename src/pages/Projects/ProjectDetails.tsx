@@ -34,6 +34,7 @@ import { fmtDays } from '../../lib/labourFormat';
 import { InfoTip } from '../../components/InfoTip';
 import { buildSiteMaterials, summariseMaterials } from '../../lib/siteMaterials';
 import { SiteCostSummary } from './SiteCostSummary';
+import { BillsBlock } from '../CustomerBills/parts';
 import { SiteLabourTab } from './SiteLabourTab';
 import { SiteMaterials } from '../../components/SiteMaterials';
 
@@ -470,6 +471,8 @@ export function ProjectDetails() {
       {activeTab === 'finances' && (
         <div className="space-y-6">
           <SiteCostSummary ready={figuresReady} cost={cost} money={money} onOpen={setActiveTab} otherHref={`/projects/${project.id}/other-costs`} />
+          {/* Bills asked of the customer - a bill is not money in, so it sits above the income list. */}
+          <BillsBlock siteId={project.id} />
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* Money in. The latest five, each opening the payment (and its
                 receipt); the rest on a page of its own (Ashwath, 18 Nov 2026). */}

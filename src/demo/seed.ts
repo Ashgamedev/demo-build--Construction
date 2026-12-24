@@ -38,6 +38,8 @@ import { OWNER_UID, OWNER_EMAIL, OWNER_NAME } from './auth';
 import { seedProjectSchedule, ScheduleSeedProject } from './scheduleSeed';
 // The demo's own invented name - see rebrand.cjs, which sets it.
 import { DEFAULT_COMPANY_NAME } from '../lib/companyDefaults';
+import { againstBill, billNumber, billSeries, billTotals, financialYear, lineAmount, linesFromStage } from '../lib/customerBill';
+import type { CustomerBillGst } from '../types';
 
 type Rec = Record<string, any>;
 
@@ -312,17 +314,19 @@ interface PaySeed {
   edited?: { amt: number; d: number };
   /** Deleted (UPGRADES 17): kept on record, counts nowhere, receipt cancelled. */
   deleted?: { reason: string; d: number };
+  /** The customer bill it was paid against (CUSTOMER_BILLS). */
+  bill?: string;
 }
 
 const customerPayments: PaySeed[] = [
   // Ramesh - G+1 residence (six payments, so the site's Money tab shows its latest
   // five and "View full list" - UPGRADES 15)
   { proj: 'proj_site1', amt: 375000, d: -98, mode: 'bank transfer', ref: 'NEFT 88213', alloc: [{ amt: 375000, purpose: 'advance', desc: 'Booking advance (10%)' }] },
-  { proj: 'proj_site1', amt: 750000, d: -70, mode: 'bank transfer', ref: 'NEFT 90477', alloc: [{ amt: 750000, purpose: 'milestone', stage: 1, desc: 'Foundation complete' }] },
+  { proj: 'proj_site1', amt: 750000, d: -70, mode: 'bank transfer', ref: 'NEFT 90477', alloc: [{ amt: 750000, purpose: 'milestone', stage: 1, desc: 'Foundation complete' }], bill: 'cbill_ramesh_plinth' },
   { proj: 'proj_site1', amt: 200000, d: -55, mode: 'cheque', ref: 'Chq 118150', notes: 'Plinth beam - part payment.' },
   { proj: 'proj_site1', amt: 750000, d: -38, mode: 'cheque', ref: 'Chq 118204', alloc: [{ amt: 650000, purpose: 'milestone', stage: 2, desc: 'Ground floor roof slab' }, { amt: 100000, purpose: 'variation', desc: 'Portico and sit-out (agreed extra)' }] },
   { proj: 'proj_site1', amt: 150000, d: -19, mode: 'UPI', ref: 'UPI 60214', notes: 'Brickwork - first floor.' },
-  { proj: 'proj_site1', amt: 350000, d: -5, mode: 'UPI', ref: 'UPI 61540', alloc: [{ amt: 350000, purpose: 'general', desc: 'On account' }] },
+  { proj: 'proj_site1', amt: 350000, d: -5, mode: 'UPI', ref: 'UPI 61540', alloc: [{ amt: 350000, purpose: 'milestone', stage: 2, desc: 'First floor roof slab' }], bill: 'cbill_ramesh_slab' },
   // Dr. Jose - clinic. The last one was typed in as ₹6,50,000 and corrected the next
   // day to ₹6,00,000 - the receipt keeps its number and prints the corrected amount.
   { proj: 'proj_site2', amt: 620000, d: -58, mode: 'cheque', ref: 'Chq 551902', alloc: [{ amt: 620000, purpose: 'advance', desc: 'Advance (10%)' }] },
@@ -331,12 +335,12 @@ const customerPayments: PaySeed[] = [
   // Sunrise - godown. One cheque was entered twice; the second copy was deleted.
   { proj: 'proj_site3', amt: 450000, d: -140, mode: 'bank transfer', ref: 'NEFT 30012' },
   { proj: 'proj_site3', amt: 800000, d: -100, mode: 'bank transfer', ref: 'NEFT 31876' },
-  { proj: 'proj_site3', amt: 700000, d: -60, mode: 'bank transfer', ref: 'NEFT 34410' },
+  { proj: 'proj_site3', amt: 700000, d: -60, mode: 'bank transfer', ref: 'NEFT 34410', alloc: [{ amt: 700000, purpose: 'general' }], bill: 'cbill_sunrise_shed' },
   { proj: 'proj_site3', amt: 400000, d: -17, mode: 'cheque', ref: 'Chq 220981' },
   { proj: 'proj_site3', amt: 400000, d: -17, mode: 'cheque', ref: 'Chq 220981', deleted: { reason: 'Entered twice by mistake - same cheque', d: -16 } },
   // Beena - renovation (delayed)
   { proj: 'proj_site4', amt: 250000, d: -72, mode: 'cash' },
-  { proj: 'proj_site4', amt: 200000, d: -35, mode: 'UPI', ref: 'UPI 49017', notes: 'Kitchen stage. Balance on handover.' },
+  { proj: 'proj_site4', amt: 200000, d: -35, mode: 'UPI', ref: 'UPI 49017', notes: 'Kitchen stage. Balance on handover.', alloc: [{ amt: 200000, purpose: 'general' }], bill: 'cbill_beena_kitchen' },
   // Priya & Arun - handed over, fully paid
   { proj: 'proj_site5', amt: 320000, d: -470, mode: 'bank transfer', ref: 'NEFT 10021' },
   { proj: 'proj_site5', amt: 960000, d: -380, mode: 'bank transfer', ref: 'NEFT 12298' },
@@ -351,6 +355,92 @@ const customerPayments: PaySeed[] = [
   // Kavitha - booking advance
   { proj: 'proj_site7', amt: 200000, d: -6, mode: 'UPI', ref: 'UPI 90341', alloc: [{ amt: 200000, purpose: 'advance', desc: 'Booking advance' }] },
 ];
+
+// --- bills to customers (24 Dec 2026, BILLING-PLAN.md) ----------------------------
+// One of each state: paid, part paid, just raised (with GST on top), changed (version 2)
+// and cancelled. The money on them is the payments above that name them - no extra income.
+// Ramesh's "Extra work" quotation is left un-billed on purpose: "Make bill" to show live.
+
+type BillLineSeed = { d: string; q: number; u?: string; r: number };
+interface CustomerBillSeed {
+  id: string; proj: string; d: number; title: string; gst?: CustomerBillGst;
+  /** From a stage of the agreement's payment schedule. */
+  stage?: { agreement: string; line: string; stage?: number };
+  versions: { d: number; lines: BillLineSeed[]; reason?: string; notes?: string }[];
+  cancelled?: { d: number; reason: string };
+}
+const stageLines = (description: string, percentage: number, contract: number): BillLineSeed[] =>
+  linesFromStage({ description, percentage, amount: Math.round((contract * percentage) / 100) }, contract).lines
+    .map((l) => ({ d: l.description, q: l.quantity, r: l.rate }));
+
+const CUSTOMER_BILLS: CustomerBillSeed[] = [
+  { id: 'cbill_ramesh_plinth', proj: 'proj_site1', d: -74, title: 'Foundation and plinth complete', stage: { agreement: 'agr_ramesh', line: 'proj_site1_ms2', stage: 1 },
+    versions: [{ d: -74, lines: stageLines('Foundation and plinth complete', 20, 3750000) }] },
+  { id: 'cbill_sunrise_shed', proj: 'proj_site3', d: -64, title: 'Steel columns and roof trusses',
+    versions: [{ d: -64, lines: [{ d: 'Steel columns and roof trusses, erected', q: 1, r: 700000 }] }] },
+  { id: 'cbill_sunrise_twice', proj: 'proj_site3', d: -63, title: 'Steel columns and roof trusses',
+    versions: [{ d: -63, lines: [{ d: 'Steel columns and roof trusses, erected', q: 1, r: 700000 }] }],
+    cancelled: { d: -62, reason: 'Made twice by mistake' } },
+  { id: 'cbill_beena_kitchen', proj: 'proj_site4', d: -37, title: 'On completion of kitchen', stage: { agreement: 'agr_beena', line: 'agr_beena_ff_ps2' },
+    versions: [
+      { d: -37, lines: stageLines('On completion of kitchen', 40, 890000) },
+      { d: -21, lines: [...stageLines('On completion of kitchen', 40, 890000), { d: 'Loft shelves above the kitchen (extra)', q: 40, u: 'sq.ft', r: 350 }], reason: 'Customer asked for loft shelves to be added' },
+    ] },
+  { id: 'cbill_ramesh_slab', proj: 'proj_site1', d: -7, title: 'First floor roof slab', stage: { agreement: 'agr_ramesh', line: 'proj_site1_ms4', stage: 2 },
+    versions: [{ d: -7, lines: stageLines('First floor roof slab', 20, 3750000), notes: 'Please pay within 7 days of this bill.' }] },
+  { id: 'cbill_jose_slab', proj: 'proj_site2', d: -3, title: 'Ground floor roof slab', stage: { agreement: 'agr_jose', line: 'proj_site2_ms3', stage: 2 },
+    versions: [{ d: -3, lines: stageLines('Ground floor roof slab', 20, 6200000), notes: 'Please pay within 7 days of this bill.' }] },
+  { id: 'cbill_kavitha_site', proj: 'proj_site7', d: -1, title: 'Soil test, drawings and site clearing', gst: 'onTop',
+    versions: [{ d: -1, lines: [
+      { d: 'Soil test', q: 3, u: 'nos', r: 4500 },
+      { d: 'Structural drawings', q: 1, r: 35000 },
+      { d: 'Clearing and levelling the plot', q: 2250, u: 'sq.ft', r: 8 },
+    ] }] },
+];
+
+/** Number and words of each bill, in the order they were made - the payments print them. */
+const billFacts: Record<string, { number: string; title: string }> = {};
+const billCounters: Record<string, number> = {};
+[...CUSTOMER_BILLS].sort((a, b) => a.d - b.d).forEach((b) => {
+  const series = billSeries(b.gst || 'none');
+  const fy = financialYear(at(b.d, 12));
+  const key = `${series}-${fy}`;
+  billCounters[key] = (billCounters[key] || 0) + 1;
+  billFacts[b.id] = { number: billNumber('TB', series, fy, billCounters[key]), title: b.title };
+});
+
+function seedCustomerBills(): void {
+  store.set('settings', 'customerBillCounter', { ...billCounters });
+  CUSTOMER_BILLS.forEach((b) => {
+    const proj = projects.find((p) => p.id === b.proj)!;
+    const cust = customers.find((c) => c.id === proj.customerId)!;
+    const gstMode = b.gst || 'none';
+    b.versions.forEach((v, i) => {
+      const lines = v.lines.map((l, k) => ({ id: `${b.id}_l${k + 1}`, description: l.d, quantity: l.q, unit: l.u || '', rate: l.r, amount: lineAmount(l.q, l.r) }));
+      const totals = billTotals(lines, gstMode, 18);
+      const made = at(v.d, 11);
+      store.set(`customerBills/${b.id}/versions`, String(i + 1), {
+        version: i + 1, title: b.title, date: at(b.d, 12), lines, gstMode, gstRate: gstMode === 'none' ? 0 : 18, ...totals,
+        notes: v.notes || '', reason: v.reason,
+        customer: { name: cust.name, phone: cust.phone, address: cust.billingAddress },
+        site: { title: proj.title, address: proj.siteAddress || '' }, company: { ...COMPANY },
+        createdAt: made, createdBy: OWNER_UID, createdByName: OWNER_NAME,
+      });
+      if (i < b.versions.length - 1) return;
+      const paid = customerPayments.filter((p) => p.bill === b.id);
+      store.set('customerBills', b.id, {
+        number: billFacts[b.id].number, series: billSeries(gstMode), customerId: cust.id, projectId: proj.id,
+        source: b.stage
+          ? { kind: 'stage', agreementId: b.stage.agreement, scheduleLineId: b.stage.line, stageId: b.stage.stage ? `${b.proj}_stage_${b.stage.stage}` : undefined }
+          : { kind: 'blank' },
+        currentVersion: i + 1, title: b.title, date: at(b.d, 12), gstMode, total: totals.total,
+        ...(b.cancelled ? { cancelled: true, cancelReason: b.cancelled.reason, cancelledAt: at(b.cancelled.d, 10), cancelledByName: OWNER_NAME } : {}),
+        ...(paid.length ? { lastPaymentAt: at(Math.max(...paid.map((p) => p.d)), 12) } : {}),
+        createdAt: at(b.d, 11), createdBy: OWNER_UID, createdByName: OWNER_NAME, updatedAt: made,
+      });
+    });
+  });
+}
 
 // --- seeding ----------------------------------------------------------------------
 
@@ -498,7 +588,9 @@ export function seedDemoData(): void {
   // Customer payments + receipts (numbered in date order). Since UPGRADES 17 a receipt
   // never prints the contract value or a balance: it lists the earlier payments on
   // the same site, which utils/receiptDocument.ts reads when the PDF is built.
-  [...customerPayments].sort((a, b) => a.d - b.d).forEach((p, i) => {
+  [...customerPayments].sort((a, b) => a.d - b.d).forEach((raw, i) => {
+    // Paid against a bill: the receipt names the bill, as the app writes it.
+    const p: PaySeed = raw.bill ? { ...raw, alloc: raw.alloc?.map((a) => ({ ...a, desc: againstBill(billFacts[raw.bill!]) })) } : raw;
     const id = `pay_${(i + 1).toString().padStart(3, '0')}`;
     const receiptId = `rcpt_${(i + 1).toString().padStart(3, '0')}`;
     const receiptNumber = `TB/R/${YEAR}/${pad4(i + 1)}`;
@@ -524,6 +616,7 @@ export function seedDemoData(): void {
       // The Stage column on the project's Finances tab reads this.
       stageId: p.alloc?.find((x) => x.stage)?.stage ? `${p.proj}_stage_${p.alloc.find((x) => x.stage)!.stage}` : undefined,
       allocations, receivedBy: OWNER_UID, receiptGenerated: true, receiptId, receiptNumber,
+      customerBillId: p.bill, customerBillNumber: p.bill ? billFacts[p.bill].number : undefined,
       createdAt: date, createdBy: OWNER_UID,
       ...edited, ...deleted,
     });
@@ -541,6 +634,7 @@ export function seedDemoData(): void {
     });
   });
   store.set('settings', 'receiptCounter', { current: customerPayments.length });
+  seedCustomerBills();
 
   // Shop bills, and the Expense every payment against them writes -------------------
   bills.forEach((b) => {

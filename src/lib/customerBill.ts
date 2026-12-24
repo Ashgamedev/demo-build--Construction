@@ -57,6 +57,12 @@ export function billNumber(prefix: string, series: 'B' | 'T', fy: string, sequen
   return `${prefix}/${series}/${fy}/${String(sequence).padStart(4, '0')}`;
 }
 
+/** ₹5,00,000 · −₹0.40 · ₹84,745.76 (paise only when there are any). */
+export function rupees(n: number): string {
+  const whole = Number.isInteger(n);
+  return `${n < 0 ? '−' : ''}₹${Math.abs(n).toLocaleString('en-IN', { minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: 2 })}`;
+}
+
 export type BillStatus = 'raised' | 'part' | 'paid' | 'cancelled';
 
 export const STATUS_LABEL: Record<BillStatus, string> = {
@@ -138,6 +144,13 @@ function amountColumn(cols: FreeformColumn[]): FreeformColumn | undefined {
   return cols.find((c) => /amount|total|value/i.test(c.name)) || [...cols].reverse().find((c) => c.align === 'right');
 }
 
+/** A measured item has no unit typed anywhere: three sizes are cu.ft, two sq.ft, one running
+ *  feet. Rows that do not agree leave it empty for the person to type. */
+function measuredUnit(rows?: { length?: string; width?: string; height?: string }[]): string {
+  const sizes = new Set((rows || []).map((r) => [r.length, r.width, r.height].filter((x) => /[1-9]/.test(x || '')).length));
+  return sizes.size === 1 ? ['', 'rft', 'sq.ft', 'cu.ft'][[...sizes][0]] : '';
+}
+
 /**
  * The lines a quotation already holds. A rate-per-sq.ft quotation (labour, full
  * specification) has no area in it, so its lines come with the quantity EMPTY for the
@@ -151,7 +164,7 @@ export function linesFromQuotation(v: Partial<QuotationVersion>): { title: strin
   let lines: DraftLine[] = [];
   if (v.type === 'measurement') {
     lines = (v.measurementGroups || []).flatMap((g) => g.items.map((it) =>
-      line([g.name, it.description].filter(Boolean).join(' — '), round2(it.totalQuantity || 0), '', it.unitRate || 0)));
+      line([g.name, it.description].filter(Boolean).join(' — '), round2(it.totalQuantity || 0), measuredUnit(it.dimensions), it.unitRate || 0)));
   } else if (v.type === 'labour') {
     lines = (v.labourItems || []).map((it) => line(['Labour', it.floor].filter(Boolean).join(' — '), 0, 'sq.ft', it.ratePerSqft || 0));
   } else if (v.type === 'full_spec') {

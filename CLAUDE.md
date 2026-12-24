@@ -164,6 +164,12 @@ app saves it, so Undo / Remove work on seeded days; wage payments carry no site)
 - Seven lines of work (categories). `src/demo/seed.test.ts` (55 checks) proves each story with the
   app's own rule functions (unpaid days = what Wages Owed says, the three-site split, ₹5,440 ...).
 
+**Bills to customers (24 Dec 2026), 7 bills:** Ramesh's plinth paid, his first floor slab ₹3,50,000 of ₹7,50,000; Dr. Jose's
+slab ₹12,40,000 just raised; Beena's kitchen bill at version 2 (loft shelves added), part paid; Kavitha's ₹78,470 with GST on
+top, just raised; Sunrise one paid, one cancelled ("Made twice by mistake"). The money on them is the payments that were
+already there, so no total moved. Left un-billed to show live: Ramesh's ground floor slab stage and his "Extra work" quotation.
+The company has no GST number (inventing one could hit a real firm's), so a GST bill prints "BILL", not "TAX INVOICE".
+
 ## What the seed contained before (31 Oct 2026 - still all there)
 
 `src/demo/seed.ts`, all invented, dates relative to today:
@@ -255,6 +261,13 @@ Brought up to the latest builder version on 29 Nov 2026 (everything every builde
 - **Contractors on a job price marked present with their men**, never a wage.
 - **Readable on a phone** — no small text, cards instead of sideways tables, explanations behind "?".
 - **Every screen tidy on a phone** — names, sites and titles are written out in full instead of cut off with "...", every table becomes a card on a phone with each figure labelled, and filter buttons and dates never run off the edge or break across lines. *(19 Dec 2026, UPGRADES 40 — live 22 Dec 2026)*
+- **Bill the customer stage by stage** — "Bill this stage" on the agreement writes the bill for you ("Roof slab — 20% of
+  ₹25,00,000 = ₹5,00,000"); or make one from a quotation, or from scratch. Every box can be changed. *(24 Dec 2026)*
+- **GST chosen on each bill** — without, included in the price, or added on top, at any percentage.
+- **Change a bill and keep the old one** — same number, version 2; version 1 still opens as it was sent.
+- **Send the bill itself on WhatsApp** as a PDF on the company's letterhead.
+- **Record a payment on a bill** — one income, one receipt; the bill shows Raised, Part paid or Paid by itself.
+- **Billed, received and still due** for every site and every customer; a bill is never counted as money in hand.
 - **The schedule, stages and drawings in one "Schedule" tab** on each site, and the site's
   quotations one tap away from its top bar.
 

@@ -76,13 +76,13 @@ Residence: one bill just raised, with GST on top. Plus one changed bill (version
 | # | Step | Done when | Done |
 |---|---|---|---|
 | 0 | This plan + inventory | file written | ✅ |
-| 1 | Types + store: create (3 sources), new version, cancel, number series, worked-out status | pure checks pass (`scripts/check-customer-bills.cjs`): totals for all 3 GST modes by hand, status from payments, cancel refused with payments | ✅ 24 Dec (`npm run test:customerbills`, 43 checks) |
-| 2 | Bill form (new / change) + bill page | a stage bill of ₹5,00,000 made from the agreement and changed to v2; v1 still opens as it was | |
-| 3 | Record payment on a bill → one payment + receipt | ₹2,00,000 on the ₹5,00,000 bill: Part paid, ₹3,00,000 due; site Cash in hand up by exactly ₹2,00,000, nothing counted twice | |
-| 4 | PDF + Web Share | PDF rendered and looked at: letterhead, ₹ and minus print, GST lines right | |
-| 5 | List page, site + customer blocks, menu item | Billed / Received / Still due add up across list, site and customer pages | |
-| 6 | Seed the two sites; seed checks | `seed.test.ts` proves each story | |
-| 7 | Walk at 375, 430, 1024, 1280; `npm run verify` exit 0 | crawler clean, verify output shown | |
+| 1 | Types + store: create (3 sources), new version, cancel, number series, worked-out status | pure checks pass (`scripts/check-customer-bills.cjs`): totals for all 3 GST modes by hand, status from payments, cancel refused with payments | ✅ 24 Dec (`npm run test:customerbills`, 46 checks) |
+| 2 | Bill form (new / change) + bill page | a stage bill of ₹5,00,000 made from the agreement and changed to v2; v1 still opens as it was | ✅ 24 Dec: ₹5,00,000 → ₹5,20,000 as version 2; version 1 opens at ₹5,00,000 |
+| 3 | Record payment on a bill → one payment + receipt | ₹2,00,000 on the ₹5,00,000 bill: Part paid, ₹3,00,000 due; site Cash in hand up by exactly ₹2,00,000, nothing counted twice | ✅ 24 Dec: ₹11,44,946 → ₹13,44,946 after ₹2,00,000, → ₹16,64,946 after the rest (bill at ₹5,20,000) |
+| 4 | PDF + Web Share | PDF rendered and looked at: letterhead, ₹ and minus print, GST lines right | ✅ 24 Dec: ₹66,500 + 18% = ₹78,470 |
+| 5 | List page, site + customer blocks, menu item | Billed / Received / Still due add up across list, site and customer pages | ✅ 24 Dec: site and customer both ₹20,20,000 / ₹16,20,000 / ₹4,00,000 |
+| 6 | Seed the two sites; seed checks | `seed.test.ts` proves each story | ✅ 24 Dec, 61 tests; all bills ₹38,88,470 / ₹20,00,000 / ₹18,88,470 |
+| 7 | Walk at 375, 430, 1024, 1280; `npm run verify` exit 0 | crawler clean, verify output shown | ✅ 24 Dec: all four widths ALL PASSED, older demo walk ALL PASSED, verify exit 0 (78 tests) |
 | 8 | Capabilities + WORKLOG + catalogue part; screenshots to Ashwath → his yes → push `main` | | |
 
 ## Decisions made here (ordinary calls, noted)
@@ -97,3 +97,4 @@ Residence: one bill just raised, with GST on top. Plus one changed bill (version
 ## Progress log
 
 - 22 Dec 2026: plan + inventory written (step 0). Waiting on the phone-layout publish before building.
+- 24 Dec 2026: steps 1-7 done. Fixed after looking: WhatsApp button on two lines, "Lump sum" cut off, measured lines had no unit (now cu.ft / sq.ft / rft from their sizes), site picker cut the customer's name. Step 8 waits for Ashwath's yes to publish.

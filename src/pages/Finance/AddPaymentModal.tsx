@@ -11,9 +11,13 @@ import { currentActor } from '../../lib/audit';
 import { PaymentAllocation, PaymentPurpose } from '../../types';
 import { Plus, Trash2 } from 'lucide-react';
 import { SheetFrame } from '../../ui/SheetFrame';
+import { againstBill } from '../../lib/customerBill';
 
 interface Props {
   onClose: () => void;
+  /** Opened from a customer bill: the site, the balance due and what it is for are filled
+   *  in, and the income is saved with the bill's id. Still ONE income and its receipt. */
+  bill?: { id: string; number: string; title: string; projectId: string; stageId?: string; due: number };
 }
 
 /** Labels in the customer's language. "Milestone" tests as jargon in every
@@ -32,15 +36,15 @@ const newAllocation = (amount = 0): PaymentAllocation => ({
   purpose: 'general',
 });
 
-export function AddPaymentModal({ onClose }: Props) {
+export function AddPaymentModal({ onClose, bill }: Props) {
   const { recordPaymentAndGenerateReceipt, loading } = usePaymentStore();
   const { customers } = useCustomerStore();
   const { projects } = useProjectStore();
   const { stages, subscribeStages } = useStageStore();
   const { settings, fetchSettings } = useCompanySettingsStore();
 
-  const [projectId, setProjectId] = useState<string>('');
-  const [amount, setAmount] = useState<number | ''>('');
+  const [projectId, setProjectId] = useState<string>(bill?.projectId || '');
+  const [amount, setAmount] = useState<number | ''>(bill?.due || '');
   const [paymentMode, setPaymentMode] = useState<'cash' | 'UPI' | 'bank transfer' | 'cheque'>('UPI');
   // Local date: toISOString() is UTC, so before 05:30 it gave YESTERDAY (checklist F8).
   const [date, setDate] = useState<string>(format(new Date(), 'yyyy-MM-dd'));
@@ -56,7 +60,11 @@ export function AddPaymentModal({ onClose }: Props) {
   // Start with one line - most payments are single-purpose and the split UI
   // shouldn't be in the way for the common case. Adding a second line reveals
   // the running sum.
-  const [allocations, setAllocations] = useState<PaymentAllocation[]>([newAllocation()]);
+  const [allocations, setAllocations] = useState<PaymentAllocation[]>([
+    bill
+      ? { ...newAllocation(bill.due), purpose: bill.stageId ? 'milestone' : 'general', stageId: bill.stageId, description: againstBill(bill) }
+      : newAllocation(),
+  ]);
 
   useEffect(() => {
     if (!settings) fetchSettings();
@@ -106,6 +114,9 @@ export function AddPaymentModal({ onClose }: Props) {
     e.preventDefault();
     if (!amount || total <= 0) return alert('Enter the amount received.');
     if (!projectId) return alert('Select a project.');
+    if (bill && total > bill.due + 0.005) {
+      return setSaveError(`Only ₹${bill.due.toLocaleString('en-IN')} is still due on this bill. Record the rest as a separate income.`);
+    }
     if (!splitValid) {
       return alert(
         `The lines add up to ₹${allocSum.toLocaleString('en-IN')}, but you received `
@@ -156,6 +167,8 @@ export function AddPaymentModal({ onClose }: Props) {
         date: new Date(date).getTime(),
         paymentMode,
         allocations: isSingleGeneric ? undefined : cleanAllocations,
+        customerBillId: bill?.id,
+        customerBillNumber: bill?.number,
         receivedBy: currentActor().id,
         createdBy: currentActor().id,
       };
@@ -227,11 +240,19 @@ export function AddPaymentModal({ onClose }: Props) {
           </div>
         ) : (
         <>
-        <h2 className="text-xl font-bold mb-4">Record Income</h2>
+        <h2 className="text-xl font-bold mb-4">{bill ? 'Record payment' : 'Record Income'}</h2>
         <form onSubmit={handleSubmit} className="space-y-4">
           {saveError && (
             <div className="p-3 bg-red-50 text-red-700 text-sm rounded-md border border-red-200 break-words" role="alert">{saveError}</div>
           )}
+          {bill ? (
+            <div className="rounded-lg border border-gray-200 bg-gray-50 p-3 text-sm text-gray-700" data-testid="pay-against-bill">
+              <div className="font-medium text-gray-900">{againstBill(bill)}</div>
+              <div className="mt-0.5">
+                {projects.find(p => p.id === projectId)?.title} · ₹{bill.due.toLocaleString('en-IN')} still due
+              </div>
+            </div>
+          ) : (
           <div>
             <label className="block text-sm font-medium text-gray-700">Project / Customer</label>
             <select
@@ -251,6 +272,7 @@ export function AddPaymentModal({ onClose }: Props) {
               })}
             </select>
           </div>
+          )}
 
           <div>
             <label className="block text-sm font-medium text-gray-700">Amount Received (₹)</label>
@@ -280,8 +302,8 @@ export function AddPaymentModal({ onClose }: Props) {
             </div>
           </div>
 
-          {/* -------- Purpose / split -------- */}
-          <div className="border-t border-gray-200 pt-4 space-y-3">
+          {/* -------- Purpose / split (a payment on a bill is for that bill) -------- */}
+          {!bill && <div className="border-t border-gray-200 pt-4 space-y-3">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-semibold text-gray-800">What is this payment for?</h3>
               {allocations.length === 1 && (
@@ -394,7 +416,7 @@ export function AddPaymentModal({ onClose }: Props) {
                 </div>
               </div>
             )}
-          </div>
+          </div>}
 
           <div className="flex items-center mt-4">
             <input
@@ -415,7 +437,7 @@ export function AddPaymentModal({ onClose }: Props) {
               title={!splitValid ? 'The line amounts must add up to the amount received.' : undefined}
               className="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              {loading ? 'Saving…' : 'Record Income'}
+              {loading ? 'Saving…' : bill ? 'Record payment' : 'Record Income'}
             </button>
           </div>
         </form>

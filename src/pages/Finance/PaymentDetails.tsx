@@ -202,6 +202,14 @@ export function PaymentDetails() {
                 {project.title}
               </Link>
             </div>
+            {payment.customerBillId && (
+              <div>
+                <p className="text-sm text-gray-500 mb-1">Paid against bill</p>
+                <Link to={`/customer-bills/${payment.customerBillId}`} className="font-medium text-navy-600 hover:underline" data-testid="payment-bill">
+                  {payment.customerBillNumber || 'Open the bill'}
+                </Link>
+              </div>
+            )}
           </div>
         </div>
 

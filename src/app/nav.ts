@@ -8,7 +8,7 @@
  */
 import {
   LayoutDashboard, Users, MapPin, HardHat, IndianRupee, Settings, BarChart, CalendarCheck,
-  ShoppingCart, CalendarDays, Store, Package, HandCoins, Home, UserCircle, FileText, FileSignature, Globe,
+  ShoppingCart, CalendarDays, Store, Package, HandCoins, Home, UserCircle, FileText, FileSignature, Globe, ReceiptText,
   type LucideIcon,
 } from 'lucide-react';
 import type { Tone } from '../ui/tones';
@@ -43,6 +43,7 @@ export const NAV_GROUPS: NavGroup[] = [
     title: 'Money',
     items: [
       { name: 'Payments', href: '/finance', icon: IndianRupee, tone: 'leaf' },
+      { name: 'Customer Bills', href: '/customer-bills', icon: ReceiptText, tone: 'blue' },
       { name: 'Purchases', href: '/purchases', icon: ShoppingCart, tone: 'coral' },
       { name: 'Shops', href: '/vendors', icon: Store, tone: 'violet' },
       { name: 'To Pay Back', href: '/pay-backs', icon: HandCoins, tone: 'amber' },
