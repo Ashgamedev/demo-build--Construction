@@ -459,6 +459,10 @@ export interface CustomerPayment extends Voidable {
   receiptId?: string;
   /** The printed receipt number (from 19 Nov 2026; older ones read it off the receipt). */
   receiptNumber?: string;
+  /** The customer bill this income was paid against (24 Dec 2026). A LINK: the bill's
+   *  Raised / Part paid / Paid is worked out from it. Absent = not for a bill. */
+  customerBillId?: string;
+  customerBillNumber?: string;
   /** Set when the income was corrected after it was recorded (19 Nov 2026). */
   editedAt?: number;
   editedBy?: string;
@@ -1217,4 +1221,87 @@ export interface AgreementVersion {
   isLocked: boolean;
   createdAt: number;
   createdBy: string;
+}
+
+// ---- Bills to the customer (24 Dec 2026, BILLING-PLAN.md) ------------------------
+// Rules in lib/customerBill.ts. NOT the same thing as VendorBill (a shop's bill to us).
+
+export type CustomerBillGst = 'none' | 'included' | 'onTop';
+
+export interface CustomerBillLine {
+  id: string;
+  description: string;
+  quantity: number;
+  unit: string;
+  rate: number;
+  amount: number;
+}
+
+export interface CustomerBillTotals {
+  linesTotal: number;
+  /** The value GST is worked on (the lines, less the GST inside them when it is included). */
+  taxable: number;
+  gst: number;
+  roundOff: number;
+  total: number;
+}
+
+/** Where a bill was started from - links, never typed names. */
+export interface CustomerBillSource {
+  kind: 'quotation' | 'stage' | 'blank';
+  quotationId?: string;
+  quotationVersionId?: string;
+  quotationNumber?: string;
+  agreementId?: string;
+  /** The line of the agreement's payment schedule. */
+  scheduleLineId?: string;
+  /** The project stage that schedule line is tied to. */
+  stageId?: string;
+}
+
+export interface CustomerBill {
+  id: string;
+  /** Stays the same through every version: "TB/B/26-27/0003". */
+  number: string;
+  series: 'B' | 'T';
+  customerId: string;
+  projectId: string;
+  source: CustomerBillSource;
+  // The current version's own words and figures, so a list needs one read.
+  currentVersion: number;
+  title: string;
+  date: number;
+  gstMode: CustomerBillGst;
+  total: number;
+  cancelled?: boolean;
+  cancelReason?: string;
+  cancelledAt?: number;
+  cancelledByName?: string;
+  /** Moved by every payment on the bill, so a cancel or a change made at the same moment
+   *  on another phone is refused instead of missing the money. */
+  lastPaymentAt?: number;
+  createdAt: number;
+  createdBy: string;
+  createdByName?: string;
+  updatedAt: number;
+}
+
+/** customerBills/{id}/versions/{n} - frozen: an old version always prints as it did. */
+export interface CustomerBillVersion extends CustomerBillTotals {
+  id: string;
+  version: number;
+  title: string;
+  date: number;
+  lines: CustomerBillLine[];
+  gstMode: CustomerBillGst;
+  gstRate: number;
+  notes: string;
+  /** Why it was changed (version 2 on). */
+  reason?: string;
+  customer: { name: string; phone: string; address: string };
+  site: { title: string; address: string };
+  company: CompanySettings;
+  createdAt: number;
+  createdBy: string;
+  createdByName?: string;
 }

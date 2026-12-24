@@ -76,7 +76,7 @@ Residence: one bill just raised, with GST on top. Plus one changed bill (version
 | # | Step | Done when | Done |
 |---|---|---|---|
 | 0 | This plan + inventory | file written | ✅ |
-| 1 | Types + store: create (3 sources), new version, cancel, number series, worked-out status | pure checks pass (`scripts/check-customer-bills.cjs`): totals for all 3 GST modes by hand, status from payments, cancel refused with payments | |
+| 1 | Types + store: create (3 sources), new version, cancel, number series, worked-out status | pure checks pass (`scripts/check-customer-bills.cjs`): totals for all 3 GST modes by hand, status from payments, cancel refused with payments | ✅ 24 Dec (`npm run test:customerbills`, 43 checks) |
 | 2 | Bill form (new / change) + bill page | a stage bill of ₹5,00,000 made from the agreement and changed to v2; v1 still opens as it was | |
 | 3 | Record payment on a bill → one payment + receipt | ₹2,00,000 on the ₹5,00,000 bill: Part paid, ₹3,00,000 due; site Cash in hand up by exactly ₹2,00,000, nothing counted twice | |
 | 4 | PDF + Web Share | PDF rendered and looked at: letterhead, ₹ and minus print, GST lines right | |

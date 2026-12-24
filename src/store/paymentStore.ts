@@ -8,6 +8,7 @@ import { CustomerPayment, PaymentReceipt, ReceiptSnapshot } from '../types';
 import { useCompanySettingsStore } from './companySettingsStore';
 import { monogramOf } from '../lib/companyDefaults';
 import { currentActor } from '../lib/audit';
+import { assertBillUnmoved, readBillStanding } from './customerBillStore';
 
 interface PaymentState {
   payments: CustomerPayment[];
@@ -58,8 +59,23 @@ export const usePaymentStore = create<PaymentState>(() => ({
       const now = serverTimestamp();
       
       let receiptNumber = '';
-      
+
+      // Paid against a customer bill: how much is still due is read fresh, and checked
+      // again inside the save (customerBillStore.ts).
+      const standing = paymentData.customerBillId ? await readBillStanding(paymentData.customerBillId) : null;
+      if (standing) {
+        if (standing.bill.cancelled) throw new Error('This bill is cancelled, so no money can be recorded against it.');
+        if (paymentData.amount > standing.due + 0.005) {
+          throw new Error(`Only ₹${standing.due.toLocaleString('en-IN')} is still due on bill ${standing.bill.number}. Record the rest as a separate income.`);
+        }
+      }
+
       await runTransaction(db, async (transaction) => {
+        const billRef = standing ? doc(db, 'customerBills', standing.bill.id) : null;
+        if (billRef) {
+          const billNow = await transaction.get(billRef);
+          assertBillUnmoved(billNow.exists() ? billNow.data() : undefined, standing.bill);
+        }
         // 1. Generate receipt number
         const counterRef = doc(db, 'settings', 'receiptCounter');
         const counterDoc = await transaction.get(counterRef);
@@ -114,6 +130,7 @@ export const usePaymentStore = create<PaymentState>(() => ({
         
         transaction.set(paymentRef, stripUndefined(payment));
         transaction.set(receiptRef, stripUndefined(receipt));
+        if (billRef) transaction.update(billRef, { lastPaymentAt: Date.now() });
       });
       
       return { paymentId: paymentRef.id, receiptId: receiptRef.id, receiptNumber };
@@ -135,7 +152,20 @@ export const usePaymentStore = create<PaymentState>(() => ({
     const actor = currentActor();
     const at = Date.now();
     const before = { amount: payment.amount, date: payment.date, paymentMode: payment.paymentMode };
+    // Correcting an income that paid a bill may not take the bill past its total.
+    const standing = payment.customerBillId ? await readBillStanding(payment.customerBillId) : null;
+    if (standing) {
+      const others = standing.payments.filter((p) => p.id !== payment.id && !p.voided).reduce((sum, p) => sum + (p.amount || 0), 0);
+      if (others + changes.amount > standing.bill.total + 0.005) {
+        throw new Error(`This income is for bill ${standing.bill.number} of ₹${standing.bill.total.toLocaleString('en-IN')}. It cannot be more than ₹${(standing.bill.total - others).toLocaleString('en-IN')}.`);
+      }
+    }
     await runTransaction(db, async (tx) => {
+      const billRef = standing ? doc(db, 'customerBills', standing.bill.id) : null;
+      if (billRef) {
+        const billNow = await tx.get(billRef);
+        assertBillUnmoved(billNow.exists() ? billNow.data() : undefined, standing.bill);
+      }
       const payRef = doc(db, 'payments', payment.id);
       const snap = await tx.get(payRef);
       if (!snap.exists()) throw new Error('This income no longer exists. Reload the page.');
@@ -153,6 +183,7 @@ export const usePaymentStore = create<PaymentState>(() => ({
         editedByName: actor.name,
         editHistory: [...(snap.data().editHistory || []), { at, by: actor.id, byName: actor.name, before }],
       }) as never);
+      if (billRef) tx.update(billRef, { lastPaymentAt: at } as never);
       if (receiptRef && rSnap?.exists()) {
         const snapshot = rSnap.data().snapshot || {};
         tx.update(receiptRef, stripUndefined({
