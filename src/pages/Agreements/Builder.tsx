@@ -3,10 +3,10 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useAgreementStore } from '../../store/agreementStore';
 import { useQuotationStore } from '../../store/quotationStore';
 import { useCustomerStore } from '../../store/customerStore';
-import { AgreementVersion, FreeformColumn, FreeformRow, PaymentScheduleLine } from '../../types';
+import { AgreementVersion, FreeformColumn, FreeformRow } from '../../types';
 import { Save, Plus, Trash2, GripVertical, AlertTriangle, CheckCircle2, Upload, FileText, X } from 'lucide-react';
 import { PageTitle } from '../../ui';
-import { StageBills } from '../CustomerBills/parts';
+import { DueWhenStage, StageBills } from '../CustomerBills/parts';
 import { AgreementPDF } from '../../components/pdf/AgreementPDF';
 import { LivePdfPreview } from '../../components/pdf/LivePdfPreview';
 import { FreeformTableEditor } from '../../components/FreeformTableEditor';
@@ -736,7 +736,7 @@ export function AgreementBuilder() {
               {activeVersion.paymentSchedule.map((milestone, idx) => (
                 <div
                   key={milestone.id}
-                  className="flex flex-col sm:flex-row items-start sm:items-center gap-2"
+                  className="flex flex-col sm:flex-row sm:flex-wrap items-start sm:items-center gap-2"
                 >
                   <span className="text-xs text-gray-400 font-mono w-6 shrink-0">
                     {idx + 1}.
@@ -747,7 +747,7 @@ export function AgreementBuilder() {
                     onChange={(e) =>
                       editScheduleItem(idx, 'description', e.target.value)
                     }
-                    className="flex-1 min-w-0 border border-gray-300 rounded p-2 text-sm"
+                    className="w-full sm:w-auto sm:flex-1 min-w-0 border border-gray-300 rounded p-2 text-sm"
                   />
                   <div className="flex items-center gap-2">
                     <div className="relative">
@@ -757,7 +757,7 @@ export function AgreementBuilder() {
                         onChange={(e) =>
                           editScheduleItem(idx, 'percentage', e.target.value)
                         }
-                        className="w-20 border border-gray-300 rounded p-2 text-sm pr-6"
+                        className="w-24 border border-gray-300 rounded p-2 text-sm pr-6"
                       />
                       <span className="absolute right-2 top-2 text-gray-400 text-sm">
                         %
@@ -780,6 +780,9 @@ export function AgreementBuilder() {
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
+                  </div>
+                  <div className="w-full sm:pl-8">
+                    <DueWhenStage agreementId={id} value={milestone.linkedStageId} onChange={(stageId) => editScheduleItem(idx, 'linkedStageId', stageId)} />
                   </div>
                 </div>
               ))}
@@ -1081,11 +1084,11 @@ function FreeformAgreementEditor({
   const genId = () => (crypto?.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2));
   const columns = version.freeformColumns || [];
   const rows = version.freeformRows || [];
-  const schedule: PaymentScheduleLine[] = (version.paymentSchedule as any) || [];
+  const schedule: AgreementVersion['paymentSchedule'] = version.paymentSchedule || [];
 
   const setColumns = (cols: FreeformColumn[]) => onChange({ freeformColumns: cols });
   const setRows = (rs: FreeformRow[]) => onChange({ freeformRows: rs });
-  const setSchedule = (s: PaymentScheduleLine[]) => onChange({ paymentSchedule: s as any });
+  const setSchedule = (s: AgreementVersion['paymentSchedule']) => onChange({ paymentSchedule: s });
 
   const pctTotal = schedule.reduce((s, l) => s + (Number(l.percentage) || 0), 0);
   const amtTotal = schedule.reduce((s, l) => s + (Number(l.amount) || 0), 0);
@@ -1156,7 +1159,8 @@ function FreeformAgreementEditor({
                   <tbody>
                     {schedule.map(line => (
                       <tr key={line.id}>
-                        <td className="px-1 py-1"><input type="text" value={line.description} onChange={e => setSchedule(schedule.map(l => l.id === line.id ? { ...l, description: e.target.value } : l))} className="w-full border border-gray-300 rounded p-1 text-xs" /></td>
+                        <td className="px-1 py-1"><input type="text" value={line.description} onChange={e => setSchedule(schedule.map(l => l.id === line.id ? { ...l, description: e.target.value } : l))} className="w-full border border-gray-300 rounded p-1 text-xs" />
+                          <DueWhenStage agreementId={version.agreementId} value={line.linkedStageId} onChange={(stageId) => setSchedule(schedule.map(l => l.id === line.id ? { ...l, linkedStageId: stageId } : l))} /></td>
                         <td className="px-1 py-1"><input type="number" value={line.percentage || ''} onChange={e => setSchedule(schedule.map(l => l.id === line.id ? { ...l, percentage: Number(e.target.value) } : l))} className="w-14 border border-gray-300 rounded p-1 text-xs" /></td>
                         <td className="px-1 py-1"><input type="number" value={line.amount || ''} onChange={e => setSchedule(schedule.map(l => l.id === line.id ? { ...l, amount: Number(e.target.value) } : l))} className="w-24 border border-gray-300 rounded p-1 text-xs" /></td>
                         <td className="px-1 py-1 text-center"><button type="button" onClick={() => setSchedule(schedule.filter(l => l.id !== line.id))} className="text-red-400 hover:text-red-600 text-xs">✕</button></td>

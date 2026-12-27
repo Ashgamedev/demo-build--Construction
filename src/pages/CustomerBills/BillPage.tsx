@@ -267,6 +267,15 @@ function Row({ label, value }: { label: string; value: number }) {
 function Started({ bill }: { bill: { source: { kind: string; quotationId?: string; quotationVersionId?: string; quotationNumber?: string; agreementId?: string } } }) {
   const s = bill.source;
   if (s.kind === 'blank') return null;
+  // A stage bill names the quotation its agreement came from (27 Dec 2026).
+  if (s.kind === 'stage' && s.quotationId && s.quotationNumber) {
+    return (
+      <p className="mt-3 border-t border-line pt-3 text-[13px] text-muted" data-testid="bill-made-from">
+        Made from <Link to={`/quotations/${s.quotationId}/edit${s.quotationVersionId ? `?version=${s.quotationVersionId}` : ''}`} className="font-medium text-accent-ink hover:underline">quotation {s.quotationNumber}</Link>
+        , for a stage in <Link to={`/agreements/${s.agreementId}/edit`} className="font-medium text-accent-ink hover:underline">its agreement</Link>
+      </p>
+    );
+  }
   const to = s.kind === 'quotation' ? `/quotations/${s.quotationId}/edit${s.quotationVersionId ? `?version=${s.quotationVersionId}` : ''}` : `/agreements/${s.agreementId}/edit`;
   return (
     <p className="mt-3 border-t border-line pt-3 text-[13px] text-muted">

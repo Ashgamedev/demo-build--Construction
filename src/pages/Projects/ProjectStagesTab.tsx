@@ -32,6 +32,9 @@ import { useScheduleStore, useProjectSchedule } from '../../store/scheduleStore'
 import { useProjectStore } from '../../store/projectStore';
 import { StageRollup, ScheduledActivity, rollUpStage } from '../../lib/cpm';
 import { fullDate, shortDate, varianceLabel } from './schedule/ganttUtils';
+import { FinishedStageBill } from '../CustomerBills/parts';
+import { useStageDues } from '../CustomerBills/useStageDues';
+import type { StageDue } from '../../lib/customerBill';
 
 interface Props {
   projectId: string;
@@ -42,6 +45,8 @@ export function ProjectStagesTab({ projectId }: Props) {
     useStageStore();
   const { subscribeSchedule } = useScheduleStore();
   const { projects, subscribeProjects } = useProjectStore();
+
+  const { ready: billsReady, duesOf } = useStageDues(projectId);
 
   const [isAddingStage, setIsAddingStage] = useState(false);
   const [newStageName, setNewStageName] = useState('');
@@ -210,6 +215,7 @@ export function ProjectStagesTab({ projectId }: Props) {
                           name={stage.name}
                           index={index}
                           rollup={rollups.get(stage.id)}
+                          dues={billsReady && rollups.get(stage.id)?.status === 'Completed' ? duesOf(stage.id) : []}
                           activities={schedule.activities.filter((a) => a.stageId === stage.id)}
                           expanded={expanded === stage.id}
                           onToggle={() => setExpanded(expanded === stage.id ? null : stage.id)}
@@ -240,6 +246,7 @@ function StageCard({
   name,
   index,
   rollup,
+  dues,
   activities,
   expanded,
   onToggle,
@@ -250,6 +257,8 @@ function StageCard({
   name: string;
   index: number;
   rollup?: StageRollup;
+  /** What the customer owes for it, once the stage is finished. */
+  dues: StageDue[];
   activities: ScheduledActivity[];
   expanded: boolean;
   onToggle: () => void;
@@ -269,14 +278,16 @@ function StageCard({
   };
 
   const late = (rollup?.varianceDays ?? 0) > 0;
+  // Work that is finished can no longer move the handover date.
+  const critical = !!rollup?.hasCritical && rollup.status !== 'Completed';
 
   return (
     <div
-      className={`group rounded-lg border bg-white transition-colors ${
-        rollup?.hasCritical ? 'border-rose-200' : 'border-slate-200'
+      className={`group overflow-hidden rounded-lg border bg-white transition-colors ${
+        critical ? 'border-rose-200' : 'border-slate-200'
       } hover:border-slate-300`}
     >
-      <div className="flex items-center gap-3 px-4 py-3">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 sm:flex-nowrap">
         <button onClick={onToggle} className="shrink-0 text-slate-400 hover:text-slate-600">
           {expanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
         </button>
@@ -298,20 +309,20 @@ function StageCard({
           ) : (
             <button
               onClick={() => setEditing(true)}
-              className="block max-w-full truncate text-left text-sm font-bold text-slate-900 hover:text-brand-600"
+              className="block max-w-full break-words text-left text-[15px] font-bold sm:text-sm text-slate-900 hover:text-brand-600"
               title="Click to rename"
             >
               {name}
             </button>
           )}
           {rollup ? (
-            <p className="mt-0.5 text-[11px] text-slate-500">
+            <p className="mt-0.5 text-[13px] text-slate-500 sm:text-[11px]">
               {shortDate(rollup.startDate)} → {shortDate(rollup.finishDate)} ·{' '}
               {rollup.durationWorkingDays} working days · {activities.length} activit
               {activities.length === 1 ? 'y' : 'ies'}
             </p>
           ) : (
-            <p className="mt-0.5 text-[11px] italic text-slate-400">
+            <p className="mt-0.5 text-[13px] italic text-slate-500 sm:text-[11px]">
               No activities scheduled under this stage yet
             </p>
           )}
@@ -370,16 +381,33 @@ function StageCard({
           </div>
         )}
 
-        {rollup?.hasCritical && (
+        {critical && (
           <span
-            className="shrink-0 rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-rose-600"
+            className="shrink-0 rounded-full bg-rose-50 px-2 py-0.5 text-[13px] font-bold uppercase tracking-wide text-rose-600 sm:text-[10px]"
             title="Contains work with no slack — any delay here moves the handover date"
           >
             Critical
           </span>
         )}
 
-        <div className="flex shrink-0 items-center gap-1 opacity-0 transition-opacity group-hover:opacity-100">
+        {/* On a phone the stage's state gets a line of its own; the wide columns above do not fit. */}
+        <div className="flex w-full items-center gap-3 sm:hidden" data-testid="stage-state-phone">
+          {rollup && (
+            <>
+              <span className={`shrink-0 rounded-full px-2.5 py-1 text-[13px] font-semibold ${
+                rollup.status === 'Completed' ? 'bg-green-100 text-green-800' : rollup.percentComplete > 0 ? 'bg-brand-50 text-brand-600' : 'bg-slate-100 text-slate-600'
+              }`}>
+                {rollup.status === 'Completed' && <Check className="-mt-0.5 mr-1 inline h-3.5 w-3.5" />}{rollup.status}
+              </span>
+              <div className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-slate-100">
+                <div className={`h-full rounded-full ${rollup.percentComplete >= 100 ? 'bg-emerald-500' : 'bg-brand-500'}`} style={{ width: `${rollup.percentComplete}%` }} />
+              </div>
+              <span className="shrink-0 text-[13px] font-semibold tabular-nums text-slate-600">{rollup.percentComplete}%</span>
+            </>
+          )}
+        </div>
+
+        <div className="hidden shrink-0 items-center gap-1 opacity-0 transition-opacity group-hover:opacity-100 sm:flex">
           <div
             {...dragHandleProps}
             className="cursor-grab p-1 text-slate-400 hover:text-slate-700 active:cursor-grabbing"
@@ -392,10 +420,12 @@ function StageCard({
         </div>
       </div>
 
+      <FinishedStageBill dues={dues} />
+
       {expanded && (
         <div className="border-t border-slate-100 bg-slate-50/60 px-4 py-3">
           {activities.length === 0 ? (
-            <p className="py-3 text-center text-xs italic text-slate-400">
+            <p className="py-3 text-center text-[13px] italic text-slate-500 sm:text-xs sm:text-slate-400">
               Nothing scheduled here yet. Add activities on the Schedule tab and assign them to this
               stage.
             </p>
@@ -406,7 +436,7 @@ function StageCard({
                 .map((a) => (
                   <div
                     key={a.id}
-                    className="flex items-center gap-3 rounded-md bg-white px-3 py-2 text-xs"
+                    className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md bg-white px-3 py-2 text-[13px] sm:flex-nowrap sm:text-xs"
                   >
                     <span
                       className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${
@@ -424,10 +454,10 @@ function StageCard({
                       )}
                     </span>
 
-                    <span className="min-w-0 flex-1 truncate font-medium text-slate-700">
+                    <span className="min-w-0 flex-1 basis-48 break-words font-medium text-slate-700 sm:basis-0 sm:truncate">
                       {a.name}
                       {a.durationDays === 0 && (
-                        <span className="ml-1.5 text-[10px] font-bold uppercase text-brand-500">
+                        <span className="ml-1.5 text-[13px] font-bold uppercase text-brand-500 sm:text-[10px]">
                           milestone
                         </span>
                       )}
@@ -435,7 +465,7 @@ function StageCard({
 
                     {a.delayReason && (
                       <span
-                        className="flex shrink-0 items-center gap-1 rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700"
+                        className="flex shrink-0 items-center gap-1 rounded bg-amber-50 px-1.5 py-0.5 text-[13px] font-semibold text-amber-700 sm:text-[10px]"
                         title={a.delayReason}
                       >
                         <AlertTriangle className="h-3 w-3" />
@@ -443,7 +473,7 @@ function StageCard({
                       </span>
                     )}
 
-                    <span className="w-32 shrink-0 text-right text-slate-500">
+                    <span className="shrink-0 pl-8 text-slate-500 sm:w-32 sm:pl-0 sm:text-right">
                       {shortDate(a.startDate)} → {shortDate(a.finishDate)}
                     </span>
                     <span className="w-10 shrink-0 text-right font-semibold text-slate-600">
@@ -468,7 +498,7 @@ function StageCard({
               {activities
                 .filter((a) => a.delayReason)
                 .map((a) => (
-                  <p key={`r-${a.id}`} className="text-[11px] text-amber-700">
+                  <p key={`r-${a.id}`} className="text-[13px] text-amber-700 sm:text-[11px]">
                     <span className="font-semibold">{a.name}:</span> {a.delayReason}
                   </p>
                 ))}
@@ -496,9 +526,9 @@ function MiniStat({
   ];
   return (
     <div className="rounded-lg border border-slate-200 bg-white p-3">
-      <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">{label}</div>
+      <div className="text-[13px] font-semibold text-slate-500 sm:text-[10px] sm:font-bold sm:uppercase sm:tracking-wider sm:text-slate-400">{label}</div>
       <div className={`mt-1 text-base font-bold leading-tight ${toneClass}`}>{value}</div>
-      {sub && <div className="mt-0.5 truncate text-[11px] text-slate-400">{sub}</div>}
+      {sub && <div className="mt-0.5 break-words text-[13px] text-slate-500 sm:truncate sm:text-[11px] sm:text-slate-400">{sub}</div>}
     </div>
   );
 }

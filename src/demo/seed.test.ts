@@ -25,7 +25,7 @@ import { dayPayments } from '../lib/siteLabour';
 import { buildWageBalances } from '../lib/ledger';
 import { buildWageSplit } from '../lib/wageSplit';
 import { buildSiteMaterials, summariseMaterials, STORE_ID } from '../lib/siteMaterials';
-import { billState, billTotals, summariseBills } from '../lib/customerBill';
+import { billState, billTotals, stageDues, summariseBills } from '../lib/customerBill';
 
 beforeAll(() => seedDemoData());
 
@@ -67,6 +67,20 @@ describe('bills to customers (24 Dec 2026)', () => {
       const first = (store.all(`customerBills/${b.id}/versions`) as any[]).find((v) => v.version === 1);
       expect(first.total).toBe(stage.amount);
     }
+  });
+
+  it('Sunrise Godown has exactly one finished stage waiting for its bill (the intro video\'s row 17)', () => {
+    const agreement = all('agreementVersions').find((v) => v.agreementId === 'agr_sunrise');
+    expect(sum(agreement.paymentSchedule, (l) => l.amount)).toBe(agreement.totalValue);
+    expect(sum(agreement.paymentSchedule, (l) => l.percentage)).toBeCloseTo(100, 5);
+    const lines = agreement.paymentSchedule.map((line: any) => ({ agreementId: 'agr_sunrise', line }));
+    const finished = (store.all('projects/proj_site3/stages') as any[]).filter((s) => s.status === 'Completed');
+    expect(finished.map((s) => s.name)).toEqual(['Foundation', 'Structure', 'Brickwork & Plastering', 'Electrical & Plumbing']);
+    const payments = all('payments').filter((p) => p.projectId === 'proj_site3');
+    const waiting = finished.flatMap((s) => stageDues(s.id, lines, all('customerBills') as any, payments)).filter((d) => d.canBill);
+    expect(waiting.map((d) => [d.line.description, d.line.amount])).toEqual([['Electrical and plumbing complete', 295000]]);
+    // Its quotation is a real one, with a number the bill can name.
+    expect((store.get('quotations', store.get('agreements', 'agr_sunrise')!.quotationId as string) as any).quotationNumber).toMatch(/^TB\/Q\//);
   });
 
   it('numbers are unique, the counter is on the last one, and each payment is on a bill of its own site', () => {

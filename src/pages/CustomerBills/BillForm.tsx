@@ -81,6 +81,8 @@ export function BillForm() {
   const bill = id ? bills.find((b) => b.id === id) : undefined;
   const quotation = quotations.find((q) => q.id === quotationId);
   const agreement = agreements.find((a) => a.id === agreementId);
+  /** The quotation the agreement was made from: named on the bill, so it can be traced back. */
+  const stageQuotation = agreement && quotations.find((q) => q.id === agreement.quotationId);
   /** The version being changed: the form keeps the one it opened with, so a change made on
    *  another phone meanwhile is refused at the save instead of being written over. */
   const [basedOn, setBasedOn] = useState(0);
@@ -163,7 +165,9 @@ export function BillForm() {
     };
     setSaving(true);
     try {
-      const billId = id || (await createBill(input, source));
+      const billId = id || (await createBill(input, stageQuotation && source.kind === 'stage'
+        ? { ...source, quotationId: stageQuotation.id, quotationVersionId: agreement?.quotationVersionId, quotationNumber: stageQuotation.quotationNumber }
+        : source));
       if (id) await changeBill(id, input, reason, basedOn);
       navigate(`/customer-bills/${billId}`, { replace: true });
     } catch (e) {
@@ -191,6 +195,12 @@ export function BillForm() {
   return (
     <div className="mx-auto max-w-3xl space-y-4 pb-10" data-testid="bill-form">
       <PageTitle title={heading} subtitle={project?.title} backTo={id ? `/customer-bills/${id}` : '/customer-bills'} />
+
+      {!id && (source.quotationNumber || stageQuotation?.quotationNumber) && (
+        <p className="rounded-lg border border-line bg-white px-3 py-2 text-sm text-gray-700" data-testid="bill-from-quotation">
+          From quotation <span className="font-medium text-gray-900">{source.quotationNumber || stageQuotation?.quotationNumber}</span>
+        </p>
+      )}
 
       {already.length > 0 && (
         <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900" data-testid="stage-already-billed">

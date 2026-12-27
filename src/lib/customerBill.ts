@@ -133,6 +133,35 @@ export function linesFromStage(
   return { title, lines: [{ description: title + share, quantity: 1, unit: '', rate: stage.amount, amount: stage.amount }] };
 }
 
+export interface StageLine { agreementId: string; line: { id: string; description: string; percentage: number; amount: number; linkedStageId?: string } }
+export interface StageDue extends StageLine {
+  /** Live bills already made for this line. */
+  bills: CustomerBill[];
+  /** Money received for this stage without a bill, counted against this line. */
+  alreadyReceived: number;
+  /** Nothing asked for yet and not already paid: offer "Make bill". */
+  canBill: boolean;
+}
+
+/**
+ * What the customer owes for one work stage: the lines of the site's agreements that are due
+ * when it finishes. Money that came in for the stage before there was a bill is counted
+ * against its lines in order, so a stage that is already paid is not asked for again.
+ */
+export function stageDues(
+  stageId: string, lines: StageLine[], bills: CustomerBill[],
+  payments: { voided?: boolean; customerBillId?: string; allocations?: { stageId?: string; amount: number }[] }[],
+): StageDue[] {
+  let loose = payments.filter((p) => !p.voided && !p.customerBillId)
+    .reduce((s, p) => s + (p.allocations || []).reduce((t, a) => t + (a.stageId === stageId ? a.amount || 0 : 0), 0), 0);
+  return lines.filter((l) => l.line.linkedStageId === stageId && l.line.amount > 0).map((l) => {
+    const made = bills.filter((b) => !b.cancelled && b.source.agreementId === l.agreementId && b.source.scheduleLineId === l.line.id);
+    const alreadyReceived = made.length ? 0 : Math.min(loose, l.line.amount);
+    loose = round2(loose - alreadyReceived);
+    return { ...l, bills: made, alreadyReceived, canBill: !made.length && alreadyReceived < l.line.amount };
+  });
+}
+
 /** "1,18,000" / "Rs. 96,000" / "550/-" -> a number; words -> null. */
 export function readAmount(text: string | undefined): number | null {
   const t = String(text ?? '').replace(/rs\.?|₹|inr|\/-|,|\s/gi, '');

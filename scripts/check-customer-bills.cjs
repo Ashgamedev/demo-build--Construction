@@ -100,6 +100,23 @@ check('letter-pad: amounts read, the total row left out', b.linesFromQuotation({
 }).lines, [{ description: 'Wall tiles', quantity: 1, unit: '', rate: 118000, amount: 118000 }]);
 check('an amount written the local way', ['Rs. 96,000', '550/-', '₹1,250', 'Lump sum', ''].map(b.readAmount), [96000, 550, 1250, null, null]);
 
+console.log('\n5b. A finished stage: what is due for it');
+{
+  const L = (id, amount, linkedStageId) => ({ agreementId: 'a1', line: { id, description: id, percentage: 0, amount, linkedStageId } });
+  const lines = [L('advance', 100000), L('slab1', 300000, 's2'), L('slab2', 300000, 's2'), L('walls', 200000, 's3'), L('zero', 0, 's3')];
+  const pay = (amount, stageId, over = {}) => ({ allocations: [{ amount, stageId }], ...over });
+  const billOn = (line, over = {}) => ({ id: 'b-' + line, total: 1, source: { kind: 'stage', agreementId: 'a1', scheduleLineId: line }, ...over });
+  const due = (stage, bills, payments) => b.stageDues(stage, lines, bills, payments).map((d) => [d.line.id, d.canBill, d.alreadyReceived, d.bills.length]);
+  check('nothing asked for yet: both lines can be billed', due('s2', [], []), [['slab1', true, 0, 0], ['slab2', true, 0, 0]]);
+  check('a line with no amount, or tied to no stage, is not offered', due('s3', [], []), [['walls', true, 0, 0]]);
+  check('billed: shows the bill, not the button', due('s3', [billOn('walls')], []), [['walls', false, 0, 1]]);
+  check('its bill was cancelled: can be billed again', due('s3', [billOn('walls', { cancelled: true })], []), [['walls', true, 0, 0]]);
+  check('another agreement\'s bill does not count', due('s3', [{ ...billOn('walls'), source: { kind: 'stage', agreementId: 'a2', scheduleLineId: 'walls' } }], []), [['walls', true, 0, 0]]);
+  check('paid before there were bills: not asked for again', due('s3', [], [pay(200000, 's3')]), [['walls', false, 200000, 0]]);
+  check('4,00,000 loose: covers slab1, 1,00,000 of slab2', due('s2', [], [pay(400000, 's2')]), [['slab1', false, 300000, 0], ['slab2', true, 100000, 0]]);
+  check('a deleted payment and one on a bill are not loose money', due('s3', [], [pay(200000, 's3', { voided: true }), pay(200000, 's3', { customerBillId: 'x' })]), [['walls', true, 0, 0]]);
+}
+
 console.log('\n6. The papers');
 /** Every string a jsPDF file draws. */
 async function pdfText(blob) {

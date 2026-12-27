@@ -333,10 +333,10 @@ const customerPayments: PaySeed[] = [
   { proj: 'proj_site2', amt: 1240000, d: -26, mode: 'bank transfer', ref: 'RTGS 20914', alloc: [{ amt: 1240000, purpose: 'milestone', stage: 1, desc: 'Foundation and plinth' }] },
   { proj: 'proj_site2', amt: 600000, d: -9, mode: 'UPI', ref: 'UPI 77802', edited: { amt: 650000, d: -8 } },
   // Sunrise - godown. One cheque was entered twice; the second copy was deleted.
-  { proj: 'proj_site3', amt: 450000, d: -140, mode: 'bank transfer', ref: 'NEFT 30012' },
-  { proj: 'proj_site3', amt: 800000, d: -100, mode: 'bank transfer', ref: 'NEFT 31876' },
-  { proj: 'proj_site3', amt: 700000, d: -60, mode: 'bank transfer', ref: 'NEFT 34410', alloc: [{ amt: 700000, purpose: 'general' }], bill: 'cbill_sunrise_shed' },
-  { proj: 'proj_site3', amt: 400000, d: -17, mode: 'cheque', ref: 'Chq 220981' },
+  { proj: 'proj_site3', amt: 450000, d: -140, mode: 'bank transfer', ref: 'NEFT 30012', alloc: [{ amt: 450000, purpose: 'advance', desc: 'Advance on signing' }] },
+  { proj: 'proj_site3', amt: 800000, d: -100, mode: 'bank transfer', ref: 'NEFT 31876', alloc: [{ amt: 800000, purpose: 'milestone', stage: 1, desc: 'Foundation and plinth complete' }] },
+  { proj: 'proj_site3', amt: 700000, d: -60, mode: 'bank transfer', ref: 'NEFT 34410', alloc: [{ amt: 700000, purpose: 'milestone', stage: 2 }], bill: 'cbill_sunrise_shed' },
+  { proj: 'proj_site3', amt: 400000, d: -17, mode: 'cheque', ref: 'Chq 220981', alloc: [{ amt: 400000, purpose: 'milestone', stage: 3, desc: 'Walls and plastering' }] },
   { proj: 'proj_site3', amt: 400000, d: -17, mode: 'cheque', ref: 'Chq 220981', deleted: { reason: 'Entered twice by mistake - same cheque', d: -16 } },
   // Beena - renovation (delayed)
   { proj: 'proj_site4', amt: 250000, d: -72, mode: 'cash' },
@@ -360,6 +360,8 @@ const customerPayments: PaySeed[] = [
 // One of each state: paid, part paid, just raised (with GST on top), changed (version 2)
 // and cancelled. The money on them is the payments above that name them - no extra income.
 // Ramesh's "Extra work" quotation is left un-billed on purpose: "Make bill" to show live.
+// So is Sunrise Godown's finished Electrical & Plumbing stage (₹2,95,000): the one flow
+// finished stage -> bill from its quotation -> send, for the intro video (27 Dec 2026).
 
 type BillLineSeed = { d: string; q: number; u?: string; r: number };
 interface CustomerBillSeed {
@@ -376,9 +378,9 @@ const stageLines = (description: string, percentage: number, contract: number): 
 const CUSTOMER_BILLS: CustomerBillSeed[] = [
   { id: 'cbill_ramesh_plinth', proj: 'proj_site1', d: -74, title: 'Foundation and plinth complete', stage: { agreement: 'agr_ramesh', line: 'proj_site1_ms2', stage: 1 },
     versions: [{ d: -74, lines: stageLines('Foundation and plinth complete', 20, 3750000) }] },
-  { id: 'cbill_sunrise_shed', proj: 'proj_site3', d: -64, title: 'Steel columns and roof trusses',
+  { id: 'cbill_sunrise_shed', proj: 'proj_site3', d: -64, title: 'Steel columns and roof trusses', stage: { agreement: 'agr_sunrise', line: 'proj_site3_ms3', stage: 2 },
     versions: [{ d: -64, lines: [{ d: 'Steel columns and roof trusses, erected', q: 1, r: 700000 }] }] },
-  { id: 'cbill_sunrise_twice', proj: 'proj_site3', d: -63, title: 'Steel columns and roof trusses',
+  { id: 'cbill_sunrise_twice', proj: 'proj_site3', d: -63, title: 'Steel columns and roof trusses', stage: { agreement: 'agr_sunrise', line: 'proj_site3_ms3', stage: 2 },
     versions: [{ d: -63, lines: [{ d: 'Steel columns and roof trusses, erected', q: 1, r: 700000 }] }],
     cancelled: { d: -62, reason: 'Made twice by mistake' } },
   { id: 'cbill_beena_kitchen', proj: 'proj_site4', d: -37, title: 'On completion of kitchen', stage: { agreement: 'agr_beena', line: 'agr_beena_ff_ps2' },
@@ -1248,7 +1250,7 @@ function seedQuotationsAndAgreements(): void {
   ].join('\n');
   const stageSchedule = (projId: string, total: number) =>
     [
-      ['Advance on signing', 10, 1],
+      ['Advance on signing', 10, 0],
       ['Foundation and plinth complete', 20, 1],
       ['Ground floor roof slab', 20, 2],
       ['First floor roof slab', 20, 2],
@@ -1256,9 +1258,23 @@ function seedQuotationsAndAgreements(): void {
       ['Handover', 15, 5],
     ].map(([d, pct, st], k) => ({
       id: `${projId}_ms${k + 1}`, description: d as string, percentage: pct as number,
-      amount: Math.round((total * (pct as number)) / 100), linkedStageId: `${projId}_stage_${st}`,
+      amount: Math.round((total * (pct as number)) / 100), // The advance is due on signing, not when any stage finishes.
+      linkedStageId: st ? `${projId}_stage_${st}` : undefined,
     }));
+  /** Sunrise agreed round sums, not percentages: they add up to ₹29,50,000. */
+  const sunriseSchedule = [
+    ['Advance on signing', 450000, 0],
+    ['Foundation and plinth complete', 800000, 1],
+    ['Steel columns and roof trusses', 700000, 2],
+    ['Walls and plastering', 400000, 3],
+    ['Electrical and plumbing complete', 295000, 4],
+    ['Handover', 305000, 5],
+  ].map(([d, amount, st], k) => ({
+    id: `proj_site3_ms${k + 1}`, description: d as string, percentage: Math.round(((amount as number) / 2950000) * 10000) / 100,
+    amount: amount as number, linkedStageId: st ? `proj_site3_stage_${st}` : undefined,
+  }));
   const agreements: Rec[] = [
+    { id: 'agr_sunrise', q: 'q_sunrise', proj: 'proj_site3', cust: 'cust_sunrise', client: 'Sunrise Enterprises', site: 'Kottar Godown', total: 2950000, d: -145, status: 'Signed', subject: 'Godown with office block — 4,000 sq ft' },
     { id: 'agr_ramesh', q: 'q_ramesh', proj: 'proj_site1', cust: 'cust_ramesh', client: 'Ramesh & Latha', site: 'Vadasery Extension', total: 3750000, d: -100, status: 'Signed', subject: 'Construction of G+1 residence — 1,850 sq ft' },
     { id: 'agr_jose', q: 'q_jose', proj: 'proj_site2', cust: 'cust_jose', client: 'Dr. Jose Mathew', site: 'Parvathipuram Clinic', total: 6200000, d: -60, status: 'Signed', subject: 'Two-storey clinic — 2,400 sq ft' },
     { id: 'agr_kavitha', q: 'q_kavitha', proj: 'proj_site7', cust: 'cust_kavitha', client: 'Kavitha Selvaraj', site: 'Suchindram', total: 4500000, d: -7, status: 'Sent', subject: 'Construction of G+1 residence — 2,250 sq ft', stamp: true },
@@ -1292,7 +1308,7 @@ function seedQuotationsAndAgreements(): void {
       Object.assign(base, {
         format: 'standard',
         scopeOfWork: FULL_SPEC_ITEMS.map((it, k) => `${k + 1}. ${it.name} — ${it.description}`).join('\n'),
-        paymentSchedule: stageSchedule(a.proj, a.total),
+        paymentSchedule: a.id === 'agr_sunrise' ? sunriseSchedule : stageSchedule(a.proj, a.total),
       });
     }
     store.set('agreementVersions', `${a.id}_v1`, base);

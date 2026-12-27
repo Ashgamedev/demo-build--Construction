@@ -23,10 +23,13 @@ without typing anything first. Invented brand and data only; nothing from a real
 <none>
 
 ## DONE
+- [2026-12-27] **Finished stage -> bill** (intro video row 17; `lib/customerBill.ts` `stageDues`, `CustomerBills/useStageDues.ts`).
+  Flow to record: Sunrise Godown -> Plan -> Stages -> Electrical & Plumbing "Completed" -> Make bill -> Save bill -> Send on WhatsApp.
+  Money already received for a stage without a bill is not asked for again. **NOT PUBLISHED - waiting for Ashwath's yes.**
 - [2026-12-24] **Bills to the customer** (`BILLING-PLAN.md`, asked by Ashwath 19 Dec): from an agreement stage, a quotation or
   blank; GST per bill; versions; PDF on WhatsApp; payments on the bill; blocks on the site and customer pages; seven seeded
   bills. Catalogue part `customer-bills`. Clicked through with `scripts/walk-customer-bills.cjs` at 375, 430, 1024 and 1280.
-  **NOT PUBLISHED - waiting for Ashwath's yes.**
+  **PUBLISHED 27 Dec 2026 on Ashwath's yes** (main `dd76053`; live files match, live click-through passed).
 - [2026-12-22] **Tidy on a phone (UPGRADES 40, plan `MOBILE-LAYOUT-PLAN.md`).** Asked 19 Dec, before the intro videos: nothing cut off with "..." below 768 px (`.truncate` wraps; `.keep-truncate` on the Gantt), 25 wide tables become labelled cards (`stack-table` + `src/lib/stackTables.ts`), top-bar titles wrap to two lines, chip rows wrap, list rows cap their value column at 45%, Shops list / Wages Owed header / Plans header / purchase buttons / quotation labour rows / To Pay Back dates fixed. Layout only - no wording, feature or data changed. Walked by a crawler at 375 and 430 (every page clean except the Gantt, the leads board and the week labour sheet, which scroll sideways on purpose) and at 1024 / 1280. **PUBLISHED 22 Dec 2026** on Ashwath's yes: main `ad1c0c3`, live files byte-identical, live crawl clean at 375 + 430.
 - [2026-11-29] **Latest builder version.** Alpha Engineering `1a0bd77` taken as the base for every
   shared screen (UPGRADES 1-5, 11-26, JB's teams / helpers / To Pay Back, Green Valley's 16-23

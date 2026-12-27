@@ -98,3 +98,5 @@ Residence: one bill just raised, with GST on top. Plus one changed bill (version
 
 - 22 Dec 2026: plan + inventory written (step 0). Waiting on the phone-layout publish before building.
 - 24 Dec 2026: steps 1-7 done. Fixed after looking: WhatsApp button on two lines, "Lump sum" cut off, measured lines had no unit (now cu.ft / sq.ft / rft from their sizes), site picker cut the customer's name. Step 8 waits for Ashwath's yes to publish.
+- 27 Dec 2026: step 8 DONE. Published on Ashwath's "yes, publish billing" (main = `dd76053`); live files match the local build, live click-through at 375, 430 and 1280 px. One check was wrong, not the app: cash in hand at Ramesh's site is ₹700 higher on Sundays (sample wages are dated from today).
+- 27 Dec 2026: the intro video's row 17, built, NOT PUBLISHED: a finished stage says "Completed" on a phone and has "Make bill"; the bill names its quotation; a payment line on an agreement can be tied to a work stage; Sunrise Godown got an agreement and one finished, un-billed stage (₹2,95,000).

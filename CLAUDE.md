@@ -2,7 +2,7 @@
 
 **Not a client project. Not deployed to any client. No backend.**
 
-**Public copy:** https://demo-build-construction.vercel.app (live = `ad1c0c3`, the phone-layout fix, published 22 Dec 2026 on Ashwath's yes) — Vercel rebuilds it from GitHub `main`
+**Public copy:** https://demo-build-construction.vercel.app (live = `dd76053`, bills to the customer, published 27 Dec 2026 on Ashwath's yes) — Vercel rebuilds it from GitHub `main`
 by itself (seen 29 Nov 2026: the push of `34588f5` was live, byte-identical to the local build, about
 two minutes later). So **pushing to `main` publishes the demo** — only on Ashwath's yes on the content.
 
@@ -164,6 +164,9 @@ app saves it, so Undo / Remove work on seeded days; wage payments carry no site)
 - Seven lines of work (categories). `src/demo/seed.test.ts` (55 checks) proves each story with the
   app's own rule functions (unpaid days = what Wages Owed says, the three-site split, ₹5,440 ...).
 
+**Sunrise Godown (27 Dec 2026)** has a signed agreement in round sums (₹29,50,000); its Electrical & Plumbing stage is finished and
+un-billed on purpose (₹2,95,000) - the intro video's "finished stage -> bill -> send".
+
 **Bills to customers (24 Dec 2026), 7 bills:** Ramesh's plinth paid, his first floor slab ₹3,50,000 of ₹7,50,000; Dr. Jose's
 slab ₹12,40,000 just raised; Beena's kitchen bill at version 2 (loft shelves added), part paid; Kavitha's ₹78,470 with GST on
 top, just raised; Sunrise one paid, one cancelled ("Made twice by mistake"). The money on them is the payments that were
@@ -263,6 +266,8 @@ Brought up to the latest builder version on 29 Nov 2026 (everything every builde
 - **Every screen tidy on a phone** — names, sites and titles are written out in full instead of cut off with "...", every table becomes a card on a phone with each figure labelled, and filter buttons and dates never run off the edge or break across lines. *(19 Dec 2026, UPGRADES 40 — live 22 Dec 2026)*
 - **Bill the customer stage by stage** — "Bill this stage" on the agreement writes the bill for you ("Roof slab — 20% of
   ₹25,00,000 = ₹5,00,000"); or make one from a quotation, or from scratch. Every box can be changed. *(24 Dec 2026)*
+- **Finish a stage, bill it in one tap** — a finished stage on the site shows "Make bill" with its amount filled in, and the
+  bill names the quotation it came from. A stage already paid is not asked for again. *(27 Dec 2026, not live yet)*
 - **GST chosen on each bill** — without, included in the price, or added on top, at any percentage.
 - **Change a bill and keep the old one** — same number, version 2; version 1 still opens as it was sent.
 - **Send the bill itself on WhatsApp** as a PDF on the company's letterhead.

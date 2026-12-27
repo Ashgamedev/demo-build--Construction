@@ -4,13 +4,15 @@
  */
 import { useEffect, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronRight, Plus } from 'lucide-react';
+import { ChevronRight, Plus, ReceiptText } from 'lucide-react';
 import { format } from 'date-fns';
 import { Badge, ListRow, type BadgeTone } from '../../ui';
 import { InfoTip } from '../../components/InfoTip';
 import { useCustomerBillStore } from '../../store/customerBillStore';
 import { useFinanceStore } from '../../store/financeStore';
-import { STATUS_LABEL, billState, rupees, summariseBills, type BillStatus, type BillsSummary } from '../../lib/customerBill';
+import { useAgreementStore } from '../../store/agreementStore';
+import { useStageStore } from '../../store/stageStore';
+import { STATUS_LABEL, billState, rupees, summariseBills, type BillStatus, type BillsSummary, type StageDue } from '../../lib/customerBill';
 import type { AgreementVersion, CustomerBill, CustomerPayment } from '../../types';
 
 const TONE: Record<BillStatus, BadgeTone> = { raised: 'blue', part: 'amber', paid: 'green', cancelled: 'grey' };
@@ -142,5 +144,61 @@ export function StageBills({ saved, editing }: { saved?: AgreementVersion; editi
         })}
       </ul>
     </div>
+  );
+}
+
+/** Under a FINISHED stage: the bill that is due for it, or the button that makes it. */
+export function FinishedStageBill({ dues }: { dues: StageDue[] }) {
+  const { payments } = useFinanceStore();
+  if (!dues.length) return null;
+  return (
+    <ul className="divide-y divide-green-200 border-t border-green-200 bg-green-50 px-4" data-testid="finished-stage-bill">
+      {dues.map((d) => (
+        <li key={d.line.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3">
+          <div className="min-w-0 flex-1 basis-48">
+            <div className="break-words text-[15px] font-medium text-gray-900">{d.line.description || 'Stage payment'}</div>
+            <div className="text-[13px] text-gray-700">
+              {rupees(d.line.amount)}
+              {d.alreadyReceived > 0 && (d.canBill ? ` · ${rupees(d.alreadyReceived)} already received` : ' received')}
+            </div>
+          </div>
+          {d.bills.length > 0 ? (
+            <div>
+              {d.bills.map((b) => (
+                <Link key={b.id} to={`/customer-bills/${b.id}`} className="flex min-h-[44px] items-center gap-2 text-sm font-medium text-accent-ink hover:underline">
+                  {b.number} <BillBadge status={billState(b, payments).status} />
+                </Link>
+              ))}
+            </div>
+          ) : d.canBill && (
+            <Link to={`/customer-bills/new?agreement=${d.agreementId}&stage=${encodeURIComponent(d.line.id)}`} data-testid={`finished-stage-make-bill-${d.line.id}`}
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-green-700 px-4 text-[15px] font-medium text-white hover:bg-green-800">
+              <ReceiptText className="h-4 w-4" /> Make bill
+            </Link>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** On an agreement's payment line: the work stage that makes it due. */
+export function DueWhenStage({ agreementId, value, onChange }: { agreementId?: string; value?: string; onChange: (stageId: string | undefined) => void }) {
+  const projectId = useAgreementStore((s) => s.agreements.find((a) => a.id === agreementId)?.projectId);
+  const { stages, subscribeStages } = useStageStore();
+  const subscribeAgreements = useAgreementStore((s) => s.subscribeAgreements);
+  useEffect(() => subscribeAgreements(), [subscribeAgreements]);
+  useEffect(() => (projectId ? subscribeStages(projectId) : undefined), [projectId, subscribeStages]);
+  const list = (projectId && stages[projectId]) || [];
+  if (!list.length) return null;
+  return (
+    <label className="flex w-full flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-gray-600">
+      Due when this stage is finished
+      <select value={value || ''} onChange={(e) => onChange(e.target.value || undefined)} data-testid="due-when-stage"
+        className="min-h-[40px] min-w-0 max-w-full flex-1 basis-40 rounded border border-gray-300 bg-white px-2 text-sm text-gray-900">
+        <option value="">Not tied to a stage</option>
+        {[...list].sort((a, b) => (a.order ?? 0) - (b.order ?? 0)).map((st) => <option key={st.id} value={st.id}>{st.name}</option>)}
+      </select>
+    </label>
   );
 }

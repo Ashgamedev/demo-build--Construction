@@ -73,7 +73,9 @@ async function walk(browser, width) {
     check('list: part paid only', await page.locator('[data-testid^="bill-row-"]').count(), 2);
 
     const before = await cash('proj_site1');
-    check('site 1 cash in hand as it always was', before, 1144946);
+    // The sample days are counted from today and skip Sundays, so on a Sunday one day of wages
+    // (₹700) sits at another site. Proved for 22-28 Dec 2026.
+    check('site 1 cash in hand as it always was', before, new Date().getDay() === 0 ? 1145646 : 1144946);
 
     // 1. A stage of the agreement -> a bill.
     await go('/agreements/agr_ramesh/edit');
@@ -159,6 +161,31 @@ async function walk(browser, width) {
     await t('bill-cancel').click(); await t('bill-cancel-reason').fill('Made to try it'); await t('bill-cancel-confirm').click(); await settle();
     check('cancelled', /Made to try it/.test(await t('bill-cancelled').innerText()));
     await shot('12-cancelled');
+
+    // 5b. The intro video's row 17: a finished stage, its quotation becomes the bill, then send.
+    await go('/projects/proj_site3?tab=stages');
+    const makeBill = t('finished-stage-make-bill-proj_site3_ms5');
+    await makeBill.waitFor(); await settle();
+    check('stages: "Completed" can be seen on the finished ones', await page.locator('main').getByText('Completed', { exact: true }).filter({ visible: true }).count(), 4);
+    check('stages: only one stage is waiting for a bill', await page.locator('[data-testid^="finished-stage-make-bill-"]').count(), 1);
+    check('stages: a paid one shows its bill', /Steel columns and roof trusses[\s\S]*TB\/B\/[\s\S]*Paid/.test(await t('finished-stage-bill').nth(1).innerText()));
+    await shot('14-stages');
+    const sunrise = await cash('proj_site3');
+    await go('/projects/proj_site3?tab=stages'); await makeBill.click(); await t('bill-form').waitFor(); await settle();
+    check('form: the stage and its amount', [await t('bill-title').inputValue(), await money('bill-total'), await t('bill-site').inputValue()], ['Electrical and plumbing complete', 295000, 'proj_site3']);
+    check('form: names the quotation', /From quotation TB\/Q\//.test(await t('bill-from-quotation').innerText()));
+    await shot('15-stage-form');
+    await t('bill-save').click(); await t('bill-page').waitFor(); await settle();
+    check('bill: raised, names its quotation, can be sent', [await t('bill-status').innerText(), /quotation TB\/Q\//.test(await t('bill-made-from').innerText()), await page.getByText('Send on WhatsApp').isVisible()], ['Raised', true, true]);
+    await shot('16-stage-bill');
+    check('still not cash', await cash('proj_site3'), sunrise);
+    await go('/projects/proj_site3?tab=stages'); await t('finished-stage-bill').nth(3).waitFor(); await settle();
+    check('stages: the button is gone, the bill is there', [await makeBill.count(), /TB\/B\/[\s\S]*Raised/.test(await t('finished-stage-bill').nth(3).innerText())], [0, true]);
+
+    // 5c. A payment line on an agreement can be tied to a work stage.
+    await go('/agreements/agr_sunrise/edit'); await t('due-when-stage').first().waitFor(); await settle();
+    check('agreement: the picker on each payment line', [await t('due-when-stage').count(), await t('due-when-stage').first().inputValue(), await t('due-when-stage').nth(4).inputValue()], [6, '', 'proj_site3_stage_4']);
+    await shot('17-agreement');
 
     // 6. A GST bill's PDF comes down.
     await go('/customer-bills/cbill_kavitha_site'); await t('bill-page').waitFor(); await settle();
