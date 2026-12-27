@@ -35,7 +35,7 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { name: 'Sites', href: '/projects', icon: MapPin, tone: 'leaf' },
       { name: 'Attendance', href: '/attendance', icon: CalendarCheck, tone: 'blue' },
-      { name: 'Saturday', href: '/settlements', icon: CalendarDays, tone: 'amber' },
+      { name: 'Settlement', href: '/settlements', icon: CalendarDays, tone: 'amber' },
       { name: 'Workforce', href: '/workforce', icon: HardHat, tone: 'teal' },
     ],
   },

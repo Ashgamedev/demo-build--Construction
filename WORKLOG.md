@@ -23,6 +23,8 @@ without typing anything first. Invented brand and data only; nothing from a real
 <none>
 
 ## DONE
+- [2026-12-27] **"Saturday" is now called "Settlement"** on every button and title (Ashwath, in the Intro videos chat; the video voice says it).
+  Demo only, no client system. Goes out with the finished-stage bill. **NOT PUBLISHED - waiting for Ashwath's yes.**
 - [2026-12-27] **Finished stage -> bill** (intro video row 17; `lib/customerBill.ts` `stageDues`, `CustomerBills/useStageDues.ts`).
   Flow to record: Sunrise Godown -> Plan -> Stages -> Electrical & Plumbing "Completed" -> Make bill -> Save bill -> Send on WhatsApp.
   Money already received for a stage without a bill is not asked for again. **NOT PUBLISHED - waiting for Ashwath's yes.**

@@ -78,7 +78,7 @@ export function VendorModal({ vendorToEdit, onClose }: Props) {
           <div>
             <label className="block text-sm font-medium">Credit period (days)</label>
             <input type="number" min="0" value={creditDays} onChange={e => setCreditDays(e.target.value === '' ? '' : Number(e.target.value))} className={field} placeholder="0 = cash / pay immediately" />
-            <p className="text-xs text-gray-500 mt-1">Used to work out when a bill from this shop falls due on the Saturday screen.</p>
+            <p className="text-xs text-gray-500 mt-1">Used to work out when a bill from this shop falls due on the Settlement screen.</p>
           </div>
           <div>
             <label className="block text-sm font-medium">Address (optional)</label>

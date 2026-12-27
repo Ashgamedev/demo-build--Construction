@@ -64,8 +64,8 @@ export function Dashboard() {
         <Link to="/settlements" className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 flex items-center hover:shadow-md transition-shadow">
           <div className="p-4 bg-red-50 text-red-600 rounded-full mr-4"><CalendarDays className="w-6 h-6" /></div>
           <div>
-            <p className="text-sm font-medium text-gray-500">Saturday — what we owe</p>
-            <h3 className="text-lg font-bold text-gray-900">Open the settle-up</h3>
+            <p className="text-sm font-medium text-gray-500">Settlement — what we owe</p>
+            <h3 className="text-lg font-bold text-gray-900">Open Settlement</h3>
           </div>
         </Link>
       </div>
@@ -105,7 +105,7 @@ export function Dashboard() {
             <Link to="/finance" className="p-4 border rounded-lg hover:bg-red-50 hover:border-red-200 transition-colors flex items-center justify-center gap-2 text-red-700 font-medium"><IndianRupee className="w-4 h-4" /> Record Expense</Link>
             <Link to="/purchases" className="p-4 border rounded-lg hover:bg-navy-50 hover:border-navy-200 transition-colors flex items-center justify-center gap-2 text-navy-700 font-medium"><ShoppingCart className="w-4 h-4" /> Add Purchase</Link>
             <Link to="/finance" className="p-4 border rounded-lg hover:bg-green-50 hover:border-green-200 transition-colors flex items-center justify-center gap-2 text-green-700 font-medium"><IndianRupee className="w-4 h-4" /> Record Income</Link>
-            <Link to="/settlements" className="p-4 border rounded-lg hover:bg-indigo-50 hover:border-indigo-200 transition-colors flex items-center justify-center gap-2 text-indigo-700 font-medium"><CalendarDays className="w-4 h-4" /> Saturday Screen</Link>
+            <Link to="/settlements" className="p-4 border rounded-lg hover:bg-indigo-50 hover:border-indigo-200 transition-colors flex items-center justify-center gap-2 text-indigo-700 font-medium"><CalendarDays className="w-4 h-4" /> Settlement</Link>
           </div>
         </div>
 

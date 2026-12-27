@@ -183,7 +183,7 @@ export function Settlements() {
 
       {/* Headline */}
       <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4 sm:p-6">
-        <PageTitle title="Saturday — the settle-up" />
+        <PageTitle title="Settlement" />
         <p className="text-sm text-gray-500">
           {siteName === 'All sites'
             ? 'Everything still to be paid, across all sites.'

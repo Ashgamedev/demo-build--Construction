@@ -290,7 +290,7 @@ Brought up to the latest builder version on 29 Nov 2026 (everything every builde
 
 Mirrored in from the live client system on 22 Aug 2026 — all of it is buyer-visible:
 
-- **Weekly settlement screen.** Everything owed right now in one place, split into
+- **Weekly settlement screen** (the button is called "Settlement" since 27 Dec 2026, it was "Saturday"; not live yet). Everything owed right now in one place, split into
   our people, shops and contractors, with a warning for bills due in 7 days.
   This is the screen that answers "who do I pay on Saturday".
 - **Every finance figure opens up.** Tap a number on the dashboard and see the

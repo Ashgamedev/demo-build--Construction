@@ -147,7 +147,7 @@ export function Home() {
           to="/settlements"
           icon={CalendarDays}
           tone="amber"
-          label="Saturday"
+          label="Settlement"
           value={payReady ? inr(toPay) : '…'}
           note="to pay"
           testid="home-tile-saturday"
