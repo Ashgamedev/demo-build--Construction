@@ -26,8 +26,8 @@ interface TemplateRow {
   /** Stable key, used to wire predecessors within a template. */
   key: string;
   name: string;
-  /** Which of the five stages this belongs under (1-based). */
-  stage: number;
+  /** Which of the five stages this belongs under (1-based). Left out = waits on someone outside the site, under no stage. */
+  stage?: number;
   days: number;
   /** Predecessor keys. A bare string is a normal Finish-to-Start link. */
   after?: (string | { key: string; type: DependencyType; lag?: number })[];
@@ -77,6 +77,38 @@ const BUILD_TEMPLATE: TemplateRow[] = [
   { key: 'handover', name: 'Handover to customer', stage: 5, days: 0, after: ['clean'] },
 ];
 
+/**
+ * A steel-framed godown with a small office block. What decides its handover is the electricity
+ * board's 3-phase connection, so the finishing work has slack (and no red "Critical" on it).
+ */
+const GODOWN_TEMPLATE: TemplateRow[] = [
+  { key: 'layout', name: 'Site clearing & layout marking', stage: 1, days: 3, budget: 16000 },
+  { key: 'excav', name: 'Excavation for column footings', stage: 1, days: 6, after: ['layout'], budget: 54000 },
+  { key: 'footing', name: 'Footings with anchor bolts', stage: 1, days: 9, after: ['excav'], budget: 236000 },
+  { key: 'plinth', name: 'Plinth beam & earth filling', stage: 1, days: 9, after: ['footing'], budget: 178000 },
+
+  { key: 'columns', name: 'Steel columns — erection', stage: 2, days: 9, after: ['plinth'], budget: 312000 },
+  { key: 'trusses', name: 'Roof trusses & purlins', stage: 2, days: 12, after: ['columns'], budget: 356000 },
+  { key: 'office', name: 'Office block — columns & roof slab', stage: 2, days: 16, after: [{ key: 'columns', type: 'SS', lag: 4 }], budget: 164000 },
+  { key: 'roofing', name: 'Roofing sheets & gutters', stage: 2, days: 10, after: ['trusses'], budget: 298000 },
+
+  { key: 'walls', name: 'Block walls — godown & office', stage: 3, days: 16, after: [{ key: 'roofing', type: 'SS', lag: 4 }], budget: 214000 },
+  { key: 'plaster', name: 'Plastering — inside & outside', stage: 3, days: 14, after: ['walls'], budget: 142000 },
+
+  { key: 'conduit', name: 'Electrical conduits & panel board', stage: 4, days: 8, after: [{ key: 'walls', type: 'SS', lag: 8 }], budget: 58000 },
+  { key: 'plumbing', name: 'Plumbing — office toilet & tank', stage: 4, days: 7, after: ['walls'], budget: 46000 },
+  { key: 'wiring', name: 'Wiring — godown & office', stage: 4, days: 7, after: ['plaster', 'conduit'], budget: 62000 },
+
+  { key: 'floor', name: 'Concrete floor with trowel finish', stage: 5, days: 7, after: ['wiring'], budget: 176000 },
+  { key: 'shutters', name: 'Rolling shutters, doors & windows', stage: 5, days: 5, after: ['floor'], budget: 98000 },
+  { key: 'paint', name: 'Painting — steel & walls', stage: 5, days: 6, after: ['floor'], budget: 74000 },
+  { key: 'lights', name: 'Lights, switches & fittings', stage: 5, days: 3, after: ['paint'], budget: 38000 },
+  { key: 'clean', name: 'Final cleaning & snag list', stage: 5, days: 2, after: ['lights', 'shutters'], budget: 12000 },
+
+  { key: 'eb', name: 'EB 3-phase connection (electricity board)', days: 24, after: ['wiring'] },
+  { key: 'handover', name: 'Handover to customer', days: 0, after: ['clean', 'eb'] },
+];
+
 /** Interior renovation - no structure, and everything is tighter. */
 const RENOVATION_TEMPLATE: TemplateRow[] = [
   { key: 'strip', name: 'Stripping out old fittings', stage: 1, days: 4, budget: 22000 },
@@ -109,7 +141,7 @@ export interface ScheduleSeedProject {
    * past, and every activity reads as complete.
    */
   due: number;
-  template: 'build' | 'renovation';
+  template: 'build' | 'renovation' | 'godown';
   singleStorey?: boolean;
   /**
    * Real-world slippage: this activity actually started N working days after
@@ -130,7 +162,7 @@ const DAY = 24 * 60 * 60 * 1000;
  * not authored.
  */
 export function seedProjectSchedule(p: ScheduleSeedProject): number {
-  const rows = (p.template === 'build' ? BUILD_TEMPLATE : RENOVATION_TEMPLATE).filter(
+  const rows = { build: BUILD_TEMPLATE, renovation: RENOVATION_TEMPLATE, godown: GODOWN_TEMPLATE }[p.template].filter(
     (r) => !(p.singleStorey && r.upperFloor),
   );
 
@@ -140,7 +172,7 @@ export function seedProjectSchedule(p: ScheduleSeedProject): number {
   const raw: ScheduleActivity[] = rows.map((r, i) => ({
     id: idFor(r.key),
     projectId: p.id,
-    stageId: `${p.id}_stage_${r.stage}`,
+    stageId: r.stage ? `${p.id}_stage_${r.stage}` : undefined,
     name: r.name,
     order: i + 1,
     durationDays: r.days,

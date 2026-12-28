@@ -14,7 +14,7 @@ import { SiteFilter } from '../../components/SiteFilter';
 import { useCurrentSiteName } from '../../lib/siteName';
 import {
   HardHat, ShoppingCart, Briefcase, AlertTriangle, ChevronRight,
-  Loader2, CalendarClock, CheckCircle2, Wallet, ChevronDown, IndianRupee
+  Loader2, CalendarClock, CheckCircle2, Wallet, ChevronDown
 } from 'lucide-react';
 import { format, isBefore, startOfDay, addDays } from 'date-fns';
 import {
@@ -195,10 +195,11 @@ export function Settlements() {
             <p className="text-xs uppercase tracking-wide text-white/75">Total to pay</p>
             <p className="text-xl sm:text-2xl font-bold mt-1">{inr(grandTotal)}</p>
           </div>
-          <div className="p-4 rounded-lg bg-red-50 border border-red-100">
-            <p className="text-xs uppercase tracking-wide text-red-700">Overdue</p>
-            <p className="text-lg sm:text-xl font-bold text-red-700 mt-1">{inr(overdueTotal)}</p>
-            <p className="text-xs text-red-600 mt-0.5">already past due</p>
+          {/* Red only when something IS overdue - a red ₹0 reads as a problem that is not there. */}
+          <div className={`p-4 rounded-lg border ${overdueTotal > 0 ? 'bg-red-50 border-red-100' : 'bg-green-50 border-green-100'}`} data-testid="settle-overdue">
+            <p className={`text-xs uppercase tracking-wide ${overdueTotal > 0 ? 'text-red-700' : 'text-green-700'}`}>Overdue</p>
+            <p className={`text-lg sm:text-xl font-bold mt-1 ${overdueTotal > 0 ? 'text-red-700' : 'text-green-700'}`}>{inr(overdueTotal)}</p>
+            <p className={`text-xs mt-0.5 ${overdueTotal > 0 ? 'text-red-600' : 'text-green-700'}`}>{overdueTotal > 0 ? 'already past due' : 'nothing past due'}</p>
           </div>
           <div className="p-4 rounded-lg bg-amber-50 border border-amber-100">
             <p className="text-xs uppercase tracking-wide text-amber-700">Due this week</p>
@@ -296,7 +297,7 @@ export function Settlements() {
                     to="/attendance/wages"
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-green-600 text-white rounded-md text-sm font-semibold hover:bg-green-700 shrink-0"
                   >
-                    <IndianRupee className="w-3.5 h-3.5" /> {inr(team.total)}
+                    Pay {inr(team.total)}
                   </Link>
                 </div>
 

@@ -23,8 +23,8 @@
  *   Attendance            three weeks, by site, start-of-day dates (the screen
  *                         looks days up by midnight); TODAY marked only at the
  *                         first site so marking a day can be shown live
- *   Purchases / Shops     7 shops, 16 bills: paid, part-paid, overdue, due this
- *                         week, later, cash; one handover split across two bills
+ *   Purchases / Shops     7 shops, 16 bills: paid, part-paid, due this week,
+ *                         later, cash (none overdue); one handover split across two bills
  *   Settlements           wages owed, shop dues, contractor balances
  *   Supervisor            an advance with part of it not yet accounted for
  *
@@ -59,6 +59,8 @@ const at = (n: number, hour = 11) => day(n) + hour * HOUR;
 const days = (n: number) => now + n * DAY;
 
 const YEAR = new Date().getFullYear();
+/** A paper carries the year it was made in, not today's: in January an old one must not read as new. */
+const yearOf = (ts: number) => new Date(ts).getFullYear();
 const pad4 = (n: number) => n.toString().padStart(4, '0');
 
 // --- the company ------------------------------------------------------------
@@ -89,7 +91,7 @@ const customers = [
   { id: 'cust_ramesh', name: 'Ramesh & Latha', phone: '94421 66710', email: 'ramesh.latha@demo.local', billingAddress: 'Plot 14, Vadasery Extension, Nagercoil', since: -130, leadId: 'lead_ramesh' },
   { id: 'cust_jose', name: 'Dr. Jose Mathew', phone: '98940 21188', email: 'drjose@demo.local', billingAddress: 'Parvathipuram Main Road, Nagercoil', since: -95 },
   { id: 'cust_sunrise', name: 'Sunrise Enterprises', phone: '04652 244 190', email: 'accounts@sunrise.demo', billingAddress: 'Industrial Estate, Kottar, Nagercoil', since: -170 },
-  { id: 'cust_beena', name: 'Beena Thomas', phone: '99447 30256', billingAddress: 'Near CSI Church, Thuckalay', since: -90 },
+  { id: 'cust_beena', name: 'Beena Thomas', phone: '99447 30256', billingAddress: 'Near CSI Church, Thuckalay', since: -160 },
   { id: 'cust_priya', name: 'Priya & Arun Raj', phone: '97900 31847', email: 'priya.arun@demo.local', billingAddress: 'Asaripallam Road, Nagercoil', since: -480 },
   { id: 'cust_stmary', name: "St. Mary's Matric School", phone: '04652 228 415', email: 'office@stmarys.demo', billingAddress: 'Colachel Road, Eraniel', since: -560 },
   { id: 'cust_kavitha', name: 'Kavitha Selvaraj', phone: '90039 67124', email: 'kavitha.s@demo.local', billingAddress: 'Kanyakumari Main Road, Suchindram', since: -40, leadId: 'lead_kavitha' },
@@ -141,12 +143,14 @@ const workforce: Rec[] = [
 ];
 const wfName = (id: string) => workforce.find((w) => w.id === id)!.name as string;
 
+// Credit days are set so that NO open bill is past due (Business Director, 28 Dec 2026: no red
+// "overdue" in the videos); one of Ganapathy's falls due this week, in amber. seed.test.ts holds this.
 const vendors: Rec[] = [
-  { id: 'ven_amman', name: 'Amman Cement Depot', phone: '04652 231 447', category: 'Cement', address: 'Vadasery, Nagercoil', defaultCreditDays: 15 },
-  { id: 'ven_ganapathy', name: 'Ganapathy Steels', phone: '94420 58831', category: 'Steel (TMT)', address: 'Kottar, Nagercoil', defaultCreditDays: 30 },
-  { id: 'ven_kanya', name: 'Kanya Blue Metals', phone: '98430 71120', category: 'M-sand & jelly', address: 'Boothapandi', defaultCreditDays: 30 },
+  { id: 'ven_amman', name: 'Amman Cement Depot', phone: '04652 231 447', category: 'Cement', address: 'Vadasery, Nagercoil', defaultCreditDays: 30 },
+  { id: 'ven_ganapathy', name: 'Ganapathy Steels', phone: '94420 58831', category: 'Steel (TMT)', address: 'Kottar, Nagercoil', defaultCreditDays: 60 },
+  { id: 'ven_kanya', name: 'Kanya Blue Metals', phone: '98430 71120', category: 'M-sand & jelly', address: 'Boothapandi', defaultCreditDays: 45 },
   { id: 'ven_sri', name: 'Sri Balaji Hardware', phone: '94421 90032', category: 'Hardware & fittings', address: 'Kottar, Nagercoil', defaultCreditDays: 7 },
-  { id: 'ven_deepa', name: 'Deepa Electricals', phone: '99446 20871', category: 'Electrical', address: 'Nagercoil Junction', defaultCreditDays: 15 },
+  { id: 'ven_deepa', name: 'Deepa Electricals', phone: '99446 20871', category: 'Electrical', address: 'Nagercoil Junction', defaultCreditDays: 30 },
   { id: 'ven_royal', name: 'Royal Tiles & Sanitary', phone: '97872 40163', category: 'Tiles & sanitary', address: 'WCC Road, Nagercoil', defaultCreditDays: 15 },
   { id: 'ven_timber', name: 'Velmurugan Timber Mart', phone: '94433 81720', category: 'Wood & doors (cash)', address: 'Thuckalay', defaultCreditDays: 0, notes: 'Cash only - no credit.' },
 ];
@@ -159,6 +163,8 @@ interface ProjectSeed {
   id: string; customerId: string; title: string; type: string; siteAddress: string; scope: string;
   agreedValue: number; allocated: number; status: string;
   start: number; due: number; completed?: number;
+  /** Days from today the site was opened in the system, when not ten days before work began. The Sites list is newest first. */
+  opened?: number;
   history?: { amount: number; reason: string; d: number }[];
   crew: string[];
   schedule?: Omit<ScheduleSeedProject, 'id' | 'start' | 'due'>;
@@ -182,18 +188,19 @@ const projects: ProjectSeed[] = [
   },
   {
     id: 'proj_site3', customerId: 'cust_sunrise', title: 'Sunrise Godown', type: 'Commercial',
-    siteAddress: 'Industrial Estate, Kottar', scope: 'Storage godown with office block, 4,000 sq ft',
+    siteAddress: 'Industrial Estate, Kottar', scope: 'Steel-roofed storage godown with office block, 2,950 sq ft',
     agreedValue: 2950000, allocated: 2380000, status: 'In Progress', start: days(-140), due: days(26),
     crew: [W.murugan, W.saravanan, W.bala],
-    schedule: { template: 'build', singleStorey: true },
+    schedule: { template: 'godown' },
   },
   {
     id: 'proj_site4', customerId: 'cust_beena', title: 'Beena House — Renovation', type: 'Interior',
     siteAddress: 'Near CSI Church, Thuckalay', scope: 'Kitchen, two bathrooms and flooring renovation',
-    agreedValue: 890000, allocated: 660000, status: 'Delayed', start: days(-72), due: days(-8),
+    agreedValue: 890000, allocated: 660000, status: 'Delayed', start: days(-72), due: days(-8), opened: -158,
     crew: [W.raja, W.lakshmi],
     // The delayed site. One late activity on the critical path, and the
-    // handover date moves on its own - the demo's sharpest moment.
+    // handover date moves on its own - the demo's sharpest moment. Opened in the system at
+    // the first enquiry, so it stands below the running sites in the Sites list.
     schedule: { template: 'renovation', delay: { key: 'replaster', workingDaysLate: 14, reason: 'Waterproofing failed inspection — bathroom slab re-done' } },
   },
   {
@@ -278,9 +285,9 @@ const bills: BillSeed[] = [
   { id: 'bill_amman2', ven: 'ven_amman', proj: 'proj_site3', desc: 'OPC 53 cement — 150 bags', lines: [{ d: 'OPC 53 grade cement', q: 150, u: 'bags', r: 420 }], d: -40, pays: [{ amt: 'all', d: -33, batch: 'batch_amman_a', mode: 'bank transfer', ref: 'NEFT 4471' }] },
   { id: 'bill_amman3', ven: 'ven_amman', proj: 'proj_site2', desc: 'OPC 53 cement — 180 bags, slab', lines: [{ d: 'OPC 53 grade cement', q: 180, u: 'bags', r: 425 }], d: -20, pays: [{ amt: 40000, d: -6, batch: 'batch_amman_b', mode: 'UPI', ref: 'UPI 30918' }] },
   { id: 'bill_amman4', ven: 'ven_amman', proj: 'proj_site1', desc: 'PPC cement — 120 bags, plastering', lines: [{ d: 'PPC cement', q: 120, u: 'bags', r: 395 }], d: -12 },
-  // Ganapathy Steels: four open bills, oldest overdue - the "pay a shop one
+  // Ganapathy Steels: four open bills, the oldest due this week - the "pay a shop one
   // amount, oldest bills first" moment.
-  { id: 'bill_steel1', ven: 'ven_ganapathy', proj: 'proj_site1', desc: 'TMT 12mm — 1.8 tonne', lines: [{ d: 'TMT Fe550 12mm', q: 1.8, u: 'tonne', r: 68000 }], d: -52 },
+  { id: 'bill_steel1', ven: 'ven_ganapathy', proj: 'proj_site1', desc: 'TMT 12mm — 1.8 tonne', lines: [{ d: 'TMT Fe550 12mm', q: 1.8, u: 'tonne', r: 68000 }], d: -56 },
   { id: 'bill_steel2', ven: 'ven_ganapathy', proj: 'proj_site2', desc: 'TMT 10/12/16mm — 2.4 tonne', lines: [{ d: 'TMT Fe550 10mm', q: 0.8, u: 'tonne', r: 68500 }, { d: 'TMT Fe550 12mm', q: 1.0, u: 'tonne', r: 68000 }, { d: 'TMT Fe550 16mm', q: 0.6, u: 'tonne', r: 67500 }], d: -38 },
   { id: 'bill_steel3', ven: 'ven_ganapathy', proj: 'proj_site3', desc: 'TMT 8mm + binding wire', lines: [{ d: 'TMT Fe550 8mm', q: 0.6, u: 'tonne', r: 69000 }, { d: 'Binding wire', q: 50, u: 'kg', r: 86 }], d: -21 },
   { id: 'bill_steel4', ven: 'ven_ganapathy', proj: 'proj_site2', desc: 'TMT 16mm — 1.2 tonne, first floor', lines: [{ d: 'TMT Fe550 16mm', q: 1.2, u: 'tonne', r: 67500 }], d: -9 },
@@ -493,6 +500,8 @@ export function seedDemoData(): void {
     // the Gantt all show the SAME percentage (they used to disagree: 59% vs 51%).
     if (p.schedule) seedProjectSchedule({ id: p.id, start: p.start, due: p.due, ...p.schedule });
     const acts = store.all(`projects/${p.id}/schedule`);
+    // The agreed handover IS the plan's last day (whole working days, so it can land a day off p.due).
+    const due = acts.length ? Math.max(...acts.map((a) => a.baselineFinish as number)) : p.due;
     const span = Math.round((p.due - p.start) / STAGE_NAMES.length);
     let firstOpen = -1;
     const stages = STAGE_NAMES.map((name, i) => {
@@ -541,13 +550,13 @@ export function seedDemoData(): void {
     store.set('projects', p.id, {
       customerId: p.customerId, title: p.title, type: p.type,
       siteAddress: p.siteAddress, scopeSummary: p.scope,
-      startDate: p.start, expectedCompletion: p.due,
+      startDate: p.start, expectedCompletion: due,
       agreedValue: p.agreedValue, allocatedAmount: p.allocated,
       agreedValueHistory: p.history?.map((h) => ({ amount: h.amount, reason: h.reason, date: at(h.d, 12), changedBy: OWNER_UID, changedByName: OWNER_NAME })),
       status: p.status, progressPercentage: progress,
       stages, assignedWorkforceIds: p.crew,
       ...completedFields,
-      createdAt: p.start - 10 * DAY, updatedAt: days(-1), createdBy: OWNER_UID,
+      createdAt: p.opened === undefined ? p.start - 10 * DAY : at(p.opened, 10), updatedAt: days(-1), createdBy: OWNER_UID,
     });
 
     // The Stages screen reads the projects/{id}/stages SUBCOLLECTION, not the
@@ -595,7 +604,7 @@ export function seedDemoData(): void {
     const p: PaySeed = raw.bill ? { ...raw, alloc: raw.alloc?.map((a) => ({ ...a, desc: againstBill(billFacts[raw.bill!]) })) } : raw;
     const id = `pay_${(i + 1).toString().padStart(3, '0')}`;
     const receiptId = `rcpt_${(i + 1).toString().padStart(3, '0')}`;
-    const receiptNumber = `TB/R/${YEAR}/${pad4(i + 1)}`;
+    const receiptNumber = `TB/R/${yearOf(at(p.d, 12))}/${pad4(i + 1)}`;
     const proj = projById(p.proj);
     const cust = custOf(p.proj);
     const allocations = p.alloc?.map((a, k) => ({
@@ -759,7 +768,7 @@ export function seedDemoData(): void {
       });
     }
   };
-  jobDays(W.kumar, S3, 6, [2, 3, 2], 'Wiring the office block');
+  jobDays(W.kumar, S3, 6, [2, 3, 2], 'Fixing lights and switches — office block');
   jobDays(W.stephen, S2, 3, [2], 'Sump connection');
 
   // Days with NO site (UPGRADES 25): Hindi Babu's first three days were saved before
@@ -930,6 +939,10 @@ export function seedDemoData(): void {
   count('mc_s1_ppc', S1, 'prod_ppc', 45, -3);
   count('mc_s1_tmt12', S1, 'prod_tmt12', 0.3, -3, 'Short lengths only');
   count('mc_s1_psand', S1, 'prod_psand', 1.5, -2);
+  count('mc_s1_wire', S1, 'prod_wire', 26, -1);
+  count('mc_s1_nails', S1, 'prod_nails', 17, -1);
+  count('mc_s1_cover', S1, 'prod_cover', 380, -1);
+  count('mc_s1_frames', S1, 'prod_doorframe', 4, -1, 'Two fixed on the ground floor');
   count('mc_s2_opc', S2, 'prod_opc', 8, -4);
   count('mc_s3_opc', S3, 'prod_opc', 35, -12);
   count('mc_s5_vitrified', 'proj_site5', 'prod_vitrified', 120, -115, 'Left over at handover');
@@ -1061,7 +1074,7 @@ export function seedDemoData(): void {
     { t: 'Payment due — Dr. Jose Mathew', m: 'First floor slab milestone (₹12,40,000) falls due this week.', type: 'Payment Due', d: -1, read: false, rel: 'proj_site2' },
     { t: 'Beena House is running late', m: 'Bathroom slab re-done after the waterproofing test. Handover moves by about 3 weeks.', type: 'Work Pending', d: -2, read: false, rel: 'proj_site4' },
     { t: 'Ground floor slab completed', m: 'Ramesh Residence — slab cast and curing started.', type: 'Milestone Completed', d: -5, read: true, rel: 'proj_site1' },
-    { t: 'Ganapathy Steels — 2 bills overdue', m: '₹2,85,700 is past the credit period. Pay this Saturday.', type: 'Payment Due', d: -3, read: false, rel: 'ven_ganapathy' },
+    { t: 'Ganapathy Steels — bill due this week', m: '₹1,22,400 for TMT 12mm falls due this week. Three more bills are open.', type: 'Payment Due', d: -3, read: false, rel: 'ven_ganapathy' },
     { t: 'Agreement sent to Kavitha Selvaraj', m: 'Waiting for her signature. Work planned to start in two weeks.', type: 'System', d: -6, read: true, rel: 'proj_site7' },
     { t: 'Warranty visit — Priya & Arun Villa', m: 'Customer reported a small seepage in the first floor bathroom. Plumber to visit.', type: 'Work Pending', d: -9, read: true, rel: 'proj_site5' },
   ].forEach((n, i) =>
@@ -1073,13 +1086,14 @@ export function seedDemoData(): void {
 
 // --- quotations and agreements --------------------------------------------------
 
-const FULL_SPEC_ITEMS = [
+interface SpecItem { name: string; description: string; mixRatio?: string; brandOptions?: string; maxRateCap?: number }
+const HOUSE_ITEMS: SpecItem[] = [
   { name: 'RCC COLUMN FOOTING', description: 'M20 reinforced cement concrete with 20mm broken granite, as per structural drawing.', mixRatio: '1:1.5:3', brandOptions: 'Ramco / Sankar / Dalmia' },
   { name: 'BASEMENT', description: 'Size stone masonry basement 2 ft high with plinth beam and anti-termite treatment.', mixRatio: '1:6' },
   { name: 'RCC FRAME STRUCTURE', description: 'M20 columns, beams, lintels and roof slab with Fe550 TMT bars.', mixRatio: '1:1.5:3', brandOptions: 'Kamachi / ARS / Tata Tiscon' },
   { name: 'BRICKWORK', description: '9" outer walls and 4.5" partition walls in solid concrete blocks.', mixRatio: '1:6' },
   { name: 'PLASTERING', description: 'Internal 12mm and external 20mm plaster with sponge finish.', mixRatio: '1:4 / 1:5' },
-  { name: 'FLOORING', description: 'Vitrified tiles for all rooms; anti-skid tiles in toilets and balcony.', brandOptions: 'Kajaria / Somany / Johnson', maxRateCap: 60 },
+  { name: 'FLOORING', description: 'Vitrified tiles for all rooms; anti-skid tiles in toilets and sit-out.', brandOptions: 'Kajaria / Somany / Johnson', maxRateCap: 60 },
   { name: 'DOORS', description: 'Main door in teak wood frame and shutter; other doors in teak frame with flush shutters.', brandOptions: 'Teak (main) / Greenply flush', maxRateCap: 28000 },
   { name: 'WINDOWS', description: 'UPVC sliding windows with mosquito mesh and MS grill.', brandOptions: 'Fenesta / Encraft' },
   { name: 'ELECTRICAL', description: 'Concealed FR wiring, modular switches, 1 AC point per bedroom.', brandOptions: 'Finolex wires / Anchor Roma switches' },
@@ -1087,6 +1101,40 @@ const FULL_SPEC_ITEMS = [
   { name: 'PAINTING', description: 'Putty, primer and two coats emulsion inside; weather-proof emulsion outside.', brandOptions: 'Asian Paints / Berger' },
   { name: 'SUMP & SEPTIC TANK', description: '6,000 L sump and septic tank with soak pit.' },
 ];
+/** The lines that differ from a house, by name; the rest of the specification is the same. */
+const CLINIC_LINES: SpecItem[] = [
+  { name: 'FLOORING', description: 'Vitrified tiles in the waiting hall, consulting rooms and passages; anti-skid tiles in toilets and on the steps.', brandOptions: 'Kajaria / Somany / Johnson', maxRateCap: 60 },
+  { name: 'DOORS', description: 'Toughened glass door at the entrance; flush doors with laminate for the consulting rooms; PVC doors in toilets.', brandOptions: 'Saint-Gobain / Greenply' },
+  { name: 'ELECTRICAL', description: 'Concealed FR wiring, modular switches, 1 AC point per consulting room, separate inverter line.', brandOptions: 'Finolex wires / Anchor Roma switches' },
+  { name: 'PLUMBING', description: 'CPVC concealed lines, PVC drainage, a wash basin point in every consulting room, 2,000 L overhead tank.', brandOptions: 'Ashirvad / Supreme' },
+];
+const SCHOOL_LINES: SpecItem[] = [
+  { name: 'FLOORING', description: 'Vitrified tiles in classrooms and staff room; anti-skid tiles in toilets and verandah.', brandOptions: 'Kajaria / Somany / Johnson', maxRateCap: 55 },
+  { name: 'DOORS', description: 'Flush doors in hardwood frames for classrooms and staff room; PVC doors in toilets.', brandOptions: 'Greenply flush' },
+  { name: 'WINDOWS', description: 'Steel windows with MS grill, two on each side of every classroom.' },
+  { name: 'ELECTRICAL', description: 'Concealed FR wiring, 4 fan points and 6 light points per classroom, bell and speaker line.', brandOptions: 'Finolex wires / Anchor Roma switches' },
+  { name: 'PLUMBING', description: 'CPVC lines and PVC drainage for the toilet block, wash area with taps, 3,000 L overhead tank.', brandOptions: 'Ashirvad / Supreme' },
+  { name: 'SUMP & SEPTIC TANK', description: '10,000 L sump and septic tank with soak pit.' },
+];
+const GODOWN_ITEMS: SpecItem[] = [
+  { name: 'RCC COLUMN FOOTING', description: 'M20 footings and pedestals with anchor bolts for the steel columns, as per structural drawing.', mixRatio: '1:1.5:3', brandOptions: 'Ramco / Sankar / Dalmia' },
+  { name: 'PLINTH AND FILLING', description: 'RCC plinth beam; earth filling up to floor level, compacted in layers, with anti-termite treatment.', mixRatio: '1:1.5:3' },
+  { name: 'STEEL COLUMNS AND ROOF TRUSSES', description: 'MS columns, trusses and purlins fabricated and erected; red oxide primer and two coats of enamel.', brandOptions: 'Tata Structura / Apollo' },
+  { name: 'ROOFING', description: 'Colour-coated roofing sheets 0.50 mm with ridge cover, gutters and rainwater pipes.', brandOptions: 'JSW / Tata BlueScope' },
+  { name: 'WALLS', description: 'Solid concrete block walls with RCC bands, plastered inside and outside.', mixRatio: '1:6' },
+  { name: 'OFFICE BLOCK', description: 'Office room, record room and one toilet; M20 columns and roof slab with Fe550 TMT bars.', mixRatio: '1:1.5:3', brandOptions: 'Kamachi / ARS / Tata Tiscon' },
+  { name: 'FLOORING', description: 'Godown: 6" concrete floor with trowel finish and cut joints. Office: vitrified tiles.', brandOptions: 'Kajaria / Somany / Johnson', maxRateCap: 50 },
+  { name: 'SHUTTERS AND DOORS', description: 'Two MS rolling shutters 12 ft x 12 ft with gear; flush door for the office, PVC door in the toilet.' },
+  { name: 'WINDOWS AND VENTILATION', description: 'Aluminium sliding windows in the office; louvres and roof ventilators in the godown.' },
+  { name: 'ELECTRICAL', description: '3-phase panel board, LED high-bay lights in the godown, concealed wiring and fan points in the office.', brandOptions: 'Finolex wires / Anchor Roma switches' },
+  { name: 'PLUMBING', description: 'Office toilet and wash basin, 1,000 L overhead tank, septic tank with soak pit.', brandOptions: 'Ashirvad / Supreme' },
+  { name: 'PAINTING', description: 'Weather-proof emulsion outside; two coats of emulsion in the office and godown walls.', brandOptions: 'Asian Paints / Berger' },
+];
+const specItems = (spec?: QuoteSeed['spec']): SpecItem[] => {
+  if (spec === 'godown') return GODOWN_ITEMS;
+  const own = spec === 'clinic' ? CLINIC_LINES : spec === 'school' ? SCHOOL_LINES : [];
+  return HOUSE_ITEMS.map((it) => own.find((x) => x.name === it.name) ?? it);
+};
 
 const LABOUR_SCOPE = [
   ['Earth work excavation for column foundation', "6'-0\" depth"],
@@ -1141,18 +1189,21 @@ interface QuoteSeed {
   id: string; customerId: string; projectId?: string; type: 'labour' | 'full_spec' | 'measurement' | 'freeform';
   client: string; site: string; subject: string; status: string;
   versions: { d: number; subject?: string; rate?: number; labourRates?: [number, number] }[];
+  /** Full quotations only: what is being built, when it is not a house. */
+  spec?: 'clinic' | 'school' | 'godown';
   /** Labour quotations only: the scope lines, when not the standard house scope. */
   scope?: string[][];
 }
 
 const quotes: QuoteSeed[] = [
   { id: 'q_priya', customerId: 'cust_priya', projectId: 'proj_site5', type: 'full_spec', client: 'Priya & Arun Raj', site: 'Asaripallam Villa', subject: 'Construction of G+1 villa — 2,100 sq ft', status: 'Accepted', versions: [{ d: -480, rate: 1520 }] },
-  { id: 'q_stmary', customerId: 'cust_stmary', projectId: 'proj_site6', type: 'full_spec', client: "St. Mary's Matric School", site: 'Eraniel — Classroom Block', subject: 'Six-classroom block — 4,600 sq ft', status: 'Accepted', versions: [{ d: -570, rate: 1220 }, { d: -555, rate: 1175, subject: 'Six-classroom block — revised after committee meeting' }] },
-  { id: 'q_sunrise', customerId: 'cust_sunrise', projectId: 'proj_site3', type: 'full_spec', client: 'Sunrise Enterprises', site: 'Kottar Godown', subject: 'Godown with office block — 4,000 sq ft', status: 'Accepted', versions: [{ d: -160, rate: 760 }, { d: -150, rate: 737, subject: 'Godown with office block — final' }] },
-  { id: 'q_sunrise_labour', customerId: 'cust_sunrise', type: 'labour', client: 'Sunrise Enterprises', site: 'Kottar — second godown', subject: 'Second godown — labour only (enquiry)', status: 'Draft', versions: [{ d: -10, labourRates: [410, 0] }] },
+  { id: 'q_stmary', customerId: 'cust_stmary', projectId: 'proj_site6', type: 'full_spec', spec: 'school', client: "St. Mary's Matric School", site: 'Eraniel — Classroom Block', subject: 'Six-classroom block — 4,600 sq ft', status: 'Accepted', versions: [{ d: -570, rate: 1220 }, { d: -555, rate: 1175, subject: 'Six-classroom block — revised after committee meeting' }] },
+  { id: 'q_sunrise', customerId: 'cust_sunrise', projectId: 'proj_site3', type: 'full_spec', client: 'Sunrise Enterprises', site: 'Kottar Godown', spec: 'godown', subject: 'Godown with office block — 2,950 sq ft', status: 'Accepted', versions: [{ d: -160, rate: 1040 }, { d: -150, rate: 1000, subject: 'Godown with office block — final' }] },
+  { id: 'q_sunrise_labour', customerId: 'cust_sunrise', type: 'labour', client: 'Sunrise Enterprises', site: 'Kottar — second godown', subject: 'Second godown — labour only (enquiry)', status: 'Draft', versions: [{ d: -10, labourRates: [320, 0] }],
+    scope: [['Earth work excavation for column footings', "5'-0\" depth"], ['PCC below footings', '4" thick'], ['RCC footings and pedestals (anchor bolts by client)', ''], ['Plinth beam and earth filling', ''], ['Block walls with RCC bands', "10'-0\" high"], ['Plastering — inside and outside', ''], ['Concrete floor with trowel finish', '6" thick']] },
   { id: 'q_ramesh', customerId: 'cust_ramesh', projectId: 'proj_site1', type: 'full_spec', client: 'Ramesh & Latha', site: 'Vadasery Extension', subject: 'Construction of G+1 residence — 1,850 sq ft', status: 'Accepted', versions: [{ d: -118, rate: 2150 }, { d: -108, rate: 2050, subject: 'G+1 residence — revised rate after site discussion' }, { d: -102, rate: 2027, subject: 'G+1 residence — final' }] },
   { id: 'q_beena', customerId: 'cust_beena', projectId: 'proj_site4', type: 'freeform', client: 'Beena Thomas', site: 'Thuckalay', subject: 'Kitchen, bathrooms and flooring renovation', status: 'Accepted', versions: [{ d: -86 }, { d: -80, subject: 'Renovation — granite counter added' }, { d: -76, subject: 'Renovation — final' }] },
-  { id: 'q_jose', customerId: 'cust_jose', projectId: 'proj_site2', type: 'full_spec', client: 'Dr. Jose Mathew', site: 'Parvathipuram Clinic', subject: 'Two-storey clinic — 2,400 sq ft', status: 'Accepted', versions: [{ d: -75, rate: 2690 }, { d: -64, rate: 2583, subject: 'Two-storey clinic — final' }] },
+  { id: 'q_jose', customerId: 'cust_jose', projectId: 'proj_site2', type: 'full_spec', spec: 'clinic', client: 'Dr. Jose Mathew', site: 'Parvathipuram Clinic', subject: 'Two-storey clinic — 2,400 sq ft', status: 'Accepted', versions: [{ d: -75, rate: 2690 }, { d: -64, rate: 2583, subject: 'Two-storey clinic — final' }] },
   { id: 'q_ramesh_extra', customerId: 'cust_ramesh', projectId: 'proj_site1', type: 'measurement', client: 'Ramesh & Latha', site: 'Vadasery Extension', subject: 'Extra work bill — compound wall, portico and sit-out', status: 'Sent', versions: [{ d: -34 }] },
   { id: 'q_kavitha', customerId: 'cust_kavitha', projectId: 'proj_site7', type: 'full_spec', client: 'Kavitha Selvaraj', site: 'Suchindram', subject: 'Construction of G+1 residence — 2,250 sq ft', status: 'Accepted', versions: [{ d: -30, rate: 2080 }, { d: -14, rate: 2000, subject: 'G+1 residence — final' }] },
   { id: 'q_jose_parking', customerId: 'cust_jose', projectId: 'proj_site2', type: 'labour', client: 'Dr. Jose Mathew', site: 'Parvathipuram Clinic', subject: 'Covered parking shed — labour only', status: 'Rejected', versions: [{ d: -21, labourRates: [380, 0] }],
@@ -1165,7 +1216,7 @@ function quotationBody(q: QuoteSeed, v: QuoteSeed['versions'][number], prefix: s
   if (q.type === 'full_spec') {
     return {
       fullSpecRate: v.rate,
-      fullSpecItems: FULL_SPEC_ITEMS.map((it, k) => ({ id: `${prefix}_f${k + 1}`, order: k + 1, ...it })),
+      fullSpecItems: specItems(q.spec).map((it, k) => ({ id: `${prefix}_f${k + 1}`, order: k + 1, ...it })),
       notes: NOTES_FULL, contractorName: COMPANY.name,
     };
   }
@@ -1217,7 +1268,7 @@ function seedQuotationsAndAgreements(): void {
   // Numbered in the order they were first made, like the real counter does.
   const ordered = [...quotes].sort((a, b) => a.versions[0].d - b.versions[0].d);
   ordered.forEach((q, n) => {
-    const number = `TB/Q/${YEAR}/${pad4(n + 1)}`;
+    const number = `TB/Q/${yearOf(at(q.versions[0].d, 11))}/${pad4(n + 1)}`;
     const vids = q.versions.map((_, i) => `${q.id}_v${i + 1}`);
     const latest = q.versions[q.versions.length - 1];
     store.set('quotations', q.id, {
@@ -1274,7 +1325,7 @@ function seedQuotationsAndAgreements(): void {
     amount: amount as number, linkedStageId: st ? `proj_site3_stage_${st}` : undefined,
   }));
   const agreements: Rec[] = [
-    { id: 'agr_sunrise', q: 'q_sunrise', proj: 'proj_site3', cust: 'cust_sunrise', client: 'Sunrise Enterprises', site: 'Kottar Godown', total: 2950000, d: -145, status: 'Signed', subject: 'Godown with office block — 4,000 sq ft' },
+    { id: 'agr_sunrise', q: 'q_sunrise', proj: 'proj_site3', cust: 'cust_sunrise', client: 'Sunrise Enterprises', site: 'Kottar Godown', total: 2950000, d: -145, status: 'Signed', subject: 'Godown with office block — 2,950 sq ft' },
     { id: 'agr_ramesh', q: 'q_ramesh', proj: 'proj_site1', cust: 'cust_ramesh', client: 'Ramesh & Latha', site: 'Vadasery Extension', total: 3750000, d: -100, status: 'Signed', subject: 'Construction of G+1 residence — 1,850 sq ft' },
     { id: 'agr_jose', q: 'q_jose', proj: 'proj_site2', cust: 'cust_jose', client: 'Dr. Jose Mathew', site: 'Parvathipuram Clinic', total: 6200000, d: -60, status: 'Signed', subject: 'Two-storey clinic — 2,400 sq ft' },
     { id: 'agr_kavitha', q: 'q_kavitha', proj: 'proj_site7', cust: 'cust_kavitha', client: 'Kavitha Selvaraj', site: 'Suchindram', total: 4500000, d: -7, status: 'Sent', subject: 'Construction of G+1 residence — 2,250 sq ft', stamp: true },
@@ -1307,7 +1358,7 @@ function seedQuotationsAndAgreements(): void {
     } else {
       Object.assign(base, {
         format: 'standard',
-        scopeOfWork: FULL_SPEC_ITEMS.map((it, k) => `${k + 1}. ${it.name} — ${it.description}`).join('\n'),
+        scopeOfWork: specItems(quotes.find((x) => x.id === a.q)!.spec).map((it, k) => `${k + 1}. ${it.name} — ${it.description}`).join('\n'),
         paymentSchedule: a.id === 'agr_sunrise' ? sunriseSchedule : stageSchedule(a.proj, a.total),
       });
     }

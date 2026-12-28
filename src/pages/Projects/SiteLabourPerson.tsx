@@ -20,7 +20,8 @@ import { useAttendanceStore } from '../../store/attendanceStore';
 import { useContractorStore } from '../../store/contractorStore';
 import { useWorkforceCategoryStore, categoryLabel } from '../../store/workforceCategoryStore';
 import { buildSiteLabour, dayPayments, type SiteLabourDay } from '../../lib/siteLabour';
-import { helperTotal } from '../../lib/ledger';
+import { dayEarnings, helperTotal } from '../../lib/ledger';
+import { fractionLabel, isSplit, shareAt } from '../../lib/siteParts';
 import { buildWageSplit, personSites } from '../../lib/wageSplit';
 import { periodFromParams, periodRange, periodToParams, type Period } from '../../lib/period';
 import { daysText, fmtDays, rupees } from '../../lib/labourFormat';
@@ -38,6 +39,10 @@ function Stat({ label, value, tone, testid }: { label: string; value: string; to
 }
 
 const statusTone = (s: string) => (s === 'Present' ? 'text-green-700' : s === 'Half-day' ? 'text-yellow-700' : 'text-red-700');
+
+/** Why a split day's amount here is less than the day's pay: "⅓ of his day was at this site: ₹367 of ₹1,100". */
+const splitNote = (r: SiteLabourDay['record'], projectId: string, here: number) =>
+  `${fractionLabel(shareAt(r, projectId))} of his day was at this site: ${rupees(here)} of ${rupees(dayEarnings(r))}`;
 
 /** Days grouped by month, newest month first, each with its own totals. */
 function byMonth(days: SiteLabourDay[]) {
@@ -204,7 +209,10 @@ export function SiteLabourPerson() {
                           return (
                             <tr key={r.id || r.date} className="border-b border-gray-50" data-testid={'person-day-' + format(r.date, 'yyyy-MM-dd')}>
                               <td className="pl-4 pr-3 py-2 whitespace-nowrap text-gray-900">{format(r.date, 'EEE d MMM')}</td>
-                              <td className={`px-3 py-2 font-medium ${statusTone(r.status)}`}>{r.status}</td>
+                              <td className={`px-3 py-2 font-medium ${statusTone(r.status)}`}>
+                                {r.status}
+                                {isSplit(r) && <div className="text-xs font-normal text-gray-600">{splitNote(r, projectId, d.amount)}</div>}
+                              </td>
                               <td className="px-3 py-2 text-right tabular-nums">{r.wagesEarned ? rupees(r.wagesEarned) : <span className="text-gray-300">—</span>}</td>
                               <td className="px-3 py-2 text-right tabular-nums">{r.overtimeAmount ? rupees(r.overtimeAmount) : <span className="text-gray-300">—</span>}</td>
                               <td className="px-3 py-2 text-right tabular-nums">{helpers ? (r.unnamedHelpers?.count || 0) + ' · ' + rupees(helpers) : <span className="text-gray-300">—</span>}</td>
@@ -254,7 +262,8 @@ export function SiteLabourPerson() {
                                 <div className="text-sm">
                                   <span className={`font-medium ${statusTone(r.status)}`}>{r.status}</span>
                                 </div>
-                                {parts.length > 1 && <div className="text-xs text-gray-500 truncate">{parts.join(' + ')}</div>}
+                                {parts.length > 1 && <div className="text-xs text-gray-500 truncate">{parts.join(' + ')}{isSplit(r) ? ' = ' + rupees(dayEarnings(r)) : ''}</div>}
+                                {isSplit(r) && <div className="text-xs text-gray-600" data-testid="person-day-split">{splitNote(r, projectId, d.amount)}</div>}
                               </div>
                               <div className="text-right shrink-0 space-y-0.5">
                                 <div className="font-semibold tabular-nums text-gray-900">{d.amount ? rupees(d.amount) : '—'}</div>

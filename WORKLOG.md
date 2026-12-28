@@ -23,6 +23,12 @@ without typing anything first. Invented brand and data only; nothing from a real
 <none>
 
 ## DONE
+- [2026-12-28] **Ready to film** (faults the Intro videos chat found at 430 px). Screens: "Pay ₹17,300" (was "₹ ₹17,300"), a chip for
+  Delayed so the Sites chips add up, a split day says "⅓ of his day was at this site: ₹367 of ₹1,100", the schedule table fits a phone
+  (no cut "No sl"), Overdue is red only when something is overdue. Sample data: numbers carry the year the paper was made; handover date
+  = the plan's last day on every screen; the godown, clinic and school have their own specification (godown 2,950 sq ft at ₹1,000 =
+  ₹29,50,000) and the godown its own plan; no shop bill past due; every material at Ramesh Residence counted; Beena House below the running
+  sites. Shared part = UPGRADES 42. Checked for every start date 28 Dec - 26 Feb. **NOT PUBLISHED - waiting for Ashwath's yes.**
 - [2026-12-27] **"Saturday" is now called "Settlement"** on every button and title (Ashwath, in the Intro videos chat; the video voice says it).
   Demo only, no client system. Goes out with the finished-stage bill. **NOT PUBLISHED - waiting for Ashwath's yes.**
 - [2026-12-27] **Finished stage -> bill** (intro video row 17; `lib/customerBill.ts` `stageDues`, `CustomerBills/useStageDues.ts`).

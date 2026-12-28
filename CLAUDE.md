@@ -167,6 +167,12 @@ app saves it, so Undo / Remove work on seeded days; wage payments carry no site)
 **Sunrise Godown (27 Dec 2026)** has a signed agreement in round sums (₹29,50,000); its Electrical & Plumbing stage is finished and
 un-billed on purpose (₹2,95,000) - the intro video's "finished stage -> bill -> send".
 
+**Set for filming (28 Dec 2026, `seed.test.ts` "ready to film" holds each one):** no shop bill is past due - the shops give longer
+credit, and Ganapathy Steels still has four open bills, the oldest (₹1,22,400) due this week, for "oldest bills first". Every material at
+Ramesh Residence is counted (the "Never counted here" box still shows at the clinic and the godown). Beena House is still Delayed, with
+its reason and slip, but stands below the running sites in the Sites list. Sunrise Godown has its own plan: the electricity board's
+connection decides the handover, so its Finishing stage has slack and no "Critical"; Ramesh shows the critical path.
+
 **Bills to customers (24 Dec 2026), 7 bills:** Ramesh's plinth paid, his first floor slab ₹3,50,000 of ₹7,50,000; Dr. Jose's
 slab ₹12,40,000 just raised; Beena's kitchen bill at version 2 (loft shelves added), part paid; Kavitha's ₹78,470 with GST on
 top, just raised; Sunrise one paid, one cancelled ("Made twice by mistake"). The money on them is the payments that were
@@ -187,7 +193,7 @@ The company has no GST number (inventing one could hit a real firm's), so a GST 
 - **13 people**: 3 on salary, 7 masons/helpers on a day rate, 3 contractors; **3 weeks of
   attendance** at midnight dates (today marked only at Ramesh's site, so a day can be marked
   live); Saturday settle-ups, a mid-week advance, one helper unpaid for last week.
-- **7 shops, 16 bills**: paid, part-paid, overdue, due this week, later, cash; one handover
+- **7 shops, 16 bills**: paid, part-paid, due this week, later, cash (none overdue since 28 Dec 2026); one handover
   split across two bills; Ganapathy Steels with 4 open bills for the pay-oldest-first demo.
 - **23 customer payments**, each with its receipt and printed balance; contractor scopes with
   work logs and payments; salaries, office costs, fuel, equipment; a supervisor advance.

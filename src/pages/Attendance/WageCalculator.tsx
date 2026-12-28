@@ -380,7 +380,7 @@ export function WageCalculator() {
                   onClick={() => openTeamPay(team)}
                   className="inline-flex items-center gap-1.5 px-4 py-2 bg-green-600 text-white rounded-md text-sm font-semibold hover:bg-green-700"
                 >
-                  <IndianRupee className="w-4 h-4" /> Pay {team.head.name} ₹{team.total.toLocaleString('en-IN')}
+                  Pay {team.head.name} ₹{team.total.toLocaleString('en-IN')}
                 </button>
               </div>
 

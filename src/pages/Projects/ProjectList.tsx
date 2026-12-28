@@ -3,7 +3,7 @@ import { useProjectStore } from '../../store/projectStore';
 import { useCustomerStore } from '../../store/customerStore';
 import { Plus, Edit2, MapPin } from 'lucide-react';
 import { ProjectModal } from './ProjectModal';
-import { Project } from '../../types';
+import type { Project, ProjectStatus } from '../../types';
 import { dayStartTs, dayEndTs } from '../../lib/dateRange';
 import { PageTitle, BarAction, SearchBox, Chips, RecordCard, Badge, Empty, Field, inputClass, type BadgeTone } from '../../ui';
 
@@ -14,7 +14,10 @@ const statusTone = (status?: string): BadgeTone =>
         : status === 'Delayed' ? 'red'
           : 'grey';
 
-type StatusFilter = 'all' | 'In Progress' | 'Planning' | 'Completed';
+type StatusFilter = 'all' | ProjectStatus;
+/** Always offered; any other status gets a chip as soon as a site has it, so the chips add up to All. */
+const USUAL: ProjectStatus[] = ['In Progress', 'Planning', 'Completed'];
+const OTHER: ProjectStatus[] = ['Not Started', 'On Hold', 'Delayed', 'Cancelled'];
 
 export function ProjectList() {
   const { projects, loading, error, subscribeProjects } = useProjectStore();
@@ -106,9 +109,8 @@ export function ProjectList() {
           onChange={setStatus}
           options={[
             { value: 'all', label: 'All', count: countOf('all') },
-            { value: 'In Progress', label: 'In Progress', count: countOf('In Progress') },
-            { value: 'Planning', label: 'Planning', count: countOf('Planning') },
-            { value: 'Completed', label: 'Completed', count: countOf('Completed') },
+            ...[...USUAL, ...OTHER.filter(s => s === status || countOf(s) > 0)]
+              .map(s => ({ value: s as StatusFilter, label: s, count: countOf(s) })),
           ]}
         />
       </div>

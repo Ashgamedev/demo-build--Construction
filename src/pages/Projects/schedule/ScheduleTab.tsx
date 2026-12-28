@@ -42,7 +42,10 @@ import {
   varianceLabel,
 } from './ganttUtils';
 
-const TABLE_W = 430;
+/** The table keeps its place beside the chart on a computer. On a phone it is as wide as the
+ *  screen less a strip of the chart, with Days and Start left out (the bars show both), so
+ *  Finish and Slack are never cut; swiping it aside opens the whole chart. */
+const TABLE_W = 'w-[calc(100vw-76px)] sm:w-[430px]';
 
 interface Props {
   project: Project;
@@ -259,18 +262,18 @@ export function ScheduleTab({ project }: Props) {
         <div className="flex min-w-max">
           {/* left: activity table */}
           <div
-            className="sticky left-0 z-30 shrink-0 border-r border-slate-200 bg-white"
-            style={{ width: TABLE_W }}
+            className={`${TABLE_W} z-30 shrink-0 border-r border-slate-200 bg-white sm:sticky sm:left-0`}
+            data-testid="schedule-table"
           >
             <div
               className="sticky top-0 z-10 flex items-end border-b border-slate-200 bg-white px-3 pb-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400"
               style={{ height: HEADER_H }}
             >
               <span className="flex-1">Activity</span>
-              <span className="w-10 text-right">Days</span>
-              <span className="w-14 text-right">Start</span>
+              <span className="hidden w-10 text-right sm:block">Days</span>
+              <span className="hidden w-14 text-right sm:block">Start</span>
               <span className="w-14 text-right">Finish</span>
-              <span className="w-14 text-right">Slack</span>
+              <span className="w-[4.5rem] text-right sm:w-14">Slack</span>
             </div>
 
             {rows.map((row) =>
@@ -285,17 +288,17 @@ export function ScheduleTab({ project }: Props) {
                     {collapsed.has(row.id) ? <ChevronRight size={14} /> : <ChevronDown size={14} />}
                   </span>
                   <span className="flex-1 truncate text-xs font-bold text-slate-700">{row.name}</span>
-                  <span className="w-10 text-right text-xs font-semibold text-slate-500">
+                  <span className="hidden w-10 text-right text-xs font-semibold text-slate-500 sm:block">
                     {row.rollup.durationWorkingDays}
                   </span>
-                  <span className="w-14 text-right text-[11px] text-slate-500">
+                  <span className="hidden w-14 text-right text-[11px] text-slate-500 sm:block">
                     {shortDate(row.rollup.startDate)}
                   </span>
                   <span className="w-14 text-right text-[11px] text-slate-500">
                     {shortDate(row.rollup.finishDate)}
                   </span>
                   <span
-                    className={`w-14 text-right text-[11px] font-semibold ${
+                    className={`w-[4.5rem] whitespace-nowrap text-right text-[11px] font-semibold sm:w-14 ${
                       row.rollup.hasCritical ? 'text-rose-600' : 'text-slate-400'
                     }`}
                   >
@@ -327,17 +330,17 @@ export function ScheduleTab({ project }: Props) {
                       </span>
                     )}
                   </span>
-                  <span className="w-10 text-right text-xs text-slate-500">
+                  <span className="hidden w-10 text-right text-xs text-slate-500 sm:block">
                     {row.activity.durationDays === 0 ? '◆' : row.activity.durationDays}
                   </span>
-                  <span className="w-14 text-right text-[11px] text-slate-500">
+                  <span className="hidden w-14 text-right text-[11px] text-slate-500 sm:block">
                     {shortDate(row.activity.startDate)}
                   </span>
                   <span className="w-14 text-right text-[11px] text-slate-500">
                     {shortDate(row.activity.finishDate)}
                   </span>
                   <span
-                    className={`w-14 text-right text-[11px] font-semibold ${
+                    className={`w-[4.5rem] whitespace-nowrap text-right text-[11px] font-semibold sm:w-14 ${
                       row.activity.isCritical ? 'text-rose-600' : 'text-slate-400'
                     }`}
                   >

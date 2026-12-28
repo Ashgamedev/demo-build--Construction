@@ -25,6 +25,7 @@ import { dayPayments } from '../lib/siteLabour';
 import { buildWageBalances } from '../lib/ledger';
 import { buildWageSplit } from '../lib/wageSplit';
 import { buildSiteMaterials, summariseMaterials, STORE_ID } from '../lib/siteMaterials';
+import { computeSchedule } from '../lib/cpm';
 import { billState, billTotals, stageDues, summariseBills } from '../lib/customerBill';
 
 beforeAll(() => seedDemoData());
@@ -322,6 +323,64 @@ describe('materials and money stories', () => {
   it('a loose payment to someone who is owed (offers "Count it against what is owed")', () => {
     const owedTo = new Set(all('contractorAssignments').map((a) => a.workforceId));
     expect(all('expenses').some((e) => owedTo.has(e.payeeId) && !e.contractorPaymentId && !e.wagePaymentId)).toBe(true);
+  });
+});
+
+describe('ready to film (28 Dec 2026)', () => {
+  const plan = (id: string) => store.all(`projects/${id}/schedule`) as any[];
+
+  it('the handover date is the same on Overview and on the Schedule, for every site', () => {
+    for (const p of all('projects')) {
+      expect(p.expectedCompletion, p.title).toBe(Math.max(...plan(p.id).map((a) => a.baselineFinish)));
+    }
+    const ramesh = store.get('projects', 'proj_site1') as any;
+    const live = computeSchedule(plan('proj_site1'), { projectStart: ramesh.startDate });
+    expect(live.projectFinishDate).toBe(ramesh.expectedCompletion);
+  });
+
+  it('quotation and receipt numbers carry the year the paper was made in', () => {
+    for (const q of all('quotations')) {
+      const first = (store.all(`quotations/${q.id}/versions`) as any[]).reduce((a, b) => (a.versionNumber < b.versionNumber ? a : b));
+      expect(q.quotationNumber.split('/')[2], q.id).toBe(String(new Date(first.createdAt).getFullYear()));
+    }
+    for (const r of all('receipts')) {
+      expect(r.receiptNumber.split('/')[2]).toBe(String(new Date(store.get('payments', r.paymentId)!.date as number).getFullYear()));
+    }
+  });
+
+  it('a godown, a clinic and a school are never described as a house', () => {
+    const house = /bedroom|kitchen|living|balcony|sit-out|pooja|teak/i;
+    const wordsOf = (id: string) => JSON.stringify(store.all(`quotations/${id}/versions`));
+    for (const id of ['q_sunrise', 'q_jose', 'q_stmary']) expect(wordsOf(id), id).not.toMatch(house);
+    for (const id of ['agr_sunrise', 'agr_jose']) expect(JSON.stringify(store.get('agreements', id)), id).not.toMatch(house);
+    expect(wordsOf('q_sunrise')).toMatch(/STEEL COLUMNS AND ROOF TRUSSES/);
+    expect(wordsOf('q_ramesh')).toMatch(house);
+  });
+
+  it('no shop bill is past due, and one is due within the week', () => {
+    const today = new Date().setHours(0, 0, 0, 0);
+    const open = all('vendor_bills').filter((b) => b.amount - (b.paidAmount || 0) > 0 && b.dueDate);
+    expect(open.filter((b) => b.dueDate < today).map((b) => b.id)).toEqual([]);
+    expect(open.some((b) => b.dueDate <= today + 7 * 86400000)).toBe(true);
+  });
+
+  it('every material at the residence has been counted', () => {
+    const rows = buildSiteMaterials({ place: 'proj_site1', bills: all('vendor_bills'), products: all('products'), transfers: all('materialTransfers'), counts: all('materialCounts'), returns: all('materialReturns') });
+    expect(rows.length).toBeGreaterThan(4);
+    expect(summariseMaterials(rows).uncounted).toBe(0);
+  });
+
+  it("no unfinished stage at the godown is critical, while the residence still shows its critical path", () => {
+    const run = (id: string) => computeSchedule(plan(id), { projectStart: (store.get('projects', id) as any).startDate }).activities;
+    expect(run('proj_site3').filter((a) => a.stageId && a.isCritical && a.percentComplete < 100).map((a) => a.name)).toEqual([]);
+    expect(run('proj_site3').some((a) => a.isCritical && a.percentComplete < 100)).toBe(true);
+    expect(run('proj_site1').some((a) => a.stageId && a.isCritical && a.percentComplete < 100)).toBe(true);
+  });
+
+  it('the delayed site is still in the demo, below the running ones in the Sites list', () => {
+    const order = all('projects').sort((a, b) => b.createdAt - a.createdAt).map((p) => p.id);
+    expect((store.get('projects', 'proj_site4') as any).status).toBe('Delayed');
+    for (const id of ['proj_site1', 'proj_site2', 'proj_site3']) expect(order.indexOf(id)).toBeLessThan(order.indexOf('proj_site4'));
   });
 });
 

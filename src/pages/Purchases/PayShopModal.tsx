@@ -263,7 +263,7 @@ export function PayShopModal({ vendor, onClose, onDone }: Props) {
               disabled={saving || entered <= 0 || tooMuch || result.allocations.length === 0}
               className="inline-flex items-center gap-2 px-4 py-2 bg-green-600 text-white rounded-md text-sm font-semibold hover:bg-green-700 disabled:opacity-50"
             >
-              {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <IndianRupee className="w-4 h-4" />}
+              {saving && <Loader2 className="w-4 h-4 animate-spin" />}
               Pay {inr(result.applied)}
             </button>
           </div>
